@@ -1,40 +1,22 @@
 fileFormatVersion: 2
-guid: 388e73912e2f08f42b7359eeb1be5199
+guid: c45b6a5851f30d54b92bbcdca013b0de
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2122116732572767164
-    second: GaugeAtlas_0
+      213: 8198113393017301390
+    second: Explosion_1_0
   - first:
-      213: -722065018945340676
-    second: GaugeAtlas_1
+      213: 2363520869182008565
+    second: Explosion_1_1
   - first:
-      213: 3288528560046248577
-    second: GaugeAtlas_2
+      213: -7754086323095844254
+    second: Explosion_1_2
   - first:
-      213: -4566994834649010771
-    second: GaugeAtlas_3
+      213: 4285417600647524195
+    second: Explosion_1_3
   - first:
-      213: -7410794844094884473
-    second: GaugeAtlas_4
-  - first:
-      213: -1533122953167959923
-    second: GaugeAtlas_5
-  - first:
-      213: 4882171521287625609
-    second: GaugeAtlas_6
-  - first:
-      213: 8697256643003949643
-    second: GaugeAtlas_7
-  - first:
-      213: 3529972023934545751
-    second: GaugeAtlas_8
-  - first:
-      213: -6553543454377637500
-    second: GaugeAtlas_9
-  - first:
-      213: -1829922279835173981
-    second: GaugeAtlas_10
+      213: 2157277444499547553
+    second: Explosion_1_4
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -76,12 +58,12 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
-  spriteMeshType: 0
+  spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 35
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -102,7 +84,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 4096
+    maxTextureSize: 128
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -143,67 +125,111 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: GaugeAtlas_00
+      name: Explosion_1_0
       rect:
         serializedVersion: 2
-        x: 74
-        y: 312
-        width: 629
-        height: 109
+        x: 116
+        y: 111
+        width: 221
+        height: 250
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: de00e41d2bfd00e449f37921db238620
-      internalID: 53240530
+      spriteID: e892b2b02bc85c170800000000000000
+      internalID: 8198113393017301390
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GaugeAtlas_01
+      name: Explosion_1_1
       rect:
         serializedVersion: 2
-        x: 771
-        y: 312
-        width: 631
-        height: 109
+        x: 304
+        y: 289
+        width: 9
+        height: 12
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: f5c787f9edad2f2409b38bdc75430056
-      internalID: 2103594034
+      spriteID: 5fce0d245b9ecc020800000000000000
+      internalID: 2363520869182008565
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GaugeAtlas_02
+      name: Explosion_1_2
       rect:
         serializedVersion: 2
-        x: 1472
-        y: 312
-        width: 627
-        height: 109
+        x: 329
+        y: 177
+        width: 8
+        height: 23
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: 0
+      tessellationDetail: -1
       bones: []
-      spriteID: f55a35a71cc8b5f43ba21c7342e0e7b7
-      internalID: -1149800799
+      spriteID: 26a48227293f36490800000000000000
+      internalID: -7754086323095844254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Explosion_1_3
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 142
+        width: 11
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36f6dc84a9cd87b30800000000000000
+      internalID: 4285417600647524195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Explosion_1_4
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 94
+        width: 8
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a5ab51f76030fd10800000000000000
+      internalID: 2157277444499547553
       vertices: []
       indices: 
       edges: []
@@ -212,7 +238,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: b939fd10d1eb4a8479593f5630cc8bfa
+    spriteID: 5e97eb03825dee720800000000000000
     internalID: 0
     vertices: []
     indices: 
@@ -222,9 +248,11 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      GaugeAtlas_00: 53240530
-      GaugeAtlas_01: 2103594034
-      GaugeAtlas_02: -1149800799
+      Explosion_1_0: 8198113393017301390
+      Explosion_1_1: 2363520869182008565
+      Explosion_1_2: -7754086323095844254
+      Explosion_1_3: 4285417600647524195
+      Explosion_1_4: 2157277444499547553
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
