@@ -18753,7 +18753,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 92ed91d5ff047004496d73b6b1de0094, type: 3}
+  m_Resource: {fileID: 8300000, guid: 1e42e8fbdc4248bbaf8c207216ce0099, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.15
   m_Pitch: 1
@@ -18870,7 +18870,7 @@ MonoBehaviour:
   bgmSource: {fileID: 2113063731}
   initialState: 2
   titleClip: {fileID: 0}
-  stageClip: {fileID: 8300000, guid: 92ed91d5ff047004496d73b6b1de0094, type: 3}
+  stageClip: {fileID: 8300000, guid: 1e42e8fbdc4248bbaf8c207216ce0099, type: 3}
   goalClip: {fileID: 8300000, guid: 05acc61ae75301b4b9a960abb7a8252c, type: 3}
   titleVolume: 0.2
   stageVolume: 0.15
