@@ -1551,6 +1551,9 @@ MonoBehaviour:
   spinSound: {fileID: 8300000, guid: 038a03d81ee29084885f06c5b76d4194, type: 3}
   stepSound: {fileID: 8300000, guid: 043039178e2588a4894ff4847f670d84, type: 3}
   lockSound: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
+  approachTowerBody: {fileID: 3702424966027505332}
+  approachDistance: 6.5
+  fullApproachDistance: 3.5
 --- !u!1 &5079092378762550006
 GameObject:
   m_ObjectHideFlags: 0

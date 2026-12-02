@@ -40,6 +40,14 @@ public sealed class ClockTower : MonoBehaviour
     [SerializeField] private AudioClip stepSound;
     [SerializeField] private AudioClip lockSound;
 
+    [Header("Approach Framing")]
+    [SerializeField, Tooltip("接近時にカメラを寄せる時計台の外装。")]
+    private SpriteRenderer approachTowerBody;
+    [SerializeField, Min(0f), Tooltip("文字盤の外縁からこの距離に入ると構図を広げ始める。0で無効。")]
+    private float approachDistance = 6.5f;
+    [SerializeField, Min(0f), Tooltip("文字盤の外縁からこの距離で接近時の構図が最大になる。")]
+    private float fullApproachDistance = 3.5f;
+
     public ClockState State { get; private set; }
     public float MinuteTravel { get; private set; }
     public int HourSteps { get; private set; }
@@ -77,6 +85,22 @@ public sealed class ClockTower : MonoBehaviour
     }
 
     private void OnDisable() => ReleaseCamera();
+
+    internal float GetApproachFraming(CameraFollow camera, Vector2 playerPosition, out Vector2 focus)
+    {
+        focus = default;
+        if (!isActiveAndEnabled || State != ClockState.Idle || stageCamera != camera || face == null)
+            return 0f;
+
+        Bounds faceBounds = face.bounds;
+        float distance = Vector2.Distance(playerPosition, faceBounds.ClosestPoint(playerPosition));
+        if (distance >= approachDistance) return 0f;
+
+        Bounds towerBounds = approachTowerBody != null ? approachTowerBody.bounds : faceBounds;
+        focus = (Vector2)towerBounds.center + Vector2.up * (towerBounds.extents.y * 0.2f);
+        float blendRange = Mathf.Max(0.01f, approachDistance - fullApproachDistance);
+        return Mathf.SmoothStep(0f, 1f, (approachDistance - distance) / blendRange);
+    }
 
     internal bool TryActivate(Player initiator)
     {
