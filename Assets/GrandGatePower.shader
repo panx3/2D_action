@@ -4,9 +4,11 @@ Shader "IronBallGirl/Grand Gate Power"
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _PowerMask ("Electrical regions", 2D) = "black" {}
+        [Toggle] _WarmConduits ("Copper conduit mask (RGBA)", Float) = 0
         _Color ("Tint", Color) = (1,1,1,1)
         [PerRendererData] _GatePower ("Charge", Range(0,1)) = 0
         [PerRendererData] _GatePulse ("Electrical pulse", Float) = 0
+        [PerRendererData] _GateFlow ("Conduit pulse position", Float) = -1
         [MaterialToggle] PixelSnap ("Pixel snap", Float) = 0
         [HideInInspector] _RendererColor ("RendererColor", Color) = (1,1,1,1)
         [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
@@ -30,7 +32,7 @@ Shader "IronBallGirl/Grand Gate Power"
             #include "UnitySprites.cginc"
             #include "ScreenVisualLighting.cginc"
             sampler2D _PowerMask;
-            float _GatePower, _GatePulse;
+            float _GatePower, _GatePulse, _WarmConduits, _GateFlow;
             struct Output { float4 vertex:SV_POSITION; fixed4 color:COLOR; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
             Output vert(appdata_t v)
             {
@@ -44,12 +46,39 @@ Shader "IronBallGirl/Grand Gate Power"
             fixed4 frag(Output i):SV_Target
             {
                 fixed4 s=SampleSpriteTexture(i.uv);
-                float mask=tex2D(_PowerMask,i.uv).r;
+                float4 masks=tex2D(_PowerMask,i.uv);
                 float charge=saturate(_GatePower);
+                float mask=masks.r;
+                float conduit=0;
+                float3 spark=0;
+                if (_WarmConduits > 0.5)
+                {
+                    // R covers the original yellow paint, G is the luminous core,
+                    // B is distance along the route, and A preserves the other lights.
+                    mask=masks.a*(1.0-masks.r);
+                    float tone=saturate(dot(s.rgb,float3(0.25,0.55,0.20)));
+                    float3 darkCopper=float3(0.145,0.102,0.078);
+                    float3 litCopper=float3(0.396,0.271,0.192);
+                    float3 amber=float3(1.0,0.63,0.28);
+                    float3 hot=float3(1.0,0.91,0.66);
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                    tone=sqrt(tone);
+                    darkCopper=GammaToLinearSpace(darkCopper);
+                    litCopper=GammaToLinearSpace(litCopper);
+                    amber=GammaToLinearSpace(amber);
+                    hot=GammaToLinearSpace(hot);
+                    #endif
+                    s.rgb=lerp(s.rgb,lerp(darkCopper,litCopper,tone),masks.r);
+                    float distance=_GateFlow-masks.b;
+                    float pulse=step(0.0,distance)*(1.0-smoothstep(0.018,0.14,distance));
+                    conduit=masks.g*charge*(0.16+0.78*pulse);
+                    spark=lerp(amber,hot,pulse*pulse);
+                }
                 s.rgb*=lerp(1.0,lerp(0.10,1.0,charge)+_GatePulse*charge,mask);
-                fixed4 c=s*i.color;
                 float3 light=ScreenVisualLight(i.world,0,1);
-                c.rgb*=lerp(light,float3(1,1,1),mask*charge*0.65)*c.a;
+                float3 lit=s.rgb*lerp(light,float3(1,1,1),mask*charge*0.65);
+                fixed4 c=fixed4(lerp(lit,spark,conduit),s.a)*i.color;
+                c.rgb*=c.a;
                 return c;
             }
             ENDCG

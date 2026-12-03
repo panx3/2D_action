@@ -59,6 +59,8 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
     private bool _deathHandled;
     private Vector2 _lastImpactDirection = Vector2.right;
     private float _lastDamageTime = float.NegativeInfinity;
+    private MorningStarLauncher _lastDamageThrowSource;
+    private uint _lastDamageThrowSequence;
     private Coroutine _hitFlashRoutine;
     private bool _rendererWasEnabled;
     private IEnemyDeathGuard _deathGuard;
@@ -150,12 +152,19 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
     private void ApplyHit(MorningStarHitContext context, bool crushing, bool morningStar = false, bool lethalExplosion = false)
     {
         bool guardDeath = _deathGuard != null && _deathGuard.DeferDeath;
-        bool bypassInvincibility = lethalExplosion || (crushing && !guardDeath);
+        MorningStarLauncher source = morningStar ? context.Source : null;
+        uint throwSequence = source != null ? source.ActiveThrowSequence : 0u;
+        // 同じ鉄球の別の投擲は独立した攻撃として扱う。
+        bool newThrow = throwSequence != 0 && _lastDamageThrowSequence != 0
+            && source == _lastDamageThrowSource && throwSequence != _lastDamageThrowSequence;
+        bool bypassInvincibility = lethalExplosion || (crushing && !guardDeath) || newThrow;
         if (_currentHp <= 0 || IsDeathPending || context.Damage <= 0
             || (!bypassInvincibility && Time.time - _lastDamageTime < HitInvincibleDuration))
             return;
 
         _lastDamageTime = Time.time;
+        _lastDamageThrowSource = throwSequence != 0 ? source : null;
+        _lastDamageThrowSequence = throwSequence;
         int damage = crushing || lethalExplosion ? _currentHp
             : maxDamagePerHit > 0 ? Mathf.Min(context.Damage, maxDamagePerHit) : context.Damage;
         if (morningStar && _morningStarDamageModifier != null)
@@ -334,6 +343,8 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
         IsDeathPending = false;
         _lastImpactDirection = Vector2.right;
         _lastDamageTime = float.NegativeInfinity;
+        _lastDamageThrowSource = null;
+        _lastDamageThrowSequence = 0u;
 
         Enemy movement = GetComponent<Enemy>();
         if (movement != null)

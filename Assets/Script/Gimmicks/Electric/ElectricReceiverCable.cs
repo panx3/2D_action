@@ -22,10 +22,11 @@ public sealed class ElectricReceiverCable : MonoBehaviour
     [SerializeField] private AudioClip activationSound;
     [SerializeField] private AudioClip deactivationSound;
     [SerializeField] private SpriteRenderer body;
+    [SerializeField] private ElectricEquipmentVisuals equipment;
     [SerializeField] private UnityEvent onPowerStarted = new UnityEvent();
     [SerializeField] private UnityEvent onPowerEnded = new UnityEvent();
     private float lostTime, heldTime;
-    private bool conducting, powered, ballContact;
+    private bool conducting, powered, ballContact, reverseCircuit;
     [SerializeField, Min(0.1f)] private float actorEffectRadius = 0.65f;
     private float flashRemaining;
     private ElectricArcEffect tipArc, ballArc, playerArc, chainArc, contactArc;
@@ -47,7 +48,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
 
     internal void ApplyClampAppearance(Sprite sprite, Material material)
     {
-        if (!UsesConnectionLeadIn || body == null || sprite == null || material == null)
+        if (equipment != null || !UsesConnectionLeadIn || body == null || sprite == null || material == null)
             return;
 
         body.sprite = sprite;
@@ -68,17 +69,17 @@ public sealed class ElectricReceiverCable : MonoBehaviour
         playerArc = gameObject.AddComponent<ElectricArcEffect>();
         chainArc = gameObject.AddComponent<ElectricArcEffect>();
         contactArc = gameObject.AddComponent<ElectricArcEffect>();
+        bool useFilaments = equipment != null;
+        tipArc.UseFilaments = ballArc.UseFilaments = playerArc.UseFilaments = chainArc.UseFilaments = contactArc.UseFilaments = useFilaments;
         if (launcher == null) launcher = FindAnyObjectByType<MorningStarLauncher>();
         if (launcher != null) playerHealth = launcher.GetComponent<PlayerHealth>();
         if (launcher != null) actor = launcher.GetComponent<Player>();
         if (launcher != null) ballVisual = ElectricArcEffect.BallVisual(launcher.BallBody);
         sequence = GetComponent<ElectricActivationSequence>();
     }
-    private bool PlayerInRange()
+    private bool PlayerInRange(Vector2 point, float worldRadius)
     {
-        if (launcher == null) return false;
-        Vector2 point = transform.TransformPoint(tip);
-        float worldRadius = radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
+        if (actor == null || !actor.isActiveAndEnabled) return false;
         foreach (Collider2D c in launcher.GetComponentsInChildren<Collider2D>())
         {
             if (!c.enabled || c.isTrigger || !c.gameObject.activeInHierarchy) continue;
@@ -88,6 +89,33 @@ public sealed class ElectricReceiverCable : MonoBehaviour
         }
         return false;
     }
+
+    private bool HasCircuitContact(bool connected)
+    {
+        ballContact = false;
+        if (source == null) return false;
+        if (!connected || !source.isActiveAndEnabled)
+        {
+            source.SetContact(null);
+            return false;
+        }
+
+        Rigidbody2D ball = launcher.BallBody;
+        Vector2 receiverPoint = TipWorld;
+        float worldRadius = radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
+        bool ballAtSource = source.Contains(ball);
+        bool playerAtSource = PlayerInRange(source.CenterWorld, source.ContactRadius);
+        bool forward = ballAtSource && PlayerInRange(receiverPoint, worldRadius);
+        bool reverse = !forward && playerAtSource && TeslaCoil.ContainsBall(ball, receiverPoint, worldRadius);
+
+        source.SetContact(reverse || (!ballAtSource && playerAtSource) ? actor.BodySprite : ballAtSource ? ballVisual : null);
+        ballContact = ballAtSource || reverse;
+        // Keep the direction through the existing contact grace window.
+        if (forward || reverse) reverseCircuit = reverse;
+        return forward || reverse;
+    }
+
+    private Vector2 ReceiverArcOrigin => reverseCircuit ? launcher.BallBody.position : launcher.VisualRopeAnchorWorld;
     private void Update()
     {
         if (Time.deltaTime <= 0f) return;
@@ -96,9 +124,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
             launcher.State != MorningStarLauncher.MorningStarState.StartIntro &&
             launcher.State != MorningStarLauncher.MorningStarState.Respawning &&
             (playerHealth == null || (!playerHealth.IsDead && !playerHealth.IsRespawning));
-        ballContact = connected && source != null && source.Contains(launcher.BallBody);
-        if (source != null) source.SetBallInRange(ballContact, ballContact ? launcher.BallBody.transform : null);
-        bool raw = ballContact && launcher.CanBeginElectricStun && PlayerInRange();
+        bool raw = HasCircuitContact(connected) && launcher.CanBeginElectricStun;
         if (!connected) lostTime = contactGrace + 1f;
         else if (raw) lostTime = 0f;
         else lostTime += Time.deltaTime;
@@ -127,6 +153,10 @@ public sealed class ElectricReceiverCable : MonoBehaviour
         onPowerEnded.Invoke();
         PowerEnded?.Invoke();
     }
+    private void OnEnable()
+    {
+        if (source != null) source.AttachReceiver(this);
+    }
     private void SetConducting(bool value)
     {
         if (conducting == value) return;
@@ -136,7 +166,11 @@ public sealed class ElectricReceiverCable : MonoBehaviour
     }
     private void OnDisable()
     {
-        if (source != null) source.SetBallInRange(false);
+        if (source != null)
+        {
+            source.DetachReceiver(this);
+            source.SetContact(null);
+        }
         SetConducting(false); heldTime = 0f; lostTime = 0f; flashRemaining = 0f; ballContact = false;
         if (body != null) body.color = Color.white;
         if (tipArc != null) tipArc.Hide();
@@ -144,6 +178,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
         if (playerArc != null) playerArc.Hide();
         if (chainArc != null) chainArc.Hide();
         if (contactArc != null) contactArc.Hide();
+        if (equipment != null) equipment.ResetLights();
         if (powered && !latchAfterActivation) EndPower();
         UpdateClampLight(false, 0f);
     }
@@ -157,6 +192,15 @@ public sealed class ElectricReceiverCable : MonoBehaviour
             && launcher.BallBody.simulated && (playerHealth == null || (!playerHealth.IsDead && !playerHealth.IsRespawning)));
         bool charged = actorsAvailable && ballContact && launcher != null;
         float charge = actorsAvailable && conducting ? ChargeProgress : 0f;
+        if (equipment != null)
+        {
+            bool pathLive = actorsAvailable && conducting;
+            equipment.DrawReceiver(tipArc, chainArc, contactArc, playerArc, launcher, TipWorld,
+                pathLive, powered, reverseCircuit, deltaTime, effectIntensity);
+            ballArc.Tint = equipment.ArcColor;
+            ballArc.DrawOutline(ballVisual, charged ? effectIntensity * (pathLive ? 1.05f : 0.7f) : 0f);
+            return;
+        }
         UpdateClampLight(charged, charge);
         ballArc.DrawOutline(ballVisual, charged ? effectIntensity * (conducting ? 1.4f : 1f) : 0f);
 
@@ -174,8 +218,9 @@ public sealed class ElectricReceiverCable : MonoBehaviour
             tipArc.DrawOutline(body, conducting ? effectIntensity * 1.8f : 0f, TipWorld, null, 0.55f);
         SpriteRenderer playerVisual = sequence != null ? sequence.EffectSprite : actor != null ? actor.BodySprite : null;
         playerArc.DrawOutline(playerVisual, charged ? effectIntensity : 0f);
-        contactArc.DrawBetweenOutlines(playerVisual, body, conducting ? effectIntensity : 0f);
-        chainArc.DrawChain(charged ? launcher : null, charged ? effectIntensity * (conducting ? 1.4f : 1f) : 0f);
+        contactArc.DrawBetweenOutlines(reverseCircuit ? ballVisual : playerVisual, body, conducting ? effectIntensity : 0f);
+        chainArc.DrawChain(charged ? launcher : null, charged ? effectIntensity * (conducting ? 1.4f : 1f) : 0f,
+            towardBall: reverseCircuit);
     }
 
     private void UpdateClampLight(bool charged, float progress)
@@ -203,7 +248,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
         playerArc.Hide();
 
         if (progress > 0f && progress < ChainArrivalProgress)
-            chainArc.DrawChainPulse(launcher, progress / ChainArrivalProgress, effectIntensity);
+            chainArc.DrawChainPulse(launcher, progress / ChainArrivalProgress, effectIntensity, towardBall: reverseCircuit);
         else
             chainArc.Hide();
 
@@ -211,7 +256,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
         {
             float travel = Mathf.InverseLerp(ChainArrivalProgress, TerminalArrivalProgress, progress);
             float strength = Mathf.Lerp(1f, 0.5f, terminalCharge);
-            contactArc.DrawConnectionPulse(launcher.VisualRopeAnchorWorld, TipWorld, travel, strength * effectIntensity);
+            contactArc.DrawConnectionPulse(ReceiverArcOrigin, TipWorld, travel, strength * effectIntensity);
         }
         else
             contactArc.Hide();

@@ -11,6 +11,9 @@ public sealed class ElectricDoor : MonoBehaviour
     [SerializeField, Min(0f)] private float openDistance = 0.75f;
     [SerializeField, Min(0.01f)] private float speed = 1.5f;
     [SerializeField] private bool stayOpenOnceActivated;
+    [SerializeField] private bool autoCloseAfterOpening;
+    [SerializeField, Min(0f)] private float openHoldDuration = 1f;
+    [SerializeField, Min(0.01f)] private float closeDuration = 5f;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip openSound;
     [SerializeField] private AudioClip closeSound;
@@ -24,9 +27,11 @@ public sealed class ElectricDoor : MonoBehaviour
     private GrandElectricDoorVisuals grandVisuals;
     private Vector3 leftClosed, rightClosed;
     private bool requestedOpen, openedOnce, subscribed;
-    private float progress, effectRemaining;
+    private float progress, effectRemaining, openHoldRemaining;
     private ElectricArcEffect activationArc, activationArcRight;
     public bool IsFullyOpen => progress >= 0.9999f;
+    public bool IsFullyClosed => progress <= 0f;
+    internal bool ClosesAutomatically => autoCloseAfterOpening;
     public bool IsGrandGate => heavyOpening;
     public bool IsPresentationControlled => presentationOwner != null;
     public float OpeningProgress => progress;
@@ -61,13 +66,22 @@ public sealed class ElectricDoor : MonoBehaviour
     }
     public void Open()
     {
-        if (requestedOpen) return;
+        if (requestedOpen)
+        {
+            if (autoCloseAfterOpening && IsFullyOpen) openHoldRemaining = openHoldDuration;
+            return;
+        }
         requestedOpen = true; openedOnce = true; effectRemaining = 0.35f;
         if (!heavyOpening && audioSource != null && openSound != null) audioSource.PlayOneShot(openSound);
     }
     public void Close()
     {
-        if ((stayOpenOnceActivated && openedOnce) || !requestedOpen) return;
+        // A timed opening finishes its full cycle even if the circuit disconnects early.
+        if (autoCloseAfterOpening || (stayOpenOnceActivated && openedOnce) || !requestedOpen) return;
+        StartClosing();
+    }
+    private void StartClosing()
+    {
         requestedOpen = false;
         if (audioSource != null && closeSound != null) audioSource.PlayOneShot(closeSound);
     }
@@ -97,8 +111,18 @@ public sealed class ElectricDoor : MonoBehaviour
         if (leftPanel == null || rightPanel == null || passageCollider == null) return;
         bool wasFullyOpen = IsFullyOpen;
         bool occupied = !requestedOpen && (progress > 0.0001f || !passageCollider.enabled) && PassageOccupied();
-        float target = requestedOpen || occupied ? 1f : 0f;
         float step = Mathf.Max(0f, deltaTime);
+        // Give control back before counting down the player's crossing window.
+        if (autoCloseAfterOpening && requestedOpen && wasFullyOpen && presentationOwner == null)
+        {
+            openHoldRemaining = Mathf.Max(0f, openHoldRemaining - step);
+            if (openHoldRemaining <= 0f)
+            {
+                StartClosing();
+                return;
+            }
+        }
+        float target = requestedOpen ? 1f : occupied ? (autoCloseAfterOpening ? progress : 1f) : 0f;
         if (heavyOpening && target > progress && unlockElapsed < unlockDuration)
         {
             float spent = Mathf.Min(step, unlockDuration - unlockElapsed);
@@ -115,7 +139,10 @@ public sealed class ElectricDoor : MonoBehaviour
                 audioSource.Play();
             }
         }
-        progress = Mathf.MoveTowards(progress, target, speed * step / Mathf.Max(0.01f, openDistance));
+        float rate = autoCloseAfterOpening && target < progress
+            ? 1f / Mathf.Max(0.01f, closeDuration)
+            : speed / Mathf.Max(0.01f, openDistance);
+        progress = Mathf.MoveTowards(progress, target, rate * step);
         Vector2 direction = openDirection.sqrMagnitude > 0.0001f ? openDirection.normalized : Vector2.right;
         float eased = heavyOpening ? progress * progress * progress * (progress * (progress * 6f - 15f) + 10f)
             : progress * progress * (3f - 2f * progress);
@@ -124,9 +151,12 @@ public sealed class ElectricDoor : MonoBehaviour
         // Do not enable a collider while either actor overlaps the passage, including during reversal.
         passageCollider.enabled = progress < 0.9999f && (passageCollider.enabled || (progress <= 0f && !occupied));
         effectRemaining = Mathf.Max(0f, effectRemaining - deltaTime);
+        if (autoCloseAfterOpening && IsFullyClosed && !requestedOpen) unlockElapsed = 0f;
         if (!wasFullyOpen && IsFullyOpen)
         {
             if (heavyOpening && audioSource != null) audioSource.Stop();
+            driveStarted = false;
+            openHoldRemaining = openHoldDuration;
             if (grandVisuals != null) grandVisuals.PlayStopImpact();
             FullyOpened?.Invoke();
         }
