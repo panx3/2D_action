@@ -11,37 +11,52 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
     [SerializeField] private Transform[] lockBolts;
     [SerializeField] private Vector3[] boltRetractions;
     [SerializeField] private Transform[] motorRotors;
+    [SerializeField] private Sprite[] rotorDrumFrames;
+    [SerializeField, Min(0f), Tooltip("扉が全閉から全開になる間に、ドラムの溝が通過する回数。")]
+    private float rotorCyclesPerOpening = 5f;
     [SerializeField] private SpriteRenderer[] chargeSegments;
     [SerializeField] private Transform vibrationRoot;
     [SerializeField] private ElectricReceiverCable receiver;
     [SerializeField] private Sprite receiverClampSprite;
     [SerializeField] private Material receiverClampMaterial;
-    [SerializeField] private Vector3[] powerRoute;
+    [SerializeField] private Vector3 powerInlet = new Vector3(-4f, 0.7f, 0f);
     [SerializeField] private Material wireMaterial;
     [SerializeField] private AudioSource mechanismAudio;
     [SerializeField] private AudioClip lockSound;
     [SerializeField] private AudioClip stopSound;
     [SerializeField] private Vector3[] steamVents = { new Vector3(-4.8f, 4.8f), new Vector3(4.3f, 8.7f) };
+    [Header("Mechanical sparks")]
+    [SerializeField] private Material mechanicalSparkMaterial;
+    [SerializeField] private Transform rotorSparkPoint;
+    [SerializeField] private Transform leftScrapePoint, rightScrapePoint;
+    [SerializeField] private SpriteMask scrapeOpening;
+    [SerializeField, Min(0.02f)] private float sparkInterval = 0.08f;
+    [SerializeField, Range(0, 32)] private int rotorSparkCount = 20;
+    [SerializeField, Range(0, 12)] private int panelSparkCount = 4;
     private ElectricDoor door;
     private MaterialPropertyBlock block;
     private Vector3[] boltClosed;
-    private Quaternion[] rotorClosed;
+    private SpriteRenderer[] rotorDrums;
     private Vector3 vibrationRest;
     private LineRenderer cable;
     private MeshRenderer pulse;
     private Mesh pulseMesh;
-    private const float CurrentPixelSize = 2f / 32f;
+    private const float CurrentPixelSize = 1f / 32f;
+    private const float InletFlowPosition = 0.21f;
     private readonly List<Vector3> pulseVertices = new List<Vector3>(512);
     private readonly List<Color32> pulseColors = new List<Color32>(512);
     private readonly List<int> pulseTriangles = new List<int>(768);
     private float pulseClock;
     private ParticleSystem steam;
-    private Vector3[] routeWorld;
+    private ParticleSystem mechanicalSparks;
+    private System.Random sparkRandom;
+    private float previousSparkOpening, nextSparkBurst;
     private float clock, impactRemaining;
     private int lockBeat;
     private bool wasMoving;
     private static readonly int PowerId = Shader.PropertyToID("_GatePower");
     private static readonly int PulseId = Shader.PropertyToID("_GatePulse");
+    private static readonly int FlowId = Shader.PropertyToID("_GateFlow");
     public Bounds ArtworkBounds => frameBack != null ? frameBack.bounds : new Bounds(transform.position + Vector3.up * 8f, new Vector3(12f, 16f, 0f));
 
     private void Awake()
@@ -50,16 +65,18 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         block = new MaterialPropertyBlock();
         boltClosed = new Vector3[lockBolts != null ? lockBolts.Length : 0];
         for (int i = 0; i < boltClosed.Length; i++) if (lockBolts[i] != null) boltClosed[i] = lockBolts[i].localPosition;
-        rotorClosed = new Quaternion[motorRotors != null ? motorRotors.Length : 0];
-        for (int i = 0; i < rotorClosed.Length; i++) if (motorRotors[i] != null) rotorClosed[i] = motorRotors[i].localRotation;
+        rotorDrums = new SpriteRenderer[motorRotors != null ? motorRotors.Length : 0];
+        for (int i = 0; i < rotorDrums.Length; i++)
+            if (motorRotors[i] != null)
+                rotorDrums[i] = motorRotors[i].GetComponent<SpriteRenderer>();
         if (vibrationRoot != null) vibrationRest = vibrationRoot.localPosition;
-        if (powerRoute != null && powerRoute.Length >= 2 && wireMaterial != null)
+        if (wireMaterial != null)
         {
             cable = MakeLine("GrandGatePowerCable", 0.055f);
             MakePixelPulse();
-            routeWorld = new Vector3[powerRoute.Length + 1];
             MakeSteam();
         }
+        if (mechanicalSparkMaterial != null) MakeMechanicalSparks();
     }
 
     private void Start()
@@ -118,6 +135,103 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
             }
     }
 
+    private void MakeMechanicalSparks()
+    {
+        var go = new GameObject("GrandGateMechanicalSparks") { hideFlags = HideFlags.DontSave, layer = gameObject.layer };
+        go.transform.SetParent(transform, false);
+        mechanicalSparks = go.AddComponent<ParticleSystem>();
+        mechanicalSparks.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+        sparkRandom = new System.Random(GetInstanceID());
+        previousSparkOpening = door.OpeningProgress;
+        var main = mechanicalSparks.main;
+        main.playOnAwake = false;
+        main.loop = true;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.gravityModifier = 0.65f;
+        main.maxParticles = 160;
+        main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+        var emission = mechanicalSparks.emission;
+        emission.enabled = false;
+        var shape = mechanicalSparks.shape;
+        shape.enabled = false;
+        var color = mechanicalSparks.colorOverLifetime;
+        var heat = new Gradient();
+        heat.SetKeys(new[] {
+            new GradientColorKey(new Color(1f, 0.94f, 0.72f), 0f),
+            new GradientColorKey(new Color(1f, 0.62f, 0.18f), 0.34f),
+            new GradientColorKey(new Color(0.64f, 0.16f, 0.025f), 1f)
+        }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.42f), new GradientAlphaKey(0f, 1f) });
+        color.enabled = true;
+        color.color = heat;
+        var size = mechanicalSparks.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.15f));
+        var renderer = mechanicalSparks.GetComponent<ParticleSystemRenderer>();
+        renderer.sharedMaterial = mechanicalSparkMaterial;
+        renderer.renderMode = ParticleSystemRenderMode.Stretch;
+        renderer.lengthScale = 2.8f;
+        renderer.velocityScale = 0.045f;
+        renderer.cameraVelocityScale = 0f;
+        SetMechanismEffectSorting(renderer);
+    }
+
+    private void UpdateMechanicalSparks(float opening, float dt)
+    {
+        if (mechanicalSparks == null) return;
+        var main = mechanicalSparks.main;
+        main.useUnscaledTime = door.IsPresentationControlled;
+        float travel = opening - previousSparkOpening;
+        previousSparkOpening = opening;
+        if (dt <= 0f || Mathf.Abs(travel) < 0.000001f)
+        {
+            nextSparkBurst = 0f;
+            return;
+        }
+
+        nextSparkBurst -= dt;
+        if (nextSparkBurst > 0f) return;
+        nextSparkBurst += Mathf.Max(sparkInterval, 0.02f);
+        nextSparkBurst = Mathf.Max(nextSparkBurst, 0f);
+        float direction = Mathf.Sign(travel);
+        EmitMechanicalSparks(rotorSparkPoint, new Vector2(-1f, direction * 0.6f), rotorSparkCount, 51f, 1.4f);
+        EmitPanelScrape(leftScrapePoint, direction);
+        EmitPanelScrape(rightScrapePoint, -direction);
+    }
+
+    private void EmitPanelScrape(Transform point, float direction)
+    {
+        if (point == null) return;
+        if (scrapeOpening != null)
+        {
+            Bounds bounds = scrapeOpening.bounds;
+            if (point.position.x < bounds.min.x || point.position.x > bounds.max.x) return;
+        }
+        EmitMechanicalSparks(point, new Vector2(direction, 0.55f), panelSparkCount, 18f, 0.95f);
+    }
+
+    private void EmitMechanicalSparks(Transform point, Vector2 spray, int count, float spread, float scale)
+    {
+        if (point == null || count <= 0) return;
+        if (!mechanicalSparks.isPlaying) mechanicalSparks.Play(false);
+        Vector2 normal = transform.TransformDirection(spray.normalized);
+        Vector2 tangent = new Vector2(-normal.y, normal.x);
+        for (int i = 0; i < count; i++)
+        {
+            float angle = SparkRange(-spread, spread) * Mathf.Deg2Rad;
+            var spark = new ParticleSystem.EmitParams
+            {
+                position = point.position + (Vector3)tangent * SparkRange(-0.075f, 0.075f),
+                velocity = (normal * Mathf.Cos(angle) + tangent * Mathf.Sin(angle)) * SparkRange(3.4f, 8.1f) * scale,
+                startLifetime = SparkRange(0.12f, 0.29f) * scale,
+                startSize = SparkRange(0.052f, 0.103f) * scale,
+                startColor = new Color(1f, SparkRange(0.89f, 1f), SparkRange(0.62f, 0.94f), SparkRange(0.76f, 1f))
+            };
+            mechanicalSparks.Emit(spark, 1);
+        }
+    }
+
+    private float SparkRange(float min, float max) => Mathf.Lerp(min, max, (float)sparkRandom.NextDouble());
+
     private LineRenderer MakeLine(string name, float width)
     {
         var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
@@ -165,6 +279,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         clock += dt;
         impactRemaining = Mathf.Max(0f, impactRemaining - dt);
         float power = door.ChargeProgress;
+        float flow = AdvancePowerFlow(power, dt);
         float opening = door.OpeningProgress;
         float unlock = door.UnlockProgress;
         bool moving = opening > 0f && opening < 1f;
@@ -186,6 +301,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
                 renderer.GetPropertyBlock(block);
                 block.SetFloat(PowerId, power);
                 block.SetFloat(PulseId, power > 0f && !door.IsFullyOpen ? (Mathf.Sin(clock * 15f) * 0.5f + 0.5f) * 0.16f : 0f);
+                block.SetFloat(FlowId, flow);
                 renderer.SetPropertyBlock(block);
             }
         for (int i = 0; i < boltClosed.Length; i++)
@@ -199,52 +315,71 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         if (beat > lockBeat)
         {
             if (mechanismAudio != null && lockSound != null) mechanismAudio.PlayOneShot(lockSound, 0.5f);
-            lockBeat = beat;
         }
-        for (int i = 0; i < rotorClosed.Length; i++)
-            if (motorRotors[i] != null)
-                motorRotors[i].localRotation = rotorClosed[i] * Quaternion.Euler(0f, 0f, opening * (i % 2 == 0 ? -720f : 1080f));
+        lockBeat = beat;
+        UpdateRotorDrums(opening);
+        UpdateMechanicalSparks(opening, dt);
         if (vibrationRoot != null)
         {
             float motor = opening > 0f && opening < 1f ? Mathf.Sin(clock * 47f) * 0.012f : 0f;
             float stop = Mathf.Sin((0.22f - impactRemaining) * 68f) * impactRemaining * 0.22f;
             vibrationRoot.localPosition = vibrationRest + Vector3.right * (motor + stop);
         }
-        DrawPowerRoute(power, dt);
+        DrawPowerLead(power, flow);
     }
 
-    private void DrawPowerRoute(float power, float deltaTime)
+    private void UpdateRotorDrums(float opening)
     {
-        if (cable == null || pulse == null || routeWorld == null) return;
-        routeWorld[0] = receiver != null ? (Vector3)receiver.TipWorld : transform.TransformPoint(powerRoute[0]);
-        for (int i = 0; i < powerRoute.Length; i++) routeWorld[i + 1] = transform.TransformPoint(powerRoute[i]);
-        cable.positionCount = routeWorld.Length;
-        cable.SetPositions(routeWorld);
-        Color color = new Color(0.24f, 0.16f, 0.08f, 0.4f);
-        cable.startColor = cable.endColor = color;
-        bool waitForPower = receiver != null && receiver.UsesConnectionLeadIn;
-        pulse.enabled = power > 0.01f && !door.IsFullyOpen && (!waitForPower || receiver.IsPowered);
-        if (!pulse.enabled)
+        if (rotorDrumFrames == null || rotorDrumFrames.Length == 0) return;
+        // The axle is fixed. Stepping by door travel reverses the cylinder as soon as the door reverses.
+        float phase = Mathf.Repeat(opening * rotorCyclesPerOpening, 1f);
+        int frame = Mathf.Min(rotorDrumFrames.Length - 1, Mathf.FloorToInt(phase * rotorDrumFrames.Length));
+        Sprite artwork = rotorDrumFrames[frame];
+        foreach (SpriteRenderer drum in rotorDrums)
+            if (drum != null && drum.sprite != artwork)
+                drum.sprite = artwork;
+    }
+
+    private float AdvancePowerFlow(float power, float deltaTime)
+    {
+        if (power <= 0.01f || door.IsFullyOpen || (receiver != null && receiver.UsesConnectionLeadIn && !receiver.IsPowered))
         {
             pulseClock = 0f;
+            return -1f;
+        }
+
+        pulseClock = Mathf.Repeat(pulseClock + deltaTime, 1.2f / 0.9f);
+        return Mathf.Floor(pulseClock * 30f) * (0.9f / 30f);
+    }
+
+    private void DrawPowerLead(float power, float flow)
+    {
+        if (cable == null || pulse == null) return;
+        cable.enabled = receiver != null;
+        pulse.enabled = receiver != null && flow >= 0f && flow < InletFlowPosition + 0.14f;
+        if (!cable.enabled) return;
+
+        Vector3 start = receiver.TipWorld;
+        Vector3 inlet = transform.TransformPoint(powerInlet);
+        cable.positionCount = 2;
+        cable.SetPosition(0, start);
+        cable.SetPosition(1, inlet);
+        cable.startColor = cable.endColor = new Color(0.24f, 0.16f, 0.08f, 0.4f);
+        if (!pulse.enabled) return;
+
+        float length = Vector3.Distance(start, inlet);
+        if (length <= CurrentPixelSize)
+        {
+            pulse.enabled = false;
             return;
         }
 
-        pulseClock += deltaTime;
-        float length = 0f;
-        for (int i = 1; i < routeWorld.Length; i++) length += Vector3.Distance(routeWorld[i - 1], routeWorld[i]);
-
-        // Step the pulse on the same grid as the gate art, in blocks of two source pixels.
-        int frame = Mathf.FloorToInt(pulseClock * 30f);
-        float head = Mathf.Repeat(frame * (0.9f / 30f), 1.12f) * length;
-        if (waitForPower && frame == 0)
-            head = Mathf.Min(length, 4f * CurrentPixelSize);
-        float trailLength = Mathf.Min(length * 0.14f, 3.75f);
-        float tail = Mathf.Max(0f, head - trailLength);
-        DrawCurrentPixels(tail, Mathf.Min(head, length), head, trailLength, power, frame);
+        float head = Mathf.Max(CurrentPixelSize, flow / InletFlowPosition * length);
+        float trailLength = Mathf.Max(CurrentPixelSize, 0.14f / InletFlowPosition * length);
+        DrawCurrentPixels(start, inlet, Mathf.Max(0f, head - trailLength), Mathf.Min(head, length), head, trailLength, power);
     }
 
-    private void DrawCurrentPixels(float tail, float end, float head, float trailLength, float power, int frame)
+    private void DrawCurrentPixels(Vector3 start, Vector3 inlet, float tail, float end, float head, float trailLength, float power)
     {
         pulseVertices.Clear();
         pulseColors.Clear();
@@ -252,32 +387,22 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         pulseMesh.Clear();
         if (trailLength <= 0f || end <= tail) return;
 
-        byte alpha = (byte)Mathf.RoundToInt(Mathf.Lerp(96f, 255f, power));
-        var amber = new Color32(244, 118, 26, alpha);
-        var gold = new Color32(255, 198, 55, alpha);
-        var core = new Color32(255, 250, 194, alpha);
+        byte alpha = (byte)Mathf.RoundToInt(Mathf.Lerp(96f, 230f, power));
+        var amber = new Color32(222, 103, 35, 0);
+        var core = new Color32(255, 225, 157, alpha);
+        Vector3 direction = (inlet - start).normalized;
         int steps = Mathf.CeilToInt((end - tail) / CurrentPixelSize);
         Vector2Int? previous = null;
         for (int i = 0; i <= steps; i++)
         {
             float distance = Mathf.Min(tail + i * CurrentPixelSize, end);
             float brightness = 1f - (head - distance) / trailLength;
-            Vector3 point = RoutePoint(distance);
-            Vector3 tangent = point - RoutePoint(Mathf.Max(0f, distance - CurrentPixelSize));
-            Vector2Int side = Mathf.Abs(tangent.x) >= Mathf.Abs(tangent.y) ? Vector2Int.up : Vector2Int.right;
-            int bend = ((i + frame) / 3) % 4;
+            Vector3 point = start + direction * distance;
             var pixel = new Vector2Int(
                 Mathf.FloorToInt(point.x / CurrentPixelSize),
-                Mathf.FloorToInt(point.y / CurrentPixelSize))
-                + side * (bend == 1 ? 1 : bend == 3 ? -1 : 0);
+                Mathf.FloorToInt(point.y / CurrentPixelSize));
             if (previous == pixel) continue;
-            if (brightness < 0.28f && i % 4 >= 2)
-            {
-                previous = null;
-                continue;
-            }
-
-            Color32 color = brightness > 0.72f ? core : brightness > 0.28f ? gold : amber;
+            Color32 color = Color32.Lerp(amber, core, brightness);
             if (previous.HasValue)
             {
                 Vector2Int bridge = previous.Value;
@@ -288,13 +413,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
                     if (bridge != pixel) AddCurrentPixel(bridge, point.z, color);
                 }
 
-                if (brightness > 0.4f && (i + frame) % 7 < 2)
-                {
-                    if (((i + frame) / 7 & 1) != 0) side = -side;
-                    AddCurrentPixel(pixel + side, point.z, gold);
-                    if ((i + frame) % 14 == 0)
-                        AddCurrentPixel(pixel + side * 3, point.z, amber);
-                }
             }
             AddCurrentPixel(pixel, point.z, color);
             previous = pixel;
@@ -325,17 +443,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         pulseTriangles.Add(vertex + 3);
     }
 
-    private Vector3 RoutePoint(float distance)
-    {
-        for (int i = 1; i < routeWorld.Length; i++)
-        {
-            float segment = Vector3.Distance(routeWorld[i - 1], routeWorld[i]);
-            if (distance <= segment) return Vector3.Lerp(routeWorld[i - 1], routeWorld[i], segment > 0f ? distance / segment : 1f);
-            distance -= segment;
-        }
-        return routeWorld[routeWorld.Length - 1];
-    }
-
     public void PlayStopImpact()
     {
         impactRemaining = 0.22f;
@@ -349,8 +456,14 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         if (pulse != null) pulse.enabled = false;
         pulseClock = 0f;
         if (steam != null) steam.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (mechanicalSparks != null) mechanicalSparks.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+        nextSparkBurst = 0f;
         if (vibrationRoot != null) vibrationRoot.localPosition = vibrationRest;
     }
-    private void OnEnable() { if (cable != null) cable.enabled = true; }
+    private void OnEnable()
+    {
+        if (cable != null) cable.enabled = true;
+        if (door != null) previousSparkOpening = door.OpeningProgress;
+    }
     private void OnDestroy() { if (pulseMesh != null) Destroy(pulseMesh); }
 }

@@ -78,13 +78,17 @@ public sealed class FallingPressController : MonoBehaviour
     private void Awake()
     {
         ApplyGeometry();
+        int chargeContactLayer = LayerMask.GetMask(PlayerColliderUtility.ChargeContactLayer);
         if (pressCollider != null)
         {
             // Inspectorで追加した床レイヤーにも実Colliderが接触するようにする。
-            pressCollider.includeLayers = pressCollider.includeLayers.value | floorLayers.value;
-            pressCollider.excludeLayers = pressCollider.excludeLayers.value & ~floorLayers.value;
+            pressCollider.includeLayers = (pressCollider.includeLayers.value | floorLayers.value) & ~chargeContactLayer;
+            pressCollider.excludeLayers = (pressCollider.excludeLayers.value & ~floorLayers.value) | chargeContactLayer;
         }
+        if (playerTopSurface != null)
+            playerTopSurface.excludeLayers = playerTopSurface.excludeLayers.value | chargeContactLayer;
         damageFilter = new ContactFilter2D { useTriggers = false };
+        damageFilter.SetLayerMask(~chargeContactLayer);
         launcher = FindAnyObjectByType<MorningStarLauncher>();
         cameraShake = Camera.main != null ? Camera.main.GetComponent<CameraShake2D>() : null;
         InitializePhase();

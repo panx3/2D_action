@@ -6,6 +6,7 @@ using UnityEngine;
 public static class PlayerColliderUtility
 {
     public const string PlayerTag = "Player";
+    public const string ChargeContactLayer = "PlayerChargeContact";
 
     public static bool IsPlayerBody(Collider2D other)
     {

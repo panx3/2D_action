@@ -12,6 +12,7 @@ using UnityEngine.Serialization;
 public partial class MorningStarLauncher : MonoBehaviour
 {
     private const string LauncherPoseLayerName = "Launcher Pose";
+    private const float DefaultLaunchCooldown = 0.60f;
 
     public enum MorningStarState
     {
@@ -129,7 +130,8 @@ public partial class MorningStarLauncher : MonoBehaviour
     [Header("クリック照準・発射")]
     [SerializeField] private float minAimDistance = 0.2f;
     [SerializeField] private float launchStartOffset = 0.25f;
-    [SerializeField] private float aimLaunchCooldown = 0f;
+    [SerializeField, Min(0f), Tooltip("発射後、次の投擲やチャージを開始できるまでの秒数。0は既定値を使用します")]
+    private float aimLaunchCooldown = DefaultLaunchCooldown;
     [SerializeField] private float fireInputBufferTime = 0.18f;
     [SerializeField, Range(0f, 1f), Tooltip("この値未満の横成分では現在の向きを維持")]
     private float horizontalFacingThreshold = 0.1f;
@@ -247,6 +249,7 @@ public partial class MorningStarLauncher : MonoBehaviour
     [SerializeField, Tooltip("投げた後に鎖が最大長へ達すると1回再生。未指定なら同梱の既定音を使用します")]
     private AudioClip chainFullStretchClip;
     [SerializeField, Range(0f, 1f)] private float chainFullStretchVolume = 0.7f;
+    private AudioClip _enemyMagnetChainCreakClip;
 
     [Header("照準ガイド")]
     [SerializeField] private bool showAimGuide = true;
@@ -340,6 +343,7 @@ public partial class MorningStarLauncher : MonoBehaviour
     private float _lastSpeedMultiplier = 1f;
     private float _pendingCharge01;
     private float _activeThrowCharge01;
+    private uint _throwSequence;
     private bool _powerImpactPlayed;
     private MorningStarChargeFeedback _chargeFeedback;
     private float _nextGroundImpactShakeTime;
@@ -373,6 +377,11 @@ public partial class MorningStarLauncher : MonoBehaviour
                 _fireHoldTime = -1f;
                 electricInputNeedsNeutral = true;
                 if (player != null) player.ClearAimFacing();
+            }
+            if (_state == MorningStarState.SpinCharging)
+            {
+                CancelSpinCharge();
+                return true;
             }
         }
         else if (!_enemyMagnetPulls.Remove(source)) return false;
@@ -413,6 +422,7 @@ public partial class MorningStarLauncher : MonoBehaviour
     private double _throwVelocitySampleTime = double.NegativeInfinity;
     private readonly List<(Collider2D Ball, Collider2D Goal)> _recallGoalCollisionPairs =
         new List<(Collider2D Ball, Collider2D Goal)>();
+    private readonly List<Collider2D> _chargeDisabledBallColliders = new List<Collider2D>();
     private Color _defaultLineColor = Color.white;
     private float _defaultLineWidth;
     private bool _lineVisualDefaultsCached;
@@ -550,12 +560,18 @@ public partial class MorningStarLauncher : MonoBehaviour
     public float ChargeProgress => maxChargeTime > 0f ? Mathf.Clamp01(_chargeTime / maxChargeTime) : 1f;
     public bool IsChargeReady => _state == MorningStarState.SpinCharging && ChargeProgress >= 1f;
     public bool IsPowerThrow => _state == MorningStarState.Thrown && _activeThrowCharge01 >= 1f;
+    internal uint ActiveThrowSequence => _state == MorningStarState.Thrown ? _throwSequence : 0u;
     public float EffectiveBallSpeedLimit => maxBallLinearSpeed * Mathf.Lerp(
         1f, Mathf.Max(1f, chargedSpeedLimitMultiplier), _activeThrowCharge01);
     public float LastSpeedMultiplier => _lastSpeedMultiplier;
     public Transform HandAnchor => handAnchor;
     public Vector2 RopeAnchorWorld => GetPlayerRopeAnchorWorld();
     public Vector2 VisualRopeAnchorWorld => GetVisualRopeAnchorWorld();
+    internal float EnemyMagnetEscapeProgress =>
+        IsEnemyMagnetPullingFrom(_attachedMagnet)
+        && _attachedMagnet.GetComponentInParent<Magutomushi>() is Magutomushi enemy
+            ? enemy.EscapePullProgress
+            : 0f;
     public int RopeContactPointCount => chainConstraint != null
         ? chainConstraint.RopeContactPointCount
         : 0;
@@ -684,7 +700,11 @@ public partial class MorningStarLauncher : MonoBehaviour
         BeginSwinging();
         GrantMagnetEscapeThrow();
         if (_isHooked && _state == MorningStarState.Swinging)
+        {
+            if (_movementMagnet != null)
+                _movementMagnet.NotifyBallAttached();
             EndLaunchPose();
+        }
         return _isHooked && _state == MorningStarState.Swinging;
     }
 
@@ -720,6 +740,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         }
         if (chainFullStretchClip == null)
             chainFullStretchClip = Resources.Load<AudioClip>("ChainFullStretch");
+        _enemyMagnetChainCreakClip = Resources.Load<AudioClip>("EnemyMagnetChainCreak");
         if (cameraShake == null && Camera.main != null)
             cameraShake = Camera.main.GetComponent<CameraShake2D>();
         if (animator == null)
@@ -786,6 +807,11 @@ public partial class MorningStarLauncher : MonoBehaviour
 
     private void OnEnable()
     {
+        if (_state == MorningStarState.SpinCharging)
+        {
+            SetBallChargeCollisionSuppressed(true);
+            if (player != null) player.SetChargeContactActive(true);
+        }
         SubscribeToPlayerLanding();
         SubscribeToPlayerDeath();
     }
@@ -856,6 +882,9 @@ public partial class MorningStarLauncher : MonoBehaviour
         RestoreChainClimbVisual();
         SetMotionLaunchLayerSuppressed(false);
         RestoreChargeSorting();
+        RestoreEnemyMagnetBallVisual();
+        SetBallChargeCollisionSuppressed(false);
+        if (player != null) player.SetChargeContactActive(false);
         motionHangingVisual = false;
         ReleaseElectricHold();
         EndTrampolineJump();
@@ -1034,6 +1063,7 @@ public partial class MorningStarLauncher : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateEnemyMagnetBallVisual();
         if (UpdateUnifiedMotionVisual())
             return;
         if (_state == MorningStarState.StartIntro || _respawnPresentation)
@@ -1059,6 +1089,9 @@ public partial class MorningStarLauncher : MonoBehaviour
             EndTrampolineJump();
         }
 
+        bool charging = nextState == MorningStarState.SpinCharging;
+        SetBallChargeCollisionSuppressed(charging);
+        if (player != null) player.SetChargeContactActive(charging);
         SetGoalCollisionIgnoredForRecall(nextState == MorningStarState.RecallBeforeThrow
             || nextState == MorningStarState.Returning);
         if (nextState != MorningStarState.Thrown)
@@ -1486,7 +1519,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         if (_shoulderChargeInput && (!enableGamepadInput || Gamepad.current == null
             || !IsGamepadShoulderChargePressed(Gamepad.current)))
         {
-            CancelShoulderCharge();
+            CancelSpinCharge();
             return;
         }
 
@@ -1643,7 +1676,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         {
             Gamepad pad = Gamepad.current;
             if (!enableGamepadInput || pad == null || !IsGamepadShoulderChargePressed(pad))
-                CancelShoulderCharge();
+                CancelSpinCharge();
             else if (_gamepadFirePressedThisFrame)
             {
                 _pendingAimDirection = _lastGamepadAimDirection;
@@ -1673,7 +1706,7 @@ public partial class MorningStarLauncher : MonoBehaviour
             ExecuteChargedThrow();
     }
 
-    private void CancelShoulderCharge()
+    private void CancelSpinCharge()
     {
         // Cancel in place through the common Rest setup, without consuming a queued shot.
         _fireBufferTimer = 0f;
@@ -1704,7 +1737,7 @@ public partial class MorningStarLauncher : MonoBehaviour
 
     public void BeginItemDrink()
     {
-        if (_state == MorningStarState.SpinCharging) CancelShoulderCharge();
+        if (_state == MorningStarState.SpinCharging) CancelSpinCharge();
         ClearPresentationInput();
         CancelMotionLaunchVisual();
     }
@@ -1712,7 +1745,7 @@ public partial class MorningStarLauncher : MonoBehaviour
     /// <summary>入力とチャージだけを中断し、発射済み・接続中の鉄球物理は継続する。</summary>
     public void BeginEnemyHitReaction()
     {
-        if (_state == MorningStarState.SpinCharging) CancelShoulderCharge();
+        if (_state == MorningStarState.SpinCharging) CancelSpinCharge();
         _fireBufferTimer = 0f;
         _gamepadFirePressedThisFrame = false;
         _rightStickReady = false;
@@ -1780,6 +1813,38 @@ public partial class MorningStarLauncher : MonoBehaviour
         SetSpinGuardActive(false);
         LogDebug("MorningStar Charged Throw");
         BeginRecallBeforeThrow(aimDir, chargedRecallTimeMultiplier, _lastSpeedMultiplier, charge01);
+    }
+
+    private void SetBallChargeCollisionSuppressed(bool suppress)
+    {
+        if (suppress)
+        {
+            if (morningStarRb == null || _chargeDisabledBallColliders.Count > 0)
+                return;
+
+            foreach (Collider2D collider in morningStarRb.GetComponentsInChildren<Collider2D>())
+            {
+                if (!collider.enabled || collider.attachedRigidbody != morningStarRb || collider == spinGuardCollider)
+                    continue;
+
+                _chargeDisabledBallColliders.Add(collider);
+                collider.enabled = false;
+            }
+            return;
+        }
+
+        if (_chargeDisabledBallColliders.Count == 0)
+            return;
+
+        foreach (Collider2D collider in _chargeDisabledBallColliders)
+        {
+            if (collider != null)
+                collider.enabled = true;
+        }
+        _chargeDisabledBallColliders.Clear();
+
+        // Colliderを無効化するとPlayerとの個別の衝突無視も解除される。
+        IgnorePlayerBallCollision();
     }
 
     private void SetSpinGuardActive(bool active)
@@ -2077,11 +2142,19 @@ public partial class MorningStarLauncher : MonoBehaviour
         if (sparks != null) sparks.PlayMagnetRelease(morningStarRb.position, direction.normalized);
         if (Application.isPlaying)
         {
-            OneShotAudioUtility.Play2D(sfxAudioSource, chainFullStretchClip, chainFullStretchVolume, morningStarRb.position);
-            if (cameraShake != null) cameraShake.Shake(0.10f, 0.12f);
-            PlayCombatHitStop(0.035f);
+            float volume = attached ? Mathf.Clamp01(chainFullStretchVolume * 1.2f) : chainFullStretchVolume;
+            OneShotAudioUtility.Play2D(sfxAudioSource, chainFullStretchClip, volume, morningStarRb.position);
+            if (cameraShake != null)
+                cameraShake.Shake(attached ? 0.12f : 0.10f, attached ? 0.15f : 0.12f);
+            PlayCombatHitStop(attached ? 0.05f : 0.035f);
         }
         return true;
+    }
+
+    internal void PlayEnemyMagnetChainCreak(float progress)
+    {
+        float volume = chainFullStretchVolume * Mathf.Lerp(0.30f, 0.60f, progress);
+        OneShotAudioUtility.Play2D(sfxAudioSource, _enemyMagnetChainCreakClip, volume, morningStarRb.position);
     }
 
     private bool ReleaseHookAndBeginReturn(bool applyReleaseBoost)
@@ -3025,6 +3098,7 @@ public partial class MorningStarLauncher : MonoBehaviour
 
         _activeThrowCharge01 = _pendingCharge01;
         _lastCharge01 = _pendingCharge01;
+        _throwSequence++;
         _powerImpactPlayed = false;
         TransitionToState(MorningStarState.Thrown);
 
@@ -3057,8 +3131,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         SetAnimatorTrigger(_hashLaunchFire);
         _recoilTriggerTime = Time.time + launchRecoilDelay;
 
-        if (aimLaunchCooldown > 0f)
-            _nextLaunchTime = Time.time + aimLaunchCooldown;
+        _nextLaunchTime = Time.time + (aimLaunchCooldown > 0f ? aimLaunchCooldown : DefaultLaunchCooldown);
     }
 
     private void PlayMorningStarLaunchSound()
@@ -3430,6 +3503,29 @@ public partial class MorningStarLauncher : MonoBehaviour
         return IsPhysicalUpperHangingSupport() ? GetUpwardPoseChainAnchorWorld() : GetHandWorld();
     }
 
+    internal bool TryGetEnemyMagnetRopeSlack(MagnetPoint source, out float slack)
+    {
+        slack = 0f;
+        if (!IsEnemyMagnetPullingFrom(source) || !IsAttachedToMagnet(source, morningStarRb)
+            || hookRopeJoint == null || !hookRopeJoint.enabled || _playerRb == null)
+            return false;
+
+        // 固定した胴体支点の余長を描画と解除判定で共有する。
+        float length = hookRopeJoint.distance;
+        float stretch = Mathf.Max(0f, length - BaseMaxRopeLength);
+        float tolerance = Mathf.Min(0.10f, stretch * 0.2f);
+        slack = length - Vector2.Distance(_playerRb.position, source.ControlledPosition) - tolerance;
+        return true;
+    }
+
+    internal float GetVisualRopeSlack(float directDistance, float ropeLength)
+    {
+        float slack = TryGetEnemyMagnetRopeSlack(_attachedMagnet, out float enemyMagnetSlack)
+            ? enemyMagnetSlack
+            : ropeLength - directDistance;
+        return Mathf.Max(0f, slack);
+    }
+
     private Vector2 GetVisualRopeAnchorWorld()
     {
         if (TryGetMotionVisualAnchor(out Vector2 motionAnchor))
@@ -3487,7 +3583,7 @@ public partial class MorningStarLauncher : MonoBehaviour
 
         lineRenderer.positionCount = 2;
         Vector3 start = GetVisualRopeAnchorWorld();
-        Vector3 end = morningStarRb.position;
+        Vector3 end = (Vector3)morningStarRb.position + enemyMagnetBallVisualOffset;
         lineRenderer.SetPosition(0, start);
         lineRenderer.SetPosition(1, end);
     }
@@ -3665,7 +3761,7 @@ public partial class MorningStarLauncher : MonoBehaviour
     private bool ShouldUseUpwardPose()
     {
         return (_launchPoseActive && _upwardLaunchPoseSelected)
-            || IsUpperHangingPose();
+            || IsHangingPose();
     }
 
     private static bool IsUpwardLaunchDirection(Vector2 direction)
@@ -3678,9 +3774,10 @@ public partial class MorningStarLauncher : MonoBehaviour
             && normalized.y + 0.0001f >= Mathf.Abs(normalized.x);
     }
 
-    private bool IsUpperHangingPose()
+    private bool IsHangingPose()
     {
-        return IsUpperHangingSupport();
+        // 磁石を支点に振り上がっている間は、高さに関わらず鎖を握った姿勢を保つ。
+        return IsUpperHangingSupport() || (_attachedMagnet != null && CanUseHookHangingPose());
     }
 
     private void UpdateChainClimb(float dt)
@@ -3779,12 +3876,17 @@ public partial class MorningStarLauncher : MonoBehaviour
 
     private bool IsExplicitUpperHangingSupport()
     {
+        return CanUseHookHangingPose()
+            && _hookPoint.y > player.transform.position.y + PhysicalUpperHangMinimumClearance;
+    }
+
+    private bool CanUseHookHangingPose()
+    {
         return _isHooked
-            && (_state == MorningStarState.Hooked || _state == MorningStarState.Swinging)
+            && IsHookedState
             && !IsEnemyMagnetPullingFrom(_attachedMagnet)
             && player != null
-            && !IsPlayerGrounded()
-            && _hookPoint.y > player.transform.position.y + PhysicalUpperHangMinimumClearance;
+            && !IsPlayerGrounded();
     }
 
     private bool IsPhysicalUpperHangingSupport()

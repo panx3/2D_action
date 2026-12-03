@@ -8,6 +8,7 @@ public sealed class TeslaCoil : MonoBehaviour
     [SerializeField, Min(0.05f)] private float radius = 1f;
     [SerializeField, Min(0f)] private float effectIntensity = 1f;
     [SerializeField] private SpriteRenderer body;
+    [SerializeField] private ElectricEquipmentVisuals equipment;
     [SerializeField] private AudioClip dischargeSound;
     [SerializeField, Range(0f, 1f)] private float dischargeVolume = 0.5f;
     [SerializeField, Min(0.1f)] private float dischargeMaxDistance = 15f;
@@ -20,12 +21,12 @@ public sealed class TeslaCoil : MonoBehaviour
     [SerializeField, Min(0f)] private float holdDamping = 3f;
     [SerializeField, Min(0f)] private float holdGravityLimit = 1.25f;
     private ElectricArcEffect arc, contactArc;
+    private readonly System.Collections.Generic.List<ElectricReceiverCable> receivers = new System.Collections.Generic.List<ElectricReceiverCable>();
     private AudioSource dischargeAudio;
-    private Transform contactedBall;
-    private SpriteRenderer contactedBallVisual;
+    private SpriteRenderer contactVisual;
     public Vector2 CenterWorld => transform.TransformPoint(center);
+    internal float ContactRadius => radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
     public Vector2 HoldPointWorld => transform.TransformPoint(holdPoint);
-    public bool BallInRange { get; private set; }
     public bool HoldEnabled => holdEnabled && isActiveAndEnabled;
     public float CaptureSpeed => captureSpeed;
 
@@ -37,25 +38,24 @@ public sealed class TeslaCoil : MonoBehaviour
     }
 
     public bool Contains(Rigidbody2D ball)
+        => isActiveAndEnabled && ContainsBall(ball, CenterWorld, ContactRadius);
+
+    internal static bool ContainsBall(Rigidbody2D ball, Vector2 point, float worldRadius)
     {
-        if (!isActiveAndEnabled || ball == null || !ball.gameObject.activeInHierarchy || !ball.simulated) return false;
-        Vector2 point = transform.TransformPoint(center);
-        float worldRadius = radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
+        if (ball == null || !ball.gameObject.activeInHierarchy || !ball.simulated) return false;
         foreach (Collider2D c in ball.GetComponentsInChildren<Collider2D>())
             if (c.enabled && c.gameObject.activeInHierarchy && c.attachedRigidbody == ball &&
                 (c.ClosestPoint(point) - point).sqrMagnitude <= worldRadius * worldRadius) return true;
         return false;
     }
-    public void SetBallInRange(bool value, Transform ball = null)
-    {
-        BallInRange = value;
-        if (contactedBall != ball) contactedBallVisual = ball != null ? ElectricArcEffect.BallVisual(ball.GetComponent<Rigidbody2D>()) : null;
-        contactedBall = value ? ball : null;
-    }
+    internal void SetContact(SpriteRenderer visual) => contactVisual = visual;
+    internal void AttachReceiver(ElectricReceiverCable receiver) => receivers.Add(receiver);
+    internal void DetachReceiver(ElectricReceiverCable receiver) => receivers.Remove(receiver);
     private void Awake()
     {
         arc = gameObject.AddComponent<ElectricArcEffect>();
         contactArc = gameObject.AddComponent<ElectricArcEffect>();
+        arc.UseFilaments = contactArc.UseFilaments = equipment != null;
         if (dischargeSound != null)
         {
             dischargeAudio = gameObject.AddComponent<AudioSource>();
@@ -70,12 +70,34 @@ public sealed class TeslaCoil : MonoBehaviour
     private void OnEnable() { if (!ActiveSources.Contains(this)) ActiveSources.Add(this); if (dischargeAudio != null) dischargeAudio.Play(); }
     private void LateUpdate()
     {
-        if (body != null) body.color = BallInRange ? new Color(1f, 0.95f, 0.73f) : Color.white;
-        arc.DrawOutline(body, effectIntensity * (BallInRange ? 1.5f : 1f), CenterWorld,
-            BallInRange ? (Vector2?)HoldPointWorld : null, 0.6f);
-        contactArc.DrawBetweenOutlines(body, contactedBallVisual, BallInRange && contactedBall != null ? effectIntensity : 0f);
+        if (equipment != null)
+        {
+            bool conducting = false;
+            bool powered = false;
+            foreach (var receiver in receivers)
+            {
+                conducting |= receiver.IsConducting;
+                powered |= receiver.IsPowered;
+            }
+            equipment.DrawSource(arc, contactArc, CenterWorld, contactVisual, conducting, powered, effectIntensity);
+            return;
+        }
+        bool touching = contactVisual != null;
+        if (body != null) body.color = touching ? new Color(1f, 0.95f, 0.73f) : Color.white;
+        arc.DrawOutline(body, effectIntensity * (touching ? 1.5f : 1f), CenterWorld,
+            touching ? (Vector2?)HoldPointWorld : null, 0.6f);
+        contactArc.DrawBetweenOutlines(body, contactVisual, touching ? effectIntensity : 0f);
     }
-    private void OnDisable() { ActiveSources.Remove(this); if (dischargeAudio != null) dischargeAudio.Stop(); if (arc != null) arc.Hide(); if (contactArc != null) contactArc.Hide(); if (body != null) body.color = Color.white; BallInRange = false; contactedBall = null; }
+    private void OnDisable()
+    {
+        ActiveSources.Remove(this);
+        if (dischargeAudio != null) dischargeAudio.Stop();
+        if (arc != null) arc.Hide();
+        if (contactArc != null) contactArc.Hide();
+        if (body != null) body.color = Color.white;
+        if (equipment != null) equipment.ResetLights();
+        contactVisual = null;
+    }
     private void OnDrawGizmosSelected() { Gizmos.color = Color.yellow; Gizmos.matrix = transform.localToWorldMatrix; Gizmos.DrawWireSphere(center, radius); }
 }
 

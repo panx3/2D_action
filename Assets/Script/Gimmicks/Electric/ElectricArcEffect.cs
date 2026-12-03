@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class ElectricArcEffect : MonoBehaviour
 {
     private static Sprite[] frames;
+    private static Sprite sparkPixel;
     private static readonly Dictionary<Sprite, Vector2[][]> outlines = new Dictionary<Sprite, Vector2[][]>();
     private readonly List<SpriteRenderer> pool = new List<SpriteRenderer>();
     private readonly List<Vector2> path = new List<Vector2>();
@@ -15,6 +16,8 @@ public sealed class ElectricArcEffect : MonoBehaviour
     private int used, bridgeSeed;
     private float nextSurface = -1f, nextFlow = -1f, nextBridge = -1f, bridgeEnd, bridgeShape;
     private float opacity = 1f;
+    internal Color Tint { get; set; } = Color.white;
+    internal bool UseFilaments { get; set; }
     private struct Edge { public Vector2 a, b, normal; public float length; }
     private struct SurfaceSpark
     {
@@ -54,6 +57,9 @@ public sealed class ElectricArcEffect : MonoBehaviour
     }
 
     private void Place(int frame, Vector2 position, Vector2 scale, float angle)
+        => Place(frames[frame % frames.Length], position, scale, angle, Tint);
+
+    private void Place(Sprite artwork, Vector2 position, Vector2 scale, float angle, Color tint, bool snapToPixel = true)
     {
         if (used >= 128) return;
         if (used == pool.Count)
@@ -66,9 +72,11 @@ public sealed class ElectricArcEffect : MonoBehaviour
         }
         var sprite = pool[used++];
         sprite.enabled = true;
-        sprite.sprite = frames[frame % frames.Length];
-        sprite.color = new Color(1f, 1f, 1f, opacity);
-        sprite.transform.SetPositionAndRotation(Pixel(position), Quaternion.Euler(0f, 0f, angle));
+        sprite.sprite = artwork;
+        tint.a *= opacity;
+        sprite.color = tint;
+        Vector3 worldPosition = snapToPixel ? Pixel(position) : new Vector3(position.x, position.y, -0.1f);
+        sprite.transform.SetPositionAndRotation(worldPosition, Quaternion.Euler(0f, 0f, angle));
         Vector3 parentScale = transform.lossyScale;
         sprite.transform.localScale = new Vector3(scale.x / Mathf.Max(0.001f, Mathf.Abs(parentScale.x)),
             scale.y / Mathf.Max(0.001f, Mathf.Abs(parentScale.y)), 1f);
@@ -90,6 +98,11 @@ public sealed class ElectricArcEffect : MonoBehaviour
 
     private void Stroke(Vector2 from, Vector2 to, int seed, float thickness)
     {
+        if (UseFilaments)
+        {
+            DrawFilament(from, to, seed, thickness);
+            return;
+        }
         Vector2 delta = to - from;
         float length = delta.magnitude;
         if (length < 0.025f) return;
@@ -98,6 +111,55 @@ public sealed class ElectricArcEffect : MonoBehaviour
         for (int i = 0; i < count; i++)
             Place(seed + i * 17, Vector2.Lerp(from, to, (i + 0.5f) / count),
                 new Vector2(length / count * 1.15f, thickness), angle);
+    }
+
+    private static float Noise(int seed)
+    {
+        uint value = unchecked((uint)seed * 747796405u + 2891336453u);
+        value = unchecked(((value >> (int)((value >> 28) + 4u)) ^ value) * 277803737u);
+        return ((value ^ (value >> 22)) & 0xffffu) / 65535f;
+    }
+
+    private static Sprite SparkPixel
+    {
+        get
+        {
+            if (sparkPixel == null)
+                sparkPixel = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 32f);
+            return sparkPixel;
+        }
+    }
+
+    private void DrawFilament(Vector2 from, Vector2 to, int seed, float strength)
+    {
+        Vector2 delta = to - from;
+        float length = delta.magnitude;
+        if (length < 0.017f) return;
+        Vector2 normal = new Vector2(-delta.y, delta.x) / length;
+        int segments = Mathf.Clamp(Mathf.CeilToInt(length / 0.14f), 1, 13);
+        float bend = Mathf.Min(length * 0.11f, 0.105f);
+        Vector2 previous = from;
+        for (int i = 1; i <= segments; i++)
+        {
+            float jitter = Noise(seed + i * 31);
+            float t = i == segments ? 1f : (i + (jitter - 0.5f) * 0.62f) / segments;
+            float offset = i == segments ? 0f : (2f * Noise(seed + i * 23) - 1f) * bend * Mathf.Sin(t * Mathf.PI);
+            Vector2 point = Vector2.Lerp(from, to, t) + normal * offset;
+            float width = Mathf.Lerp(0.82f, 1.98f, Mathf.Clamp01(strength)) * Mathf.Lerp(1f, 0.72f, t);
+            Color color = Color.Lerp(Tint, new Color(1f, 0.66f, 0.33f), 0.07f + 0.25f * t);
+            color.a *= Mathf.Lerp(0.84f, 1f, jitter);
+            PlaceSegment(previous, point, width, color);
+            previous = point;
+        }
+    }
+
+    private void PlaceSegment(Vector2 from, Vector2 to, float width, Color tint)
+    {
+        Vector2 delta = to - from;
+        float length = delta.magnitude;
+        if (length < 0.004f) return;
+        float twist = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+        Place(SparkPixel, (from + to) * 0.5f, new Vector2(length * 32f + width * 0.5f, width), twist, tint, false);
     }
 
     private bool BridgeVisible()
@@ -273,7 +335,8 @@ public sealed class ElectricArcEffect : MonoBehaviour
                 surfaceSparks.Add(new SurfaceSpark {
                     localPoint = Flip(renderer, renderer.transform.InverseTransformPoint(point)),
                     localNormal = Flip(renderer, renderer.transform.InverseTransformVector(origin.normal)),
-                    born = now, life = Range(0.14f, 0.24f), length = Range(0.7f, 1.1f) * Mathf.Sqrt(intensity),
+                    born = now, life = UseFilaments ? Range(0.08f, 0.14f) : Range(0.14f, 0.24f),
+                    length = Range(0.7f, 1.1f) * Mathf.Sqrt(intensity) * (UseFilaments ? 0.53f : 1f),
                     tilt = Range(-0.22f, 0.22f), seed = Seed(), shapeAt = now + Range(0.035f, 0.075f), fork = Range(0f, 1f) < 0.4f
                 });
             }
@@ -332,19 +395,21 @@ public sealed class ElectricArcEffect : MonoBehaviour
         DrawBolt(a, b, intensity);
     }
 
-    public void DrawChain(MorningStarLauncher launcher, float intensity)
+    public void DrawChain(MorningStarLauncher launcher, float intensity, float frequency = 1f, float reach = 0.65f,
+        float? flowClock = null, bool towardBall = false)
     {
-        if (!Begin(launcher != null && launcher.BallBody != null ? intensity : 0f)) return;
+        if (!Begin(launcher != null && launcher.BallBody != null && frequency > 0f && reach > 0f ? intensity : 0f)) return;
         float length = BuildChainPath(launcher);
-        float now = Time.time;
-        if (nextFlow < 0f) nextFlow = now + Range(0.03f, 0.17f);
+        float now = flowClock ?? Time.time;
+        if (nextFlow < 0f) nextFlow = now + Range(0.03f, 0.17f) / frequency;
         if (now >= nextFlow)
         {
             if (flowSparks.Count < 3 && length > 0.1f)
-                flowSparks.Add(new FlowSpark { born = now, speed = Range(3.1f, 5.2f), span = Range(0.55f, 0.85f),
+                flowSparks.Add(new FlowSpark { born = now, speed = Range(3.1f, 5.2f),
+                    span = Range(0.55f, 0.85f) * reach / 0.65f * (UseFilaments ? 1.18f : 1f),
                     side = Range(0.07f, 0.12f) * (Range(0f, 1f) < 0.5f ? -1f : 1f), seed = Seed(),
                     shapeAt = now + Range(0.04f, 0.09f), fork = Range(0f, 1f) < 0.35f });
-            nextFlow = now + Range(0.28f, 0.72f) + (Range(0f, 1f) < 0.2f ? 0.25f : 0f);
+            nextFlow = now + (Range(0.28f, 0.72f) + (Range(0f, 1f) < 0.2f ? 0.25f : 0f)) / frequency;
         }
         for (int i = flowSparks.Count - 1; i >= 0; i--)
         {
@@ -352,13 +417,20 @@ public sealed class ElectricArcEffect : MonoBehaviour
             float traveled = (now - spark.born) * spark.speed;
             if (traveled > length + spark.span) { flowSparks.RemoveAt(i); continue; }
             if (now >= spark.shapeAt) { spark.seed = Seed(); spark.shapeAt = now + Range(0.04f, 0.09f); flowSparks[i] = spark; }
-            // Decreasing distance along this player-first path means ball -> girl.
-            float distance = length - traveled;
-            Vector2 from = PathPoint(Mathf.Clamp(distance + spark.span * 0.5f, 0f, length));
-            Vector2 to = PathPoint(Mathf.Clamp(distance - spark.span * 0.5f, 0f, length));
+            // The path is ordered from the player's hand to the ball.
+            float distance = towardBall ? traveled : length - traveled;
+            float lower = Mathf.Clamp(distance - spark.span * 0.5f, 0f, length);
+            float upper = Mathf.Clamp(distance + spark.span * 0.5f, 0f, length);
+            opacity = Mathf.Clamp01(intensity);
+            if (UseFilaments)
+            {
+                DrawChainFilament(lower, upper, spark.seed, spark.side * 0.36f, 0.84f, towardBall);
+                continue;
+            }
+            Vector2 from = PathPoint(towardBall ? lower : upper);
+            Vector2 to = PathPoint(towardBall ? upper : lower);
             Vector2 tangent = (to - from).normalized, side = new Vector2(-tangent.y, tangent.x) * spark.side;
-            opacity = 1f;
-            Stroke(from + side, to + side, spark.seed, 0.7f);
+            Stroke(from + side, to + side, spark.seed, Mathf.Min(0.85f, 0.7f * intensity));
             if (spark.fork)
             {
                 Vector2 fork = (from + to) * 0.5f + side;
@@ -369,21 +441,56 @@ public sealed class ElectricArcEffect : MonoBehaviour
         End();
     }
 
-    internal void DrawChainPulse(MorningStarLauncher launcher, float progress, float intensity)
+    internal void DrawChainPulse(MorningStarLauncher launcher, float progress, float intensity, float reach = 0.65f,
+        bool towardBall = false)
     {
         if (!Begin(launcher != null && launcher.BallBody != null ? intensity : 0f)) return;
         float length = BuildChainPath(launcher);
-        // The path is ordered from the player's hand to the ball, so travel backward.
-        float head = length * (1f - Mathf.Clamp01(progress));
-        float tail = Mathf.Min(length, head + 0.9f);
+        float traveled = length * Mathf.Clamp01(progress);
+        float span = 0.9f * reach / 0.65f;
+        float lower = towardBall ? Mathf.Max(0f, traveled - span) : length - traveled;
+        float upper = towardBall ? traveled : Mathf.Min(length, lower + span);
         const float strokeLength = 0.3f;
         int frame = Mathf.FloorToInt(progress * 12f);
-        for (float distance = head; distance < tail; distance += strokeLength)
+        if (UseFilaments)
         {
-            opacity = distance - head < strokeLength ? 1f : 0.8f;
-            Stroke(PathPoint(Mathf.Min(distance + strokeLength, tail)), PathPoint(distance), frame, 0.85f);
+            opacity = Mathf.Clamp01(intensity);
+            DrawChainFilament(lower, upper, frame, 0.028f, 0.88f, towardBall);
+            End();
+            return;
+        }
+        for (float distance = lower; distance < upper; distance += strokeLength)
+        {
+            float next = Mathf.Min(distance + strokeLength, upper);
+            float distanceToHead = towardBall ? upper - next : distance - lower;
+            opacity = Mathf.Clamp01(intensity) * (distanceToHead < strokeLength ? 1f : 0.8f);
+            Stroke(PathPoint(towardBall ? distance : next), PathPoint(towardBall ? next : distance), frame, 0.85f);
         }
         End();
+    }
+
+    private void DrawChainFilament(float lower, float upper, int seed, float side, float strength, bool towardBall)
+    {
+        float pulseOpacity = opacity;
+        float along = 0f;
+        for (int i = 1; i < path.Count && along < upper; i++)
+        {
+            Vector2 step = path[i] - path[i - 1];
+            float length = step.magnitude;
+            if (length > 0.001f && along + length > lower)
+            {
+                Vector2 edge = new Vector2(-step.y, step.x) * (side / length);
+                float start = Mathf.Max(lower, along);
+                float end = Mathf.Min(upper, along + length);
+                Vector2 lowPoint = Vector2.Lerp(path[i - 1], path[i], (start - along) / length) + edge;
+                Vector2 highPoint = Vector2.Lerp(path[i - 1], path[i], (end - along) / length) + edge;
+                float alongPulse = Mathf.InverseLerp(lower, upper, (start + end) * 0.5f);
+                opacity = pulseOpacity * Mathf.Lerp(0.66f, 1f, towardBall ? alongPulse : 1f - alongPulse);
+                Stroke(towardBall ? highPoint : lowPoint, towardBall ? lowPoint : highPoint, seed + i * 11, strength);
+            }
+            along += length;
+        }
+        opacity = pulseOpacity;
     }
 
     internal void DrawConnectionPulse(Vector2 hand, Vector2 tip, float progress, float intensity)
@@ -402,6 +509,134 @@ public sealed class ElectricArcEffect : MonoBehaviour
         Stroke(tip, tip + new Vector2(-reach, reach), 3, 0.5f);
         Stroke(tip, tip + new Vector2(reach, reach * 0.6f), 7, 0.5f);
         End();
+    }
+
+    internal void DrawCoilDischarge(Vector2 sphere, Vector2 winding, Vector2 right,
+        float age, int seed, float reach, float sphereRadius, float intensity, bool conducting)
+    {
+        if (!Begin(age < 1f && reach > 0f ? intensity : 0f)) return;
+        float direction = (seed & 1) == 0 ? -1f : 1f;
+        Vector2 up = new Vector2(-right.y, right.x) * Mathf.Sign(transform.lossyScale.x);
+        Vector2 outward = right * direction;
+        Vector2 branch = (outward + up * Mathf.Lerp(0.24f, 0.86f, Noise(seed))).normalized;
+        opacity = Mathf.Clamp01(intensity) * (1f - age * age);
+        float originalOpacity = opacity;
+        Vector2 root = sphere + branch * sphereRadius;
+        Vector2 joint = root + branch * reach * Mathf.Lerp(0.42f, 0.62f, Noise(seed + 5));
+        DrawOpenStroke(root, joint, seed, 0.83f);
+        DrawOpenStroke(joint, root + branch * reach, seed + 5, 0.56f);
+        opacity *= 0.58f;
+        DrawOpenStroke(joint, joint + (outward + up * 1.6f).normalized * reach * 0.38f, seed + 7, 0.35f);
+        if (conducting || (seed & 2) == 0)
+        {
+            Vector2 secondary = (-outward + up * 0.42f).normalized;
+            DrawOpenStroke(sphere + secondary * sphereRadius,
+                sphere + secondary * (sphereRadius + reach * (conducting ? 0.84f : 0.55f)), seed + 17, 0.56f);
+        }
+        opacity = originalOpacity;
+        if (conducting || seed % 3 == 0)
+            DrawOpenStroke(winding, winding + (right + up * 0.4f) * reach * 0.65f, seed + 11, 0.54f);
+        End();
+    }
+
+    internal void DrawInsulatorArc(Vector2 from, Vector2 to, float age, int seed, float intensity)
+    {
+        if (!Begin(age < 1f ? intensity : 0f)) return;
+        Vector2 delta = to - from;
+        Vector2 up = new Vector2(-delta.y, delta.x).normalized;
+        if (up.y < 0f) up = -up;
+        Vector2 crest = Vector2.Lerp(from, to, Mathf.Lerp(0.28f, 0.67f, Noise(seed))) + up * Mathf.Lerp(0.09f, 0.19f, Noise(seed + 9));
+        opacity = Mathf.Clamp01(intensity) * (1f - age * age);
+        DrawOpenStroke(from, crest, seed + 2, 0.66f);
+        DrawOpenStroke(crest, to, seed + 11, 0.66f);
+        End();
+    }
+
+    internal void DrawCableDischarge(Vector2 tip, Vector2 direction, float sparkAge, int seed,
+        float sparkSize, float intensity, float flow = 1f, float range = 0f, Transform receiverRoute = null,
+        bool connectionBurst = false)
+    {
+        bool spark = sparkAge < 1f && sparkSize > 0f;
+        bool traveling = flow < 1f && range > 0f && receiverRoute != null;
+        if (!Begin(spark || traveling ? intensity : 0f)) return;
+        Vector2 up = new Vector2(-direction.y, direction.x) * Mathf.Sign(transform.lossyScale.x);
+        if (spark)
+        {
+            Vector2 outward = receiverRoute != null ? -direction : direction;
+            float reach = sparkSize * Mathf.Lerp(0.85f, 1.15f, sparkAge);
+            opacity = Mathf.Clamp01(intensity) * (1f - sparkAge * sparkAge);
+            DrawOpenStroke(tip, tip + (outward + up * Mathf.Lerp(0.38f, 0.78f, Noise(seed))) * reach, seed + 1, 0.66f);
+            if (connectionBurst || (seed & 3) == 0)
+                DrawOpenStroke(tip + up * 0.03f, tip + (outward * 0.54f - up * 0.24f) * reach, seed + 8, 0.35f);
+            if (connectionBurst)
+                DrawOpenStroke(tip, tip + (outward * 0.14f + up) * reach * 0.60f, seed + 13, 0.48f);
+            DrawCopperSparks(tip, outward, up, sparkAge, sparkSize, seed, intensity, connectionBurst);
+        }
+        if (traveling)
+        {
+            opacity = Mathf.Clamp01(intensity) * (1f - flow * 0.45f);
+            DrawCableFlow(tip, receiverRoute, flow, range, seed + 4);
+        }
+        End();
+    }
+
+    private void DrawCopperSparks(Vector2 root, Vector2 outward, Vector2 up, float age, float reach,
+        int seed, float intensity, bool burst)
+    {
+        int count = burst ? 6 : 2;
+        for (int i = 0; i < count; i++)
+        {
+            float offset = Mathf.Repeat((seed % 127) * 0.19f + i * 0.618f, 1f);
+            float angle = Mathf.Lerp(-0.55f, 2.1f, offset);
+            Vector2 direction = outward * Mathf.Cos(angle) + up * Mathf.Sin(angle);
+            float flight = Mathf.Lerp(0.45f, 1.25f, Mathf.Repeat(offset * 3.72f, 1f));
+            Vector2 point = root + direction * (reach * (0.1f + age * flight)) - up * (reach * age * age * 0.38f);
+            opacity = Mathf.Clamp01(intensity) * (1f - age * age);
+            Color color = Color.Lerp(Tint, new Color(1f, 0.50f, 0.18f), Mathf.Clamp01(age + offset * 0.35f));
+            Vector2 tangent = direction - up * age * 0.64f;
+            PlaceSegment(point - tangent * Mathf.Lerp(0.018f, 0.065f, offset) * (1f - age),
+                point, Mathf.Lerp(0.72f, 1.29f, offset), color);
+        }
+    }
+
+    private void DrawCableFlow(Vector2 tip, Transform route, float flow, float range, int seed)
+    {
+        float length = 0f;
+        Vector2 from = tip;
+        for (int i = 0; i < route.childCount; i++)
+        {
+            Vector2 to = route.GetChild(i).position;
+            length += Vector2.Distance(from, to);
+            from = to;
+        }
+
+        float head = flow * length;
+        float tail = Mathf.Max(0f, head - length * Mathf.Min(0.42f, range * 0.49f));
+        float pulseOpacity = opacity;
+        float distance = 0f;
+        from = tip;
+        for (int i = 0; i < route.childCount && distance < head; i++)
+        {
+            Vector2 to = route.GetChild(i).position;
+            float segment = Vector2.Distance(from, to);
+            if (segment > 0.001f && distance + segment > tail)
+            {
+                float start = Mathf.Max(tail, distance);
+                float end = Mathf.Min(head, distance + segment);
+                float forward = Mathf.InverseLerp(tail, head, (start + end) * 0.5f);
+                opacity = pulseOpacity * Mathf.Lerp(0.66f, 1f, forward);
+                Stroke(Vector2.Lerp(from, to, (end - distance) / segment),
+                    Vector2.Lerp(from, to, (start - distance) / segment), seed + i, 0.76f);
+            }
+            distance += segment;
+            from = to;
+        }
+        opacity = pulseOpacity;
+    }
+
+    private void DrawOpenStroke(Vector2 from, Vector2 to, int seed, float thickness)
+    {
+        if (ClipToAir(from, ref to)) Stroke(from, to, seed & 0x7fff, thickness);
     }
 
     private float BuildChainPath(MorningStarLauncher launcher)

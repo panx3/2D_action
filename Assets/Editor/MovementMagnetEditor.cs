@@ -11,6 +11,12 @@ public sealed class MovementMagnetEditor : Editor
             if (DrawDefaultInspector())
                 RefreshRail();
 
+            serializedObject.Update();
+            var startOnAttachment = serializedObject.FindProperty("startMovingOnBallAttachment");
+            EditorGUILayout.PropertyField(startOnAttachment,
+                new GUIContent("鉄球がくっついたら移動開始", startOnAttachment.tooltip));
+            serializedObject.ApplyModifiedProperties();
+
             EditorGUILayout.HelpBox("本体の位置が始点の吸着点です。Sceneビューのレール上にある番号付きハンドルをドラッグしてルートを編集できます。",
                 MessageType.Info);
 
