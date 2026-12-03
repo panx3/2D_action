@@ -203,7 +203,8 @@ public class MagnetPoint : MonoBehaviour
         if (suppressedUntilExitBodies.Contains(rb) || !rb.simulated || rb.bodyType != RigidbodyType2D.Dynamic
             || force <= 0f || radius <= 0f || (state != MorningStarLauncher.MorningStarState.Dragging
             && state != MorningStarLauncher.MorningStarState.Dropping
-            && state != MorningStarLauncher.MorningStarState.Thrown))
+            && state != MorningStarLauncher.MorningStarState.Thrown
+            && state != MorningStarLauncher.MorningStarState.SpinCharging))
         {
             launcher.SetEnemyMagnetPull(this, false);
             return;

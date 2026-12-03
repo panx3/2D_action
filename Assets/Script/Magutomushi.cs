@@ -33,6 +33,7 @@ public sealed class Magutomushi : MonoBehaviour
     private float ropePullSpeed = 1.5f;
     public float RopePullSpeed => Mathf.Max(0f, ropePullSpeed);
     public float EscapeStretchDistance => Mathf.Max(0.1f, dragEscapeDistance * dragEscapeDistanceMultiplier);
+    internal float EscapePullProgress => Mathf.Clamp01(escapeHoldElapsed / Mathf.Max(0.0001f, escapeHoldDuration));
     [SerializeField, Min(0f), Tooltip("ギミックのマグネットと同じ鉄球の最高速度。")]
     private float maxPullSpeed = 6f;
     [SerializeField, Min(0f), Tooltip("この距離まで鉄球が近づくと、磁石と同じ方法で吸着します。")]
@@ -193,14 +194,12 @@ public sealed class Magutomushi : MonoBehaviour
 
     private bool HasPulledChainFarEnough()
     {
-        float away = Mathf.Sign(player.position.x - body.position.x);
-        if (playerController == null || launcher == null || magnet == null
-            || playerController.MoveInputX * away <= 0.1f) return false;
-        float stretch = EscapeStretchDistance;
-        // 鎖が斜めに張ったときも、Jointの限界ぎりぎりで入力時間が途切れないようにする。
-        float tolerance = Mathf.Min(0.10f, stretch * 0.2f);
-        return Vector2.Distance(launcher.RopeAnchorWorld, magnet.ControlledPosition)
-            >= launcher.BaseMaxRopeLength + stretch - tolerance;
+        if (playerController == null || launcher == null
+            || !launcher.TryGetEnemyMagnetRopeSlack(magnet, out float slack) || slack > 0f)
+            return false;
+
+        float away = Mathf.Sign(launcher.RopeAnchorWorld.x - magnet.ControlledPosition.x);
+        return playerController.MoveInputX * away > 0.1f;
     }
 
     private bool HasHeldEscapePullLongEnough()
@@ -210,8 +209,16 @@ public sealed class Magutomushi : MonoBehaviour
             escapeHoldElapsed = 0f;
             return false;
         }
+        float previousProgress = EscapePullProgress;
         escapeHoldElapsed += Time.fixedDeltaTime;
-        return escapeHoldElapsed + 0.0001f >= Mathf.Max(0f, escapeHoldDuration);
+        if (escapeHoldElapsed + 0.0001f >= Mathf.Max(0f, escapeHoldDuration))
+            return true;
+
+        const int creakCount = 3;
+        float progress = EscapePullProgress;
+        if (previousProgress == 0f || (int)(progress * creakCount) > (int)(previousProgress * creakCount))
+            launcher.PlayEnemyMagnetChainCreak(progress);
+        return false;
     }
 
     private void LateUpdate()

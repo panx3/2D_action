@@ -24,6 +24,7 @@ public class GimmickRespawnController : MonoBehaviour
     private DeathRespawnManager deathRespawnManager;
 
     public Vector3 CurrentRespawnPosition => currentRespawnPosition;
+    public event System.Action Respawned;
 
     private void Awake()
     {
@@ -124,6 +125,8 @@ public class GimmickRespawnController : MonoBehaviour
             morningstarRigidbody.linearVelocity = Vector2.zero;
             morningstarRigidbody.angularVelocity = 0f;
         }
+
+        Respawned?.Invoke();
 
         // Player位置・速度、MorningStar／Chainを直した後にカメラを即座に復帰する。
         // Snap内でLook Aheadと残留CameraShakeも0へ戻る。

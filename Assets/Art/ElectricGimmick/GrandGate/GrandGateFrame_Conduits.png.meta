@@ -1,0 +1,676 @@
+fileFormatVersion: 2
+guid: d77fee15e4feb8d478e7775bca9d75e4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8644111198290940018
+    second: GrandGateFrame_Conduits_0
+  - first:
+      213: 6715885158053830956
+    second: GrandGateFrame_Conduits_1
+  - first:
+      213: 5180797162607331639
+    second: GrandGateFrame_Conduits_2
+  - first:
+      213: 6642391587692964420
+    second: GrandGateFrame_Conduits_3
+  - first:
+      213: 4059112899188661201
+    second: GrandGateFrame_Conduits_4
+  - first:
+      213: -1521316936145882401
+    second: GrandGateFrame_Conduits_5
+  - first:
+      213: -2017302812787675758
+    second: GrandGateFrame_Conduits_6
+  - first:
+      213: 7938162991198778229
+    second: GrandGateFrame_Conduits_7
+  - first:
+      213: -6085421250469122036
+    second: GrandGateFrame_Conduits_8
+  - first:
+      213: 650246229275150863
+    second: GrandGateFrame_Conduits_9
+  - first:
+      213: 6296410047151438964
+    second: GrandGateFrame_Conduits_10
+  - first:
+      213: 2166257950955369215
+    second: GrandGateFrame_Conduits_11
+  - first:
+      213: -2579015432746511922
+    second: GrandGateFrame_Conduits_12
+  - first:
+      213: 7297941075724132731
+    second: GrandGateFrame_Conduits_13
+  - first:
+      213: -1910027979524928948
+    second: GrandGateFrame_Conduits_14
+  - first:
+      213: 2501453894778720528
+    second: GrandGateFrame_Conduits_15
+  - first:
+      213: 7372650753822429725
+    second: GrandGateFrame_Conduits_16
+  - first:
+      213: -6964080953410624611
+    second: GrandGateFrame_Conduits_17
+  - first:
+      213: 4470403035880427662
+    second: GrandGateFrame_Conduits_18
+  - first:
+      213: -1551705461743444624
+    second: GrandGateFrame_Conduits_19
+  - first:
+      213: 8655009172581771053
+    second: GrandGateFrame_Conduits_20
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_0
+      rect:
+        serializedVersion: 2
+        x: 251
+        y: 482
+        width: 21
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2709b1d165d06f770800000000000000
+      internalID: 8644111198290940018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_1
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 481
+        width: 37
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c21ed1e08fd933d50800000000000000
+      internalID: 6715885158053830956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_2
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 482
+        width: 30
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 739cf820293e5e740800000000000000
+      internalID: 5180797162607331639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_3
+      rect:
+        serializedVersion: 2
+        x: 382
+        y: 481
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44a6b73c4f38e2c50800000000000000
+      internalID: 6642391587692964420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_4
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 456
+        width: 27
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1db985bfcadd45830800000000000000
+      internalID: 4059112899188661201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_5
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 394
+        width: 47
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd23d3e8e4233eae0800000000000000
+      internalID: -1521316936145882401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_6
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 398
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29de467a7c91104e0800000000000000
+      internalID: -2017302812787675758
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_7
+      rect:
+        serializedVersion: 2
+        x: 253
+        y: 394
+        width: 37
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5733e8bae250a2e60800000000000000
+      internalID: 7938162991198778229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_8
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 344
+        width: 15
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c00bc295d9d3c8ba0800000000000000
+      internalID: -6085421250469122036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_9
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 289
+        width: 22
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0a8b781083260900800000000000000
+      internalID: 650246229275150863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_10
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 287
+        width: 21
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47c79acf397516750800000000000000
+      internalID: 6296410047151438964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_11
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 243
+        width: 9
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff27f8a0128101e10800000000000000
+      internalID: 2166257950955369215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_12
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 243
+        width: 8
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec1d4ecc02f753cd0800000000000000
+      internalID: -2579015432746511922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_13
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 238
+        width: 27
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b71e4420ebe774560800000000000000
+      internalID: 7297941075724132731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_14
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 238
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4a0c512ca73e75e0800000000000000
+      internalID: -1910027979524928948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_15
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 209
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0119d446013f6b220800000000000000
+      internalID: 2501453894778720528
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_16
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 211
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d121a927ccae05660800000000000000
+      internalID: 7372650753822429725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_17
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 210
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9365e8254d9a5f90800000000000000
+      internalID: -6964080953410624611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_18
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 211
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e801b7c30ef0a0e30800000000000000
+      internalID: 4470403035880427662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_19
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 153
+        width: 22
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07d9fb49a1c377ae0800000000000000
+      internalID: -1551705461743444624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrandGateFrame_Conduits_20
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 140
+        width: 26
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d27eb7b7cf4cc1870800000000000000
+      internalID: 8655009172581771053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GrandGateFrame_Conduits_0: 8644111198290940018
+      GrandGateFrame_Conduits_1: 6715885158053830956
+      GrandGateFrame_Conduits_10: 6296410047151438964
+      GrandGateFrame_Conduits_11: 2166257950955369215
+      GrandGateFrame_Conduits_12: -2579015432746511922
+      GrandGateFrame_Conduits_13: 7297941075724132731
+      GrandGateFrame_Conduits_14: -1910027979524928948
+      GrandGateFrame_Conduits_15: 2501453894778720528
+      GrandGateFrame_Conduits_16: 7372650753822429725
+      GrandGateFrame_Conduits_17: -6964080953410624611
+      GrandGateFrame_Conduits_18: 4470403035880427662
+      GrandGateFrame_Conduits_19: -1551705461743444624
+      GrandGateFrame_Conduits_2: 5180797162607331639
+      GrandGateFrame_Conduits_20: 8655009172581771053
+      GrandGateFrame_Conduits_3: 6642391587692964420
+      GrandGateFrame_Conduits_4: 4059112899188661201
+      GrandGateFrame_Conduits_5: -1521316936145882401
+      GrandGateFrame_Conduits_6: -2017302812787675758
+      GrandGateFrame_Conduits_7: 7938162991198778229
+      GrandGateFrame_Conduits_8: -6085421250469122036
+      GrandGateFrame_Conduits_9: 650246229275150863
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

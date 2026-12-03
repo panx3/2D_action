@@ -13,6 +13,9 @@ public sealed class MovementMagnet : MonoBehaviour
     private bool loop;
     [SerializeField, Min(0f), Tooltip("往復時に始点と終点で待つ秒数。")]
     private float waitTimeAtEnds = 0.25f;
+    [SerializeField, HideInInspector]
+    [Tooltip("最初に鉄球が吸着するまで始点で待ちます。動き始めた後は、鉄球が離れても移動を続けます。")]
+    private bool startMovingOnBallAttachment;
 
     [SerializeField, HideInInspector] private Rigidbody2D magnetBody;
     [SerializeField, HideInInspector] private LineRenderer rail;
@@ -21,10 +24,16 @@ public sealed class MovementMagnet : MonoBehaviour
     private int direction = 1;
     private float waitRemaining;
     private Vector2 nextPosition;
+    private bool hasReceivedBall;
 
     internal Rigidbody2D Body => magnetBody;
     internal Vector2 AnchorPosition => isActiveAndEnabled ? nextPosition : magnetBody.position;
     private int PointCount => 1 + (waypoints?.Length ?? 0);
+
+    internal void NotifyBallAttached()
+    {
+        hasReceivedBall = true;
+    }
 
     private void Awake()
     {
@@ -39,7 +48,7 @@ public sealed class MovementMagnet : MonoBehaviour
             return;
 
         nextPosition = magnetBody.position;
-        if (PointCount < 2 || moveSpeed <= 0f)
+        if ((startMovingOnBallAttachment && !hasReceivedBall) || PointCount < 2 || moveSpeed <= 0f)
             return;
 
         if (waitRemaining > 0f)

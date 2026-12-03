@@ -20,6 +20,14 @@ public class SpikeTrap : MonoBehaviour
 
     private bool canHit = true;
 
+    private void Awake()
+    {
+        // 実体のある棘でも、チャージ用の形状に阻まれず本体まで届かせる。
+        int chargeContactLayer = LayerMask.GetMask(PlayerColliderUtility.ChargeContactLayer);
+        foreach (Collider2D collider in GetComponents<Collider2D>())
+            collider.excludeLayers = collider.excludeLayers.value | chargeContactLayer;
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         TryHit(other);
