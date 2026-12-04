@@ -90,7 +90,7 @@ public static class FallingPressSetup
         var detection = Child("DetectionRoot_BallOnly", root.transform); detection.layer = 2;
         var surface = detection.AddComponent<BoxCollider2D>();
         surface.size = new Vector2(3.7f, 1.9f); surface.offset = new Vector2(0f, 0.95f);
-        // 奥側の台座。Playerは手前を通り、鉄球とプレスに接触する。
+        // 鉄球とプレスが共有する上面。Player用は別レイヤーで接地判定に使う。
         int standLayers = (1 << 7) | (1 << 2);
         surface.includeLayers = standLayers; surface.excludeLayers = ~standLayers; surface.layerOverridePriority = 20;
         var controller = root.AddComponent<PressBallStandController>();
@@ -142,6 +142,28 @@ public static class FallingPressSetup
         playerCollider.size = surface.size; playerCollider.offset = surface.offset;
         playerCollider.includeLayers = 1 << 3; playerCollider.excludeLayers = ~(1 << 3);
         playerCollider.layerOverridePriority = 20;
+        ConfigureStandTopSurface(surface);
+        ConfigureStandTopSurface(playerCollider);
+    }
+
+    private static void ConfigureStandTopSurface(BoxCollider2D surface)
+    {
+        const float thickness = 0.12f;
+        Vector2 size = surface.size;
+        surface.offset += Vector2.up * ((size.y - thickness) * 0.5f);
+        surface.size = new Vector2(size.x, thickness);
+        if (!surface.TryGetComponent<OneWayPlatform>(out _))
+            surface.gameObject.AddComponent<OneWayPlatform>();
+
+        var effector = surface.GetComponent<PlatformEffector2D>();
+        surface.usedByEffector = true;
+        effector.useColliderMask = true;
+        effector.colliderMask = surface.includeLayers;
+        effector.useOneWay = true;
+        effector.useOneWayGrouping = true;
+        effector.surfaceArc = 160f;
+        effector.useSideFriction = false;
+        effector.useSideBounce = false;
     }
 
     private static SpriteRenderer StoneSprite(string name, string asset, Transform parent, SpriteRenderer source, Material material, int order)

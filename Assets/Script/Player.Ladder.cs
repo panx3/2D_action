@@ -9,10 +9,12 @@ public partial class Player
     private const float LadderPositionTolerance = 0.015f;
     private const float LadderTopEntryHeight = 0.35f;
     private readonly HashSet<IndustrialLadder> nearbyLadders = new();
+    private readonly List<Collider2D> ladderOverlapHits = new(8);
     private readonly RaycastHit2D[] ladderCastHits = new RaycastHit2D[16];
     private IndustrialLadder activeLadder;
+    private IndustrialLadder ladderAwaitingNeutral;
+    private IndustrialLadder ladderReleasedForThrow;
     private bool ladderAttached;
-    private bool ladderNeedsNeutral;
     private bool leavingLadderTop;
     private float ladderGravityBefore;
 
@@ -39,7 +41,11 @@ public partial class Player
     private bool UpdateLadderMovement()
     {
         float vertical = _moveInput.y;
-        if (!ladderAttached && nearbyLadders.Count == 0 && !ladderNeedsNeutral) return false;
+        if (Mathf.Abs(vertical) < LadderInputThreshold) ladderAwaitingNeutral = null;
+        if (ladderReleasedForThrow != null && (_groundCheckCollider == null || !ladderReleasedForThrow.Contains(_groundCheckCollider)))
+            ladderReleasedForThrow = null;
+        bool transferringFromChain = _morningStarLauncher != null && _morningStarLauncher.CanTransferFromChainToLadder;
+        if (!ladderAttached && nearbyLadders.Count == 0 && !transferringFromChain) return false;
         bool canClimb = InputEnabled && !_goalInputBlocked && !_gimmickInputBlocked && !_startIntroControlled
             && !IsElectricStunned && !IsEnemyHitStunned && !IsItemDrinking && _rigid != null && _rigid.simulated
             && _groundCheckCollider != null && _groundCheckCollider.enabled
@@ -50,8 +56,6 @@ public partial class Player
             EndLadderClimb();
             return false;
         }
-        if (Mathf.Abs(vertical) < LadderInputThreshold) ladderNeedsNeutral = false;
-
         if (ladderAttached && (activeLadder == null || !activeLadder.Contains(_groundCheckCollider)))
         {
             EndLadderClimb();
@@ -59,8 +63,8 @@ public partial class Player
         }
         if (!ladderAttached)
         {
-            if (ladderNeedsNeutral || Mathf.Abs(vertical) < LadderInputThreshold) return false;
-            var ladder = FindLadder(vertical);
+            if (Mathf.Abs(vertical) < LadderInputThreshold) return false;
+            var ladder = FindLadder(vertical, transferringFromChain);
             if (ladder == null) return false;
             BeginLadderClimb(ladder);
         }
@@ -97,8 +101,8 @@ public partial class Player
         else if (Mathf.Abs(dx) > LadderPositionTolerance)
             displacement = Vector2.right * Mathf.Clamp(dx, -step, step);
         else if (Mathf.Abs(vertical) >= LadderInputThreshold)
-            displacement = Vector2.up * (Mathf.Clamp(footY + Mathf.Sign(vertical) * step,
-                activeLadder.BottomY, top) - footY);
+            displacement = Vector2.up * (Mathf.MoveTowards(footY,
+                vertical > 0f ? top : activeLadder.BottomY, step) - footY);
         else
             displacement = Vector2.zero;
 
@@ -107,24 +111,40 @@ public partial class Player
         return true;
     }
 
-    private IndustrialLadder FindLadder(float vertical)
+    private IndustrialLadder FindLadder(float vertical, bool transferringFromChain)
     {
         IndustrialLadder best = null;
         float nearest = float.PositiveInfinity;
         float footY = GetLadderFootY();
-        nearbyLadders.RemoveWhere(ladder => ladder == null);
-        foreach (var ladder in nearbyLadders)
+        if (transferringFromChain)
         {
+            // A joint anchored to the world can suppress trigger callbacks while hanging.
+            Bounds body = _groundCheckCollider.bounds;
+            var filter = new ContactFilter2D { useTriggers = true };
+            Physics2D.OverlapBox(body.center, body.size, 0f, filter, ladderOverlapHits);
+            foreach (var hit in ladderOverlapHits)
+                if (hit.isTrigger && hit.TryGetComponent(out IndustrialLadder ladder)) Consider(ladder);
+        }
+        else
+        {
+            nearbyLadders.RemoveWhere(ladder => ladder == null);
+            foreach (var ladder in nearbyLadders) Consider(ladder);
+        }
+        return best;
+
+        void Consider(IndustrialLadder ladder)
+        {
+            // A throw should lift the player clear of the ladder they just released.
+            if (ladder == ladderAwaitingNeutral || (transferringFromChain && ladder == ladderReleasedForThrow)) return;
             if (!ladder.Contains(_groundCheckCollider) || footY > ladder.TopY + LadderTopEntryHeight
-                || (vertical < 0f && footY <= ladder.BottomY + LadderPositionTolerance)) continue;
+                || (vertical < 0f && footY <= ladder.BottomY + LadderPositionTolerance)) return;
             float dx = Mathf.Abs(_rigid.position.x - ladder.CenterX);
-            if (vertical > 0f && (dx > 1.15f || footY >= ladder.TopY - LadderPositionTolerance)) continue;
-            if (vertical < 0f && footY < ladder.TopY - LadderTopEntryHeight && dx > 1.15f) continue;
-            if (dx >= nearest) continue;
+            if (vertical > 0f && (dx > 1.15f || footY >= ladder.TopY - LadderPositionTolerance)) return;
+            if (vertical < 0f && footY < ladder.TopY - LadderTopEntryHeight && dx > 1.15f) return;
+            if (dx >= nearest) return;
             best = ladder;
             nearest = dx;
         }
-        return best;
     }
 
     private Vector2 LimitLadderDisplacement(Vector2 displacement)
@@ -150,6 +170,7 @@ public partial class Player
     {
         activeLadder = ladder;
         ladderAttached = true;
+        ladderReleasedForThrow = null;
         leavingLadderTop = false;
         ladderGravityBefore = _rigid.gravityScale;
         _rigid.gravityScale = 0f;
@@ -162,19 +183,26 @@ public partial class Player
         SetWeaponHandAnchorPose(LadderChainAnchor);
     }
 
+    internal void ReleaseLadderForThrow()
+    {
+        ladderReleasedForThrow = activeLadder;
+        EndLadderClimb();
+    }
+
     private void EndLadderClimb()
     {
         if (!ladderAttached) return;
         ladderAttached = false;
+        ladderAwaitingNeutral = activeLadder;
         activeLadder = null;
         leavingLadderTop = false;
-        ladderNeedsNeutral = true;
         if (_rigid != null)
         {
             _rigid.gravityScale = ladderGravityBefore;
             if (_rigid.simulated) _rigid.linearVelocity = Vector2.zero;
         }
         ClearWeaponHandAnchorPose();
+        if (_morningStarLauncher != null) _morningStarLauncher.EndLadderClimb();
         ApplyMovementFacingVisual();
         _groundStateInitialized = false;
     }

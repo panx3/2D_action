@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>鉄球との実接触を表示する台座。鉄球の物理・Stateには書き込まない。</summary>
+/// <summary>上から降りてくる鉄球の位置を補助し、台座上の実接触を表示する。</summary>
 [DisallowMultipleComponent]
 public sealed class PressBallStandController : MonoBehaviour
 {
@@ -9,6 +9,12 @@ public sealed class PressBallStandController : MonoBehaviour
     [SerializeField] private SpriteRenderer stoneGlow;
     [SerializeField] private MorningStarLauncher launcher;
     [SerializeField, Min(0.01f)] private float surfaceTolerance = 0.12f;
+    [SerializeField, Min(0.01f), Tooltip("台座上面から鉄球の底までの吸い寄せ範囲（高さ）。")]
+    private float placementHeight = 1f;
+    [SerializeField, Min(0.01f), Tooltip("台座の端から外側へ吸い寄せが届く距離。")]
+    private float placementSideReach = 0.65f;
+    [SerializeField, Min(0f), Tooltip("鉄球を台座中央へ寄せる最大加速度。0で無効。")]
+    private float placementAcceleration = 4f;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip placedSound;
     [SerializeField] private Color emptyColor = new Color(1f, 0.12f, 0.08f, 1f);
@@ -31,10 +37,7 @@ public sealed class PressBallStandController : MonoBehaviour
     public bool TryGetSupport(out Bounds ballBounds)
     {
         ballBounds = default;
-        if (!isActiveAndEnabled || supportSurface == null || !supportSurface.enabled ||
-            launcher == null || !launcher.isActiveAndEnabled || ballCollider == null ||
-            !ballCollider.enabled || !ballCollider.gameObject.activeInHierarchy || !launcher.BallBody.simulated)
-            return false;
+        if (!CanUseBall) return false;
         ballBounds = ballCollider.bounds;
         Bounds surface = supportSurface.bounds;
         if (ballBounds.center.y <= surface.max.y || !supportSurface.IsTouching(ballCollider)) return false;
@@ -47,6 +50,40 @@ public sealed class PressBallStandController : MonoBehaviour
                 return true;
         }
         return false;
+    }
+
+    private bool CanUseBall => isActiveAndEnabled && supportSurface != null && supportSurface.enabled
+        && supportSurface.gameObject.activeInHierarchy && launcher != null && launcher.isActiveAndEnabled
+        && ballCollider != null && ballCollider.enabled && ballCollider.gameObject.activeInHierarchy
+        && launcher.BallBody != null && launcher.BallBody.simulated;
+
+    private void FixedUpdate()
+    {
+        if (placementAcceleration <= 0f || !CanUseBall || launcher.IsEnemyMagnetPulling
+            || launcher.IsElectricHeld || launcher.IsElectricStunned) return;
+
+        var state = launcher.State;
+        if (state != MorningStarLauncher.MorningStarState.Dragging
+            && state != MorningStarLauncher.MorningStarState.Dropping
+            && state != MorningStarLauncher.MorningStarState.Thrown) return;
+
+        Rigidbody2D ball = launcher.BallBody;
+        Vector2 velocity = ball.linearVelocity;
+        if (ball.bodyType != RigidbodyType2D.Dynamic || velocity.y > 0.25f || Mathf.Abs(velocity.x) >= 5f) return;
+
+        Bounds surface = supportSurface.bounds;
+        Bounds bounds = ballCollider.bounds;
+        float height = bounds.min.y - surface.max.y;
+        // 下面や側面から鉄球を引き上げず、上面に着地できる高さだけを補助する。
+        if (height < -Physics2D.defaultContactOffset || height >= placementHeight) return;
+
+        float dx = surface.center.x - bounds.center.x;
+        float sideWeight = 1f - Mathf.InverseLerp(surface.extents.x, surface.extents.x + placementSideReach, Mathf.Abs(dx));
+        float heightWeight = 1f - Mathf.Clamp01(height / placementHeight);
+        float steering = Mathf.Clamp(dx - velocity.x * 0.6f, -1f, 1f);
+        float acceleration = placementAcceleration * steering * sideWeight * heightWeight;
+        if (Mathf.Abs(acceleration) > 0.05f)
+            ball.AddForce(Vector2.right * (ball.mass * acceleration));
     }
 
     private void Update()
