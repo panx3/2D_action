@@ -103,9 +103,9 @@ public static class FallingPressPlayModeChecks
                     InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.right }); Next(); break;
                 case 4:
                     Require(hp.CurrentHp == initialHp, "damage during safe passage at " + playerBody.position);
-                    if (t < 0.6f) return;
-                    Require(playerBody.position.x < press.BallStand.SupportSurface.bounds.min.x - 0.4f, "Player passed through solid stand");
-                    Pass("supported press clearance is safe; solid stand blocks Player from the side");
+                    if (playerBody.position.x <= press.BallStand.SupportSurface.bounds.min.x + 0.15f)
+                    { Require(t < 1.5f, "stand side stopped Player"); return; }
+                    Pass("supported press clearance is safe; Player enters from the side of the stand");
                     InputSystem.QueueStateEvent(pad, new GamepadState());
                     ball.position = new Vector2(1008f, 0.85f); ball.linearVelocity = Vector2.zero;
                     playerBody.position = new Vector2(1004f, 2.06f); playerBody.linearVelocity = Vector2.zero;
@@ -167,8 +167,13 @@ public static class FallingPressPlayModeChecks
                     Require(ball.GetComponent<Collider2D>().bounds.min.y > -0.12f, "floor ball crushed");
                     CheckRest(); Pass("ball without stand stops press and remains above floor");
                     press.enabled = false;
-                    launcher.ResetForRespawn(); playerBody.position = new Vector2(994f, 2.06f); playerBody.linearVelocity = Vector2.zero;
-                    ball.position = new Vector2(995f, 2.6f); ball.linearVelocity = new Vector2(20f, 0f);
+                    launcher.ResetForRespawn();
+                    playerBody.position = new Vector2(994f, 2.06f);
+                    playerBody.transform.position = new Vector3(994f, 2.06f, playerBody.transform.position.z);
+                    playerBody.linearVelocity = Vector2.zero;
+                    ball.position = new Vector2(995f, 2.6f);
+                    ball.transform.position = new Vector3(995f, 2.6f, ball.transform.position.z);
+                    ball.linearVelocity = new Vector2(20f, 0f);
                     Physics2D.SyncTransforms(); Next(); break;
                 case 11:
                     Require(ball.position.x < 995.8f, "ball passed through solid press side: " + ball.position);

@@ -80,7 +80,9 @@ public class CameraFollow : MonoBehaviour
     [SerializeField, Tooltip("ゴールへ寄る間もPlayerに残す画面端からの余白（画面比率）。")]
     private Vector2 _goalPlayerViewportMargin = new Vector2(0.16f, 0.22f);
 
-    [Header("Jump / Fall Look Ahead")]
+    [Header("Vertical Look Ahead")]
+    [SerializeField, Min(0f), Tooltip("梯子に掴まっている間、カメラ中心を上へずらす距離（units）。")]
+    private float _ladderLookAhead = 1.75f;
     [SerializeField, Min(0f)] private float _jumpLookAhead = 0f;
     [SerializeField, Min(0f)] private float _fallLookAhead = 1f;
     [SerializeField, Min(0.1f)] private float _jumpLookAheadFullSpeed = 8f;
@@ -248,6 +250,7 @@ public class CameraFollow : MonoBehaviour
         _goalPlayerViewportMargin.x = Mathf.Clamp(_goalPlayerViewportMargin.x, 0.05f, 0.35f);
         _goalPlayerViewportMargin.y = Mathf.Clamp(_goalPlayerViewportMargin.y, 0.05f, 0.35f);
         _upwardFollowDeadZone = Mathf.Max(0f, _upwardFollowDeadZone);
+        _ladderLookAhead = Mathf.Max(0f, _ladderLookAhead);
         _jumpLookAhead = Mathf.Max(0f, _jumpLookAhead);
         _fallLookAhead = Mathf.Max(0f, _fallLookAhead);
         _verticalVelocityThreshold = Mathf.Max(0f, _verticalVelocityThreshold);
@@ -315,9 +318,10 @@ public class CameraFollow : MonoBehaviour
     {
         Vector2 motion = _targetRigidbody != null && _targetRigidbody.simulated
             ? _targetRigidbody.linearVelocity : Vector2.zero;
-        bool grounded = _targetPlayer != null && _targetPlayer.IsGrounded;
-        _airborneTime = grounded ? 0f : _airborneTime + Time.deltaTime;
-        if (grounded)
+        bool onLadder = _targetPlayer != null && _targetPlayer.IsLadderClimbing;
+        bool supported = onLadder || (_targetPlayer != null && _targetPlayer.IsGrounded);
+        _airborneTime = supported ? 0f : _airborneTime + Time.deltaTime;
+        if (supported)
             _lastGroundedY = _airPeakY = _target.position.y;
         else
             _airPeakY = Mathf.Max(_airPeakY, _target.position.y);
@@ -355,8 +359,8 @@ public class CameraFollow : MonoBehaviour
             Mathf.Max(0.01f, _lookAheadSmoothTime));
 
         float targetY = _target.position.y + _offset.y;
-        float verticalLead = 0f;
-        if (!grounded && _airborneTime >= _airborneLookAheadDelay)
+        float verticalLead = onLadder ? _ladderLookAhead : 0f;
+        if (!supported && _airborneTime >= _airborneLookAheadDelay)
         {
             if (motion.y > 0f && targetY - _followCenter.y > _upwardFollowDeadZone)
                 verticalLead = _jumpLookAhead * Mathf.InverseLerp(_verticalVelocityThreshold, _jumpLookAheadFullSpeed, motion.y);
@@ -371,8 +375,8 @@ public class CameraFollow : MonoBehaviour
         float targetX = _target.position.x + _offset.x;
         // Keep the body framing stable instead of collapsing its dead zone whenever Player moves.
         float desiredX = ApplyDeadZone(targetX, _followCenter.x, _followDeadZoneX);
-        // Reframe a new platform while grounded; keep ordinary airborne jump arcs inside the upper band.
-        float deadZoneY = !grounded && targetY > _followCenter.y ? _upwardFollowDeadZone : _followDeadZoneY;
+        // Follow the platform or ladder closely while keeping ordinary jumps inside the upper band.
+        float deadZoneY = !supported && targetY > _followCenter.y ? _upwardFollowDeadZone : _followDeadZoneY;
         float desiredY = ApplyDeadZone(targetY, _followCenter.y, deadZoneY);
 
         float smoothX = Mathf.Max(0.0001f, _smoothTimeX);
@@ -384,9 +388,9 @@ public class CameraFollow : MonoBehaviour
         // repeatedly accelerate/decelerate both camera axes.
         float fallCatchUp = motion.y < 0f ? Mathf.Lerp(1f, 1.8f, highSpeed01) : 1f;
         smoothY /= fallCatchUp;
-        if (!grounded && longFall && motion.y < -_verticalVelocityThreshold)
+        if (!supported && longFall && motion.y < -_verticalVelocityThreshold)
             desiredY += motion.y * smoothY;
-        if (!grounded && _camera != null && _camera.orthographic)
+        if (!supported && _camera != null && _camera.orthographic)
         {
             // Reserve headroom during powerful upward motion; normal jump arcs stay inside this band.
             float upperDistance = _camera.orthographicSize * 0.7f;

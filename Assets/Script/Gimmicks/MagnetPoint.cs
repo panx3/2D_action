@@ -161,6 +161,9 @@ public class MagnetPoint : MonoBehaviour
             if (suppressedUntilExitBodies.Contains(rb))
                 continue;
 
+            if (morningStarLauncher != null && rb == morningStarLauncher.BallBody && morningStarLauncher.IsPlayerOnLadder)
+                continue;
+
             Attract(rb);
         }
 
@@ -179,6 +182,11 @@ public class MagnetPoint : MonoBehaviour
         if (rb == null || launcher == null || rb != launcher.BallBody) return;
         ControlledEscapeRadius = Mathf.Max(0f, radius);
         morningStarLauncher = launcher;
+        if (launcher.IsPlayerOnLadder)
+        {
+            launcher.SetEnemyMagnetPull(this, false);
+            return;
+        }
 
         if (attachedBodies.Contains(rb))
         {

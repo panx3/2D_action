@@ -73,8 +73,8 @@ public static class FallingPressPlayerChecks
             switch (phase)
             {
                 case 1:
-                    if (elapsed < 0.55f) return;
-                    Require(rb.position.x < 997.75f, "Player crossed solid stand side: " + rb.position);
+                    if (rb.position.x <= stand.SupportSurface.bounds.min.x + 0.15f)
+                    { Require(elapsed < 1.5f, "stand side stopped Player: " + rb.position); return; }
                     Require(stand.StoneColor.r > stand.StoneColor.b, "unoccupied stones are not red");
                     Capture("Stand_Empty.png", new Vector2(1000, 0.95f), 1.35f);
                     InputSystem.QueueStateEvent(pad, new GamepadState());
@@ -119,7 +119,7 @@ public static class FallingPressPlayerChecks
                     Require(restored != null && restored.VerticalScale == 1f && restored.HorizontalScale == 1f, "squash did not recover");
                     Require(player.BodySprite.sharedMaterial == originalMaterial && player.BodySprite.sortingOrder == 2, "material/order not restored");
                     Require(errors == 0, "runtime errors=" + errors);
-                    Finish("PASS: stand side collision + top grounding; red/cyan/red stones; squash and width stretch; feet min=" + minFeet +
+                    Finish("PASS: stand side passage + top grounding; red/cyan/red stones; squash and width stretch; feet min=" + minFeet +
                         "; Player root/collider unchanged; damage + visual recovery; runtime errors=0"); break;
             }
         }
