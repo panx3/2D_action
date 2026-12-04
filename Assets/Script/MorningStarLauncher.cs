@@ -483,7 +483,7 @@ public partial class MorningStarLauncher : MonoBehaviour
     private bool _trampolineJumpLeftGround;
     private bool _simulatedBeforeRespawn;
     public Rigidbody2D BallBody => morningStarRb;
-    internal MagnetPoint AttachedMovementMagnet => _movementMagnet != null
+    internal MagnetPoint AttachedMovementMagnet => _movementMagnet != null && !IsPlayerOnLadder
         && IsAttachedToMagnet(_attachedMagnet, morningStarRb) ? _attachedMagnet : null;
     public Transform ChainVisualRoot => chainLineController != null ? chainLineController.transform : null;
 
@@ -690,6 +690,8 @@ public partial class MorningStarLauncher : MonoBehaviour
             _hookPoint = anchorPosition;
             return true;
         }
+        if (IsPlayerOnLadder)
+            return false;
 
         BeginHook(anchorPosition);
         _attachedMagnet = magnet;
@@ -913,7 +915,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         UpdateLaunchPose();
         _rehookLockoutTimer = Mathf.Max(0f, _rehookLockoutTimer - Time.deltaTime);
 
-        if (_goalInputBlocked || _gimmickInputBlocked || IsEnemyMagnetPulling || IsElectricStunned || IsPlayerOnLadder
+        if (_goalInputBlocked || _gimmickInputBlocked || IsEnemyMagnetPulling || IsElectricStunned
             || (player != null && (player.IsEnemyHitStunned || player.IsItemDrinking)))
         {
             UpdateFallbackLineRenderer();
@@ -922,6 +924,13 @@ public partial class MorningStarLauncher : MonoBehaviour
 
         UpdateGamepadInputState();
         if (WaitForElectricInputNeutral()) return;
+        if (IsPlayerOnLadder)
+        {
+            if (CanUseLadder) HandleSimpleFireInput();
+            UpdateFallbackLineRenderer();
+            return;
+        }
+
         ProcessRecoilTrigger();
         UpdateFallbackLineRenderer();
 
@@ -998,6 +1007,15 @@ public partial class MorningStarLauncher : MonoBehaviour
                 ReleaseHookAndBeginReturn(false);
             else
                 _hookPoint = _movementMagnet.AnchorPosition;
+        }
+        if (IsPlayerOnLadder && _isHooked)
+        {
+            // The ladder owns player movement. The magnet only holds the ball within reach.
+            if (!HasLadderTransferMagnet || Vector2.Distance(GetHandWorld(), _hookPoint) > GetEffectiveRopeLength())
+                ReleaseHookAndBeginReturn(false);
+            else
+                PinBallAtHook();
+            return;
         }
         if (IsElectricStunned)
         {
@@ -1663,6 +1681,11 @@ public partial class MorningStarLauncher : MonoBehaviour
     {
         if (Time.time < _nextLaunchTime)
             return;
+        if (IsPlayerOnLadder && HasLadderTransferMagnet)
+        {
+            BeginReThrowFromHook(aimDir);
+            return;
+        }
         if (_state != MorningStarState.Dragging && _state != MorningStarState.Dropping)
             return;
 
@@ -1721,18 +1744,36 @@ public partial class MorningStarLauncher : MonoBehaviour
             || _state == MorningStarState.Thrown || _state == MorningStarState.Returning
             || _state == MorningStarState.SpinCharging);
 
-    private bool IsPlayerOnLadder => player != null && player.IsLadderClimbing;
+    internal bool IsPlayerOnLadder => player != null && player.IsLadderClimbing;
+
+    private bool HasLadderTransferMagnet => _isHooked && IsHookedState
+        && _attachedMagnet != null && _attachedMagnet.isActiveAndEnabled;
+
+    internal bool CanTransferFromChainToLadder => HasLadderTransferMagnet && IsExplicitUpperHangingSupport();
 
     internal bool CanUseLadder => isActiveAndEnabled && !_respawnPresentation && !_goalInputBlocked
-        && !_gimmickInputBlocked && !_trampolineJumpActive && !_isChainClimbing && !IsUpperHanging
+        && !_gimmickInputBlocked && !_trampolineJumpActive
         && !IsElectricHeld && !IsEnemyMagnetPulling && morningStarRb != null && morningStarRb.simulated
-        && (_state == MorningStarState.Dragging || _state == MorningStarState.Dropping);
+        && (CanTransferFromChainToLadder
+            || (IsPlayerOnLadder && (IsHookedState || _state == MorningStarState.Returning))
+            || (!_isChainClimbing && !IsUpperHanging
+                && (_state == MorningStarState.Dragging || _state == MorningStarState.Dropping)));
 
     internal void BeginLadderClimb()
     {
+        if (HasLadderTransferMagnet) SetHookRopeJointActive(false);
+        _airThrowsUsed = 0;
         ClearPresentationInput();
         CancelMotionLaunchVisual();
         if (player != null) player.ClearAimFacing();
+    }
+
+    internal void EndLadderClimb()
+    {
+        if (!HasLadderTransferMagnet) return;
+        // A slack chain takes over at its current span instead of snapping to full length.
+        _waitingForUpperHangRetension = true;
+        SetHookRopeJointActive(true);
     }
 
     public void BeginItemDrink()
@@ -3010,6 +3051,10 @@ public partial class MorningStarLauncher : MonoBehaviour
         if (!TryConsumeAirThrow())
             return;
 
+        bool launchedFromLadder = IsPlayerOnLadder;
+        if (launchedFromLadder)
+            player.ReleaseLadderForThrow();
+
         // 前回Launch Poseが残っている場合も、新しいRecall開始時点で必ず解除する。
         EndLaunchPose();
         SetChainConstraintActive(false);
@@ -3027,7 +3072,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         _pendingThrowSpeedMultiplier = throwSpeedMultiplier;
         _pendingCharge01 = Mathf.Clamp01(charge01);
 
-        if (!useVisibleRecallBeforeThrow)
+        if (launchedFromLadder || !useVisibleRecallBeforeThrow)
         {
             FirePendingThrow();
             return;
@@ -3754,7 +3799,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         _activeLaunchPoseHoldDuration = 0f;
         SetAnimatorBool(_hashLaunchPoseActive, false);
 
-        if (player != null)
+        if (player != null && !IsPlayerOnLadder)
             player.ClearWeaponHandAnchorPose();
     }
 
@@ -3886,6 +3931,7 @@ public partial class MorningStarLauncher : MonoBehaviour
             && IsHookedState
             && !IsEnemyMagnetPullingFrom(_attachedMagnet)
             && player != null
+            && !IsPlayerOnLadder
             && !IsPlayerGrounded();
     }
 
@@ -3897,6 +3943,7 @@ public partial class MorningStarLauncher : MonoBehaviour
     private bool CanUsePhysicalUpperHangFallback()
     {
         return !_isHooked
+            && !IsPlayerOnLadder
             && (_state == MorningStarState.Dragging || _state == MorningStarState.Dropping)
             && player != null
             && morningStarRb != null
