@@ -77,6 +77,8 @@ public partial class Player : MonoBehaviour
 
     private Collider2D _groundCheckCollider;
 
+    private CapsuleCollider2D _chargeContactCollider;
+
     [SerializeField, Tooltip("床として判定するLayer（現在のStage床はDefault / Walls）")]
 
     private LayerMask _groundLayers = (1 << 0) | (1 << 6);
@@ -296,7 +298,59 @@ public partial class Player : MonoBehaviour
     public Rigidbody2D Rigidbody2D => _rigid;
     public LayerMask GroundLayers => _groundLayers;
 
+    internal void SetChargeContactActive(bool active)
+    {
+        if (!active)
+        {
+            if (_chargeContactCollider != null)
+                _chargeContactCollider.enabled = false;
+            return;
+        }
+
+        ResolveGroundCheckCollider();
+        if (!(_groundCheckCollider is CapsuleCollider2D body) || !body.enabled)
+            return;
+
+        if (_chargeContactCollider == null)
+        {
+            var contactObject = new GameObject("Charge Contact");
+            contactObject.layer = LayerMask.NameToLayer(PlayerColliderUtility.ChargeContactLayer);
+            contactObject.transform.SetParent(body.transform, false);
+
+            _chargeContactCollider = contactObject.AddComponent<CapsuleCollider2D>();
+            _chargeContactCollider.excludeLayers = ~(_groundLayers.value | LayerMask.GetMask("Ignore Raycast"));
+            // 押し返しだけを使い、追加判定からはトリガーや衝突イベントを送らない。
+            _chargeContactCollider.contactCaptureLayers = 0;
+        }
+
+        _chargeContactCollider.sharedMaterial = body.sharedMaterial;
+        _chargeContactCollider.direction = body.direction;
+        _chargeContactCollider.offset = body.offset;
+        // 接地や頭上のすき間を保つため、胴まわりだけ横に張り出す。
+        _chargeContactCollider.size = Vector2.Scale(body.size, new Vector2(1.60f, 0.85f));
+        _chargeContactCollider.enabled = true;
+    }
+
     public bool IsGrounded => _startIntroControlled ? _introGrounded : _isGrounded;
+
+    // 現在のジャンプ入力と重力から、指定の床に足が届くまでの目安を返す。
+    internal float EstimateLandingTime(float feetAboveGround)
+    {
+        if (_rigid == null) return 0f;
+
+        float gravity = -Physics2D.gravity.y;
+        float risingGravity = gravity * (_rigid.gravityScale + (_jumpHeld ? 0f : _jumpCutMultiplier - 1f));
+        float fallingGravity = gravity * (_rigid.gravityScale + _fallGravityMultiplier - 1f);
+        if (risingGravity <= 0f || fallingGravity <= 0f) return 0f;
+
+        float verticalSpeed = _rigid.linearVelocity.y;
+        float upSpeed = Mathf.Max(0f, verticalSpeed);
+        float downSpeed = Mathf.Min(0f, verticalSpeed);
+        float riseTime = upSpeed / risingGravity;
+        float drop = Mathf.Max(0f, feetAboveGround) + 0.5f * upSpeed * riseTime;
+        float fallTime = (downSpeed + Mathf.Sqrt(downSpeed * downSpeed + 2f * fallingGravity * drop)) / fallingGravity;
+        return riseTime + fallTime;
+    }
 
     public event System.Action Landed;
 

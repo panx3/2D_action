@@ -184,7 +184,7 @@ public class ChainLinkVisualController : MonoBehaviour
         }
 
         Vector3 start = launcher != null ? (Vector3)launcher.VisualRopeAnchorWorld : startPoint.position;
-        Vector3 end = endPoint.position;
+        Vector3 end = launcher != null ? launcher.GetVisualRopeEnd(endPoint) : endPoint.position;
         int physicsContactCount = launcher != null ? launcher.RopeContactPointCount : 0;
         if (physicsContactCount > 0)
         {
@@ -198,13 +198,16 @@ public class ChainLinkVisualController : MonoBehaviour
 
         if (launcher != null || wrapPoints.Count == 0)
         {
-            int count = avoidGroundPenetration ? Mathf.Max(3, sagSegments) : Mathf.Max(2, sagSegments);
-            float sag = useSag ? CalculateSagAmount(start, end) : 0f;
+            float strain = launcher != null ? launcher.EnemyMagnetEscapeProgress : 0f;
+            Vector2 acrossChain = Vector2.Perpendicular(end - start).normalized;
+            int count = avoidGroundPenetration || strain > 0f ? Mathf.Max(3, sagSegments) : Mathf.Max(2, sagSegments);
+            float sag = CalculateSagAmount(start, end);
             for (int i = 0; i < count; i++)
             {
                 float t = i / (float)(count - 1);
                 Vector3 point = Vector3.Lerp(start, end, t);
                 point.y -= sag * (4f * t * (1f - t));
+                point += ChainLineController.SampleStrainOffset(acrossChain, t, strain);
                 _pathPoints.Add(point);
             }
 
@@ -243,12 +246,13 @@ public class ChainLinkVisualController : MonoBehaviour
 
     private float CalculateSagAmount(Vector3 start, Vector3 end)
     {
-        if (!useSag)
+        if (!useSag || (launcher != null && (launcher.IsUpperHanging || launcher.IsChainClimbing)))
             return 0f;
 
-        float maxLen = launcher != null ? launcher.MaxRopeLength : fallbackMaxRopeLength;
         float distance = Vector2.Distance(start, end);
-        float slack = Mathf.Max(0f, maxLen - distance);
+        float slack = launcher != null
+            ? launcher.GetVisualRopeSlack(distance, launcher.MaxRopeLength)
+            : Mathf.Max(0f, fallbackMaxRopeLength - distance);
         float sag = slack * sagSlackMultiplier;
         return Mathf.Min(maxSagAmount, Mathf.Max(0f, sag));
     }

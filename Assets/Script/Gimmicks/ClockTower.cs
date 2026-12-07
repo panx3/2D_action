@@ -6,7 +6,6 @@ public sealed class ClockTower : MonoBehaviour
 {
     public enum ClockState { Idle, Activating, Rotating, Locking, Completed }
 
-    [SerializeField] private ElectricReceiverCable receiver;
     [SerializeField] private SpriteRenderer face;
     [SerializeField] private SpriteRenderer minuteHand;
     [SerializeField] private SpriteRenderer hourHand;
@@ -40,6 +39,14 @@ public sealed class ClockTower : MonoBehaviour
     [SerializeField] private AudioClip spinSound;
     [SerializeField] private AudioClip stepSound;
     [SerializeField] private AudioClip lockSound;
+
+    [Header("Approach Framing")]
+    [SerializeField, Tooltip("接近時にカメラを寄せる時計台の外装。")]
+    private SpriteRenderer approachTowerBody;
+    [SerializeField, Min(0f), Tooltip("文字盤の外縁からこの距離に入ると構図を広げ始める。0で無効。")]
+    private float approachDistance = 6.5f;
+    [SerializeField, Min(0f), Tooltip("文字盤の外縁からこの距離で接近時の構図が最大になる。")]
+    private float fullApproachDistance = 3.5f;
 
     public ClockState State { get; private set; }
     public float MinuteTravel { get; private set; }
@@ -77,22 +84,27 @@ public sealed class ClockTower : MonoBehaviour
         }
     }
 
-    private void OnEnable()
+    private void OnDisable() => ReleaseCamera();
+
+    internal float GetApproachFraming(CameraFollow camera, Vector2 playerPosition, out Vector2 focus)
     {
-        if (receiver == null) return;
-        receiver.PowerStarted += BeginActivation;
-        if (receiver.IsPowered) BeginActivation();
+        focus = default;
+        if (!isActiveAndEnabled || State != ClockState.Idle || stageCamera != camera || face == null)
+            return 0f;
+
+        Bounds faceBounds = face.bounds;
+        float distance = Vector2.Distance(playerPosition, faceBounds.ClosestPoint(playerPosition));
+        if (distance >= approachDistance) return 0f;
+
+        Bounds towerBounds = approachTowerBody != null ? approachTowerBody.bounds : faceBounds;
+        focus = (Vector2)towerBounds.center + Vector2.up * (towerBounds.extents.y * 0.2f);
+        float blendRange = Mathf.Max(0.01f, approachDistance - fullApproachDistance);
+        return Mathf.SmoothStep(0f, 1f, (approachDistance - distance) / blendRange);
     }
 
-    private void OnDisable()
+    internal bool TryActivate(Player initiator)
     {
-        if (receiver != null) receiver.PowerStarted -= BeginActivation;
-        ReleaseCamera();
-    }
-
-    private void BeginActivation()
-    {
-        if (State != ClockState.Idle) return;
+        if (!isActiveAndEnabled || State != ClockState.Idle) return false;
 
         // Keep the stationary hand colliders until the blades begin to turn.
         State = ClockState.Activating;
@@ -100,7 +112,8 @@ public sealed class ClockTower : MonoBehaviour
         float rampTime = accelerationTime + decelerationTime;
         peakSpeed = rampTime > 0f ? Mathf.Min(minuteSpeed, 2f * TotalTravel / rampTime) : minuteSpeed;
         cruiseTime = peakSpeed > 0f ? Mathf.Max(0f, TotalTravel / peakSpeed - rampTime * 0.5f) : 0f;
-        BeginCamera();
+        BeginCamera(initiator);
+        return true;
     }
 
     private void Update()
@@ -230,13 +243,14 @@ public sealed class ClockTower : MonoBehaviour
         if (clip != null && audioSource != null) audioSource.PlayOneShot(clip);
     }
 
-    private void BeginCamera()
+    private void BeginCamera(Player initiator)
     {
-        actor = receiver.Launcher != null ? receiver.Launcher.GetComponent<Player>() : null;
+        actor = initiator;
+        health = actor != null ? actor.GetComponent<PlayerHealth>() : null;
         if (!frameActivation || actor == null || lens == null || !stageCamera.isActiveAndEnabled ||
-            actor.IsGoalInputBlocked || !stageCamera.BeginEventControl(this))
+            actor.IsGoalInputBlocked || (health != null && (health.IsDead || health.IsRespawning)) ||
+            Mathf.Abs(actor.transform.position.x - transform.position.x) > 18f || !stageCamera.BeginEventControl(this))
             return;
-        health = actor.GetComponent<PlayerHealth>();
         startingCameraPosition = stageCamera.transform.position;
         startingLens = lens.orthographicSize;
         cameraTime = 0f;

@@ -293,7 +293,7 @@ public class ChainLineController : MonoBehaviour
     private void DrawStraightChain()
     {
         Vector3 start = launcher != null ? (Vector3)launcher.VisualRopeAnchorWorld : startPoint.position;
-        Vector3 end = endPoint.position;
+        Vector3 end = launcher != null ? launcher.GetVisualRopeEnd(endPoint) : endPoint.position;
         if (TryDrawWrappedChain(start, end))
             return;
 
@@ -305,13 +305,13 @@ public class ChainLineController : MonoBehaviour
     private void DrawSagChain()
     {
         Vector3 start = launcher != null ? (Vector3)launcher.VisualRopeAnchorWorld : startPoint.position;
-        Vector3 end = endPoint.position;
+        Vector3 end = launcher != null ? launcher.GetVisualRopeEnd(endPoint) : endPoint.position;
         if (TryDrawWrappedChain(start, end))
             return;
 
         int count = Mathf.Max(2, sagSegments);
         float directDistance = Vector3.Distance(start, end);
-        float resolvedSag = launcher != null && launcher.IsChainClimbing
+        float resolvedSag = launcher != null && (launcher.IsUpperHanging || launcher.IsChainClimbing)
             ? 0f
             : CalculateSagForDistance(directDistance);
 
@@ -348,7 +348,11 @@ public class ChainLineController : MonoBehaviour
 
     private void BuildAndDrawVisualPath(Vector3 start, Vector3 end, float sag)
     {
-        int count = avoidGroundPenetration ? Mathf.Max(3, sagSegments) : (sag > 0f ? Mathf.Max(2, sagSegments) : 2);
+        float strain = launcher != null ? launcher.EnemyMagnetEscapeProgress : 0f;
+        Vector2 acrossChain = Vector2.Perpendicular(end - start).normalized;
+        int count = avoidGroundPenetration || strain > 0f
+            ? Mathf.Max(3, sagSegments)
+            : (sag > 0f ? Mathf.Max(2, sagSegments) : 2);
         EnsureVisualPointCapacity(count);
 
         for (int i = 0; i < count; i++)
@@ -356,6 +360,7 @@ public class ChainLineController : MonoBehaviour
             float t = i / (float)(count - 1);
             Vector3 point = Vector3.Lerp(start, end, t);
             point.y -= sag * (4f * t * (1f - t));
+            point += SampleStrainOffset(acrossChain, t, strain);
             _visualPoints[i] = point;
         }
 
@@ -410,8 +415,21 @@ public class ChainLineController : MonoBehaviour
 
     public float CalculateSagForDistance(float directDistance)
     {
-        float slack = Mathf.Max(0f, maxRopeLength - Mathf.Max(0f, directDistance));
+        directDistance = Mathf.Max(0f, directDistance);
+        float slack = launcher != null
+            ? launcher.GetVisualRopeSlack(directDistance, maxRopeLength)
+            : Mathf.Max(0f, maxRopeLength - directDistance);
         return Mathf.Min(maxSag, slack * sagStrength);
+    }
+
+    internal static Vector3 SampleStrainOffset(Vector2 acrossChain, float t, float strain)
+    {
+        if (strain <= 0f) return Vector3.zero;
+
+        // 振幅を端でゼロにし、手元と吸着点を固定したままリンクを震わせる。
+        float amplitude = Mathf.Lerp(0.012f, 0.045f, strain) * (4f * t * (1f - t));
+        float phase = (Time.time * 14f - t * 1.5f) * (2f * Mathf.PI);
+        return acrossChain * (amplitude * Mathf.Sin(phase));
     }
 
     public void SetPoints(Transform newStart, Transform newEnd)

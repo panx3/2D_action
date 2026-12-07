@@ -32,15 +32,17 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PowerMask:
-        m_Texture: {fileID: 2800000, guid: 11335beeb0998814584fae5492fbb1af, type: 3}
+        m_Texture: {fileID: 2800000, guid: d77fee15e4feb8d478e7775bca9d75e4, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - PixelSnap: 0
     - _EnableExternalAlpha: 0
+    - _GateFlow: -1
     - _GatePower: 0
     - _GatePulse: 0
+    - _WarmConduits: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _Flip: {r: 1, g: 1, b: 1, a: 1}

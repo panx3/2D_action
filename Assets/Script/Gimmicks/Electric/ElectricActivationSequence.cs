@@ -6,7 +6,6 @@ public sealed class ElectricActivationSequence : MonoBehaviour
 {
     [SerializeField] private ElectricReceiverCable receiver;
     [SerializeField] private ElectricDoor door;
-    [SerializeField] private ClockTower clockTower;
     [SerializeField] private Player player;
     [SerializeField] private Sprite skeletonSprite;
     [SerializeField] private Sprite receiverClampSprite;
@@ -21,7 +20,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
     [SerializeField, Min(0f)] private float framingMargin = 1f;
     private enum RevealPhase { Focus, Opening, Hold, Return }
     private RevealPhase phase;
-    private bool revealing, revealedOnce, finishing;
+    private bool revealing, focusFromClosed, finishing;
     private bool previousPauseBlocked, previousTimerPaused;
     private float phaseTime, previousTimeScale, returnLens, focusLens;
     private Vector3 returnPosition, focusPosition;
@@ -35,9 +34,9 @@ public sealed class ElectricActivationSequence : MonoBehaviour
     private float elapsed;
     public bool IsPresenting => active;
     public bool IsRevealingDoor => revealing;
-    internal bool UsesConnectionLeadIn => clockTower != null || (showDoorReveal && door != null && door.IsGrandGate);
-    private bool MechanismAvailable => door != null ? door.isActiveAndEnabled : clockTower != null && clockTower.isActiveAndEnabled;
-    private bool MechanismOpen => door != null ? door.IsFullyOpen : clockTower != null && clockTower.State == ClockTower.ClockState.Completed;
+    internal bool UsesConnectionLeadIn => showDoorReveal && door != null && door.IsGrandGate;
+    private bool MechanismAvailable => door != null && door.isActiveAndEnabled;
+    private bool MechanismOpen => door != null && door.IsFullyOpen;
     public SpriteRenderer EffectSprite => skeleton != null && skeleton.enabled ? skeleton : player != null ? player.BodySprite : null;
 
     private bool CanShowSkeleton => !UsesConnectionLeadIn
@@ -48,7 +47,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         if (receiver == null) receiver = GetComponent<ElectricReceiverCable>();
         if (receiver != null)
         {
-            receiver.ConductionStarted += Begin;
+            receiver.ConductionStarted += OnConductionStarted;
             receiver.ConductionEnded += OnConductionEnded;
             receiver.PowerStarted += OnPowerStarted;
         }
@@ -97,6 +96,12 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         active = true;
     }
 
+    private void OnConductionStarted()
+    {
+        focusFromClosed = MechanismAvailable && door.IsFullyClosed;
+        Begin();
+    }
+
     private void Update()
     {
         if (!active)
@@ -141,6 +146,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         if (!active) return;
         committed = true;
         TryBeginDoorReveal();
+        if (!revealing && door != null && door.ClosesAutomatically) Finish();
     }
     private void OnConductionEnded() { if (!committed) Finish(); }
 
@@ -156,7 +162,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
 
     private void TryBeginDoorReveal()
     {
-        if (!showDoorReveal || revealedOnce || revealing || door == null || !door.IsGrandGate || door.IsFullyOpen
+        if (!showDoorReveal || !focusFromClosed || revealing || door == null || !door.IsGrandGate || !door.IsFullyClosed
             || player == null || player.IsGoalInputBlocked || Time.timeScale <= 0f) return;
         if (revealCamera == null && Camera.main != null) revealCamera = Camera.main.GetComponent<CameraFollow>();
         if (revealCamera == null || !revealCamera.isActiveAndEnabled) return;
@@ -184,7 +190,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         if (timer != null) timer.SetGimmickPresentationPaused(true);
         phase = RevealPhase.Focus;
         phaseTime = 0f;
-        revealing = revealedOnce = true;
+        revealing = true;
         Time.timeScale = 0f;
     }
 
@@ -274,7 +280,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         Finish();
         if (receiver != null)
         {
-            receiver.ConductionStarted -= Begin;
+            receiver.ConductionStarted -= OnConductionStarted;
             receiver.ConductionEnded -= OnConductionEnded;
             receiver.PowerStarted -= OnPowerStarted;
         }

@@ -17,6 +17,8 @@ public partial class MorningStarLauncher
     private Vector2 chargeEntryBallPosition;
     private bool motionHangingVisual;
     private SpriteRenderer motionBallRenderer;
+    private Vector3 enemyMagnetBallRestLocalPosition;
+    private Vector3 enemyMagnetBallVisualOffset;
     private bool chargeSortingApplied;
     private int originalBallSortingOrder;
     private int originalBallSortingLayer;
@@ -66,11 +68,49 @@ public partial class MorningStarLauncher
 
     private void PrepareMotionStateTransition(MorningStarState next)
     {
+        RestoreEnemyMagnetBallVisual();
         if (next == MorningStarState.SpinCharging && _state != next && morningStarRb != null)
             chargeEntryBallPosition = morningStarRb.position;
         if (next != MorningStarState.Thrown && next != MorningStarState.Dragging && next != MorningStarState.Dropping)
             CancelMotionLaunchVisual();
         if (next != MorningStarState.SpinCharging) RestoreChargeSorting();
+    }
+
+    internal Vector3 GetVisualRopeEnd(Transform endpoint)
+        => endpoint.position + (morningStarRb != null && endpoint == morningStarRb.transform
+            ? enemyMagnetBallVisualOffset
+            : Vector3.zero);
+
+    private void UpdateEnemyMagnetBallVisual()
+    {
+        float strain = EnemyMagnetEscapeProgress;
+        if (strain <= 0f || motionBallRenderer == null || morningStarRb == null
+            || motionBallRenderer.transform == morningStarRb.transform)
+        {
+            RestoreEnemyMagnetBallVisual();
+            return;
+        }
+
+        Transform visual = motionBallRenderer.transform;
+        if (enemyMagnetBallVisualOffset == Vector3.zero)
+            enemyMagnetBallRestLocalPosition = visual.localPosition;
+
+        // 吸着点は固定し、表示上の鉄球と鎖の先端だけを引っ張る方向へ振動させる。
+        Vector2 pull = (RopeAnchorWorld - morningStarRb.position).normalized;
+        float amplitude = Mathf.Lerp(0.02f, 0.08f, strain);
+        float phase = Time.time * (2f * Mathf.PI * 14f);
+        enemyMagnetBallVisualOffset = amplitude * (pull * (0.7f + 0.3f * Mathf.Sin(phase))
+            + Vector2.Perpendicular(pull) * (0.32f * Mathf.Cos(phase)));
+        visual.localPosition = enemyMagnetBallRestLocalPosition
+            + visual.parent.InverseTransformVector(enemyMagnetBallVisualOffset);
+    }
+
+    private void RestoreEnemyMagnetBallVisual()
+    {
+        if (enemyMagnetBallVisualOffset == Vector3.zero) return;
+        if (motionBallRenderer != null)
+            motionBallRenderer.transform.localPosition = enemyMagnetBallRestLocalPosition;
+        enemyMagnetBallVisualOffset = Vector3.zero;
     }
 
     private void RestoreChargeSorting()
@@ -226,8 +266,8 @@ public partial class MorningStarLauncher
         float elapsed = Time.time - motionStateStartedAt;
         PlayerMotionSet.Frame selected = null;
         bool suspended = false;
-        bool upperHanging = IsUpperHanging;
-        if (_isChainClimbing || upperHanging) CancelMotionLaunchVisual();
+        bool hanging = IsHangingPose();
+        if (_isChainClimbing || hanging) CancelMotionLaunchVisual();
         float throwElapsed = Mathf.Max(0f, Time.time - motionLaunchVisualStartedAt);
         var throwSequence = motionLaunchVisualActive ? playerMotionSet.Throw(motionLaunchVisualDirection, !IsPlayerGrounded()) : null;
         float throwVisualDuration = throwSequence != null && throwSequence.IsValid
@@ -237,11 +277,11 @@ public partial class MorningStarLauncher
         if (finishingThrowThisFrame) CancelMotionLaunchVisual();
         bool returnToLocomotion = _launchPoseActive && !motionLaunchVisualActive;
         // 操作・物理用の保持時間はそのままに、投げ絵の終了後はBase Layerへ戻す。
-        bool hurt = player != null && player.IsEnemyHitStunned && !_isChainClimbing && !upperHanging;
+        bool hurt = player != null && player.IsEnemyHitStunned && !_isChainClimbing && !hanging;
         bool drinking = player != null && player.IsItemDrinking;
         bool ladderClimbing = player != null && player.IsLadderClimbing;
         Sprite ladderPose = ladderClimbing ? playerMotionSet.ladderClimbPose : null;
-        SetMotionLaunchLayerSuppressed(ladderClimbing || drinking || hurt || (returnToLocomotion && !_isChainClimbing && !upperHanging));
+        SetMotionLaunchLayerSuppressed(ladderClimbing || drinking || hurt || (returnToLocomotion && !_isChainClimbing && !hanging));
 
         if (ladderClimbing)
         {
@@ -268,7 +308,7 @@ public partial class MorningStarLauncher
             selected = playerMotionSet.climbing.Sample(_chainClimbAnimationTime);
             suspended = true;
         }
-        else if (upperHanging)
+        else if (hanging)
         {
             selected = playerMotionSet.hanging.Sample(Time.time);
             suspended = true;
@@ -293,11 +333,11 @@ public partial class MorningStarLauncher
             CopyChainClimbRendererSettings();
             _animatorDrivenSpriteBeforeChainClimb = _playerBodySprite.sprite;
             _chainClimbSpriteRenderer.sprite = sprite;
-            bool flip = !_isChainClimbing && player != null && !player.FacingRight;
+            bool flip = !_isChainClimbing && !UpperHangFacesRight;
             _chainClimbSpriteRenderer.flipX = flip;
             Vector2 anchorLocal = selected.chainAnchor;
             if (flip) anchorLocal.x = -anchorLocal.x;
-            Vector2 anchor = GetUpwardPoseChainAnchorWorld();
+            Vector2 anchor = KeepVisualRopeAnchorOnPlayerSide(GetUpwardPoseChainAnchorWorld());
             Vector2 direction = (RopeContactPointCount > 0 ? GetRopeContactPoint(0) : GetUpperHangSupportWorld()) - anchor;
             Quaternion rotation = direction.sqrMagnitude > 0.0001f
                 ? Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f)
@@ -329,7 +369,7 @@ public partial class MorningStarLauncher
             position = _playerBodySprite.transform.TransformPoint(Player.LadderChainAnchor);
             return true;
         }
-        if (motionHangingVisual || _isChainClimbing || IsUpperHanging)
+        if (motionHangingVisual || _isChainClimbing || IsHangingPose())
         {
             position = GetUpwardPoseChainAnchorWorld();
             return true;

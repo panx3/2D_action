@@ -194,11 +194,16 @@ MonoBehaviour:
   openDirection: {x: 1, y: 0}
   openDistance: 0.75
   speed: 1.5
-  stayOpenOnceActivated: 1
+  stayOpenOnceActivated: 0
+  autoCloseAfterOpening: 1
+  openHoldDuration: 1
+  closeDuration: 5
   audioSource: {fileID: 1177988515598816319}
   openSound: {fileID: 8300000, guid: f5fddacbe25adfc419b22b57d26efc76, type: 3}
   closeSound: {fileID: 0}
   activationEffectIntensity: 1
+  heavyOpening: 0
+  unlockDuration: 0.55
 --- !u!82 &1177988515598816319
 AudioSource:
   m_ObjectHideFlags: 0
