@@ -18,11 +18,12 @@ public static class StageSelectFlowProbe
     private static bool capturing, sawOpening, sawZoom, sawLoading, sawReveal, sawIntro;
     private static Gamepad gamepad;
     private static Keyboard keyboard;
+    private static InputSettings originalInputSettings, probeInputSettings;
     private static string output;
     private static double openingVisibleAt;
     private static bool capturedBirth;
     private static bool capturedInsert, capturedGrowth, capturedForeground, sawFusionLight;
-    private static bool capturedBurst, capturedSettle;
+    private static bool capturedBurst, capturedSettle, sawStage3Unlock;
     static StageSelectFlowProbe() { if (SessionState.GetBool(Key + "Running", false)) Subscribe(); }
 
     public static string Run(string outputDirectory)
@@ -38,7 +39,7 @@ public static class StageSelectFlowProbe
         EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Scenes/TitleScene.unity");
         EditorWindow.GetWindow(Type.GetType("UnityEditor.GameView,UnityEditor")).Focus();
         Subscribe(); EditorApplication.isPlaying = true;
-        return "Started bounded Title → Select → Title → Select → Stage1 probe; original edit scenes are not saved.";
+        return "Started bounded Title → Stage1 → Stage2 → Stage3 → demo ending and replay probe; edit scenes are not saved.";
     }
     public static string Result() => SessionState.GetString(Key + "Result", "NOT RUN");
     private static void Subscribe()
@@ -53,9 +54,17 @@ public static class StageSelectFlowProbe
             openingVisibleAt = -1; capturedBirth = false;
             capturedInsert = capturedGrowth = false;
             capturedForeground=sawFusionLight=false;
-            capturedBurst=capturedSettle=false;
+            capturedBurst = capturedSettle = sawStage3Unlock = false;
             StageSelectProgress.TestNamespace = "FlowProbe.";
-            StageSelectProgress.ClearTestData("Stage1"); StageSelectProgress.ClearTestData("Stage2");
+            StageSelectProgress.ClearTestData("Stage1");
+            StageSelectProgress.ClearTestData("Stage2");
+            StageSelectProgress.ClearTestData("Stage3");
+            // Emulate player input routing even when automated captures or tool calls move Game View focus.
+            originalInputSettings = InputSystem.settings;
+            probeInputSettings = UnityEngine.Object.Instantiate(originalInputSettings);
+            probeInputSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            probeInputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings = probeInputSettings;
             gamepad = InputSystem.AddDevice<Gamepad>(); keyboard = InputSystem.AddDevice<Keyboard>();
             Application.logMessageReceived += Log; EditorApplication.update += Tick;
         }
@@ -64,7 +73,15 @@ public static class StageSelectFlowProbe
             EditorApplication.update -= Tick; Application.logMessageReceived -= Log;
             if (gamepad != null && gamepad.added) InputSystem.RemoveDevice(gamepad);
             if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
-            StageSelectProgress.ClearTestData("Stage1"); StageSelectProgress.ClearTestData("Stage2");
+            if (probeInputSettings != null)
+            {
+                InputSystem.settings = originalInputSettings;
+                UnityEngine.Object.DestroyImmediate(probeInputSettings);
+                probeInputSettings = null;
+            }
+            StageSelectProgress.ClearTestData("Stage1");
+            StageSelectProgress.ClearTestData("Stage2");
+            StageSelectProgress.ClearTestData("Stage3");
             StageSelectProgress.TestNamespace = null;
         }
         else if (state == PlayModeStateChange.EnteredEditMode)
@@ -91,7 +108,7 @@ public static class StageSelectFlowProbe
         EditorApplication.QueuePlayerLoopUpdate();
         try
         {
-            Require(EditorApplication.timeSinceStartup - started < 100, "flow timed out at step " + step);
+            Require(EditorApplication.timeSinceStartup - started < 145, "flow timed out at step " + step);
             Require(errors == 0, "runtime Error/Exception detected");
             if (capturing) return;
             var title = UnityEngine.Object.FindAnyObjectByType<TitleScreenController>();
@@ -144,10 +161,10 @@ public static class StageSelectFlowProbe
                 case 2:
                     InputSystem.QueueStateEvent(gamepad, new GamepadState { leftStick = Vector2.right }); Next(); break;
                 case 3:
-                    if (Elapsed < .09) return;
+                    if (!MoveStarted(select, 1, gamepad.leftStick.x.ReadValue() > .55f, "left stick")) return;
                     InputSystem.QueueStateEvent(gamepad, new GamepadState()); Next(); break;
                 case 4:
-                    if (!select.InputReady) return;
+                    if (!select.InputReady || gamepad.leftStick.ReadValue().sqrMagnitude > .01f) return;
                     Require(select.SelectedIndex == 1 && !select.SelectedStage.CanLaunch, "stick/unavailable cartridge");
                     Require(select.GetComponent<StageSelectPreview>().SignalLost, "locked preview is only static");
                     var lockedView = new SerializedObject(select);
@@ -158,22 +175,26 @@ public static class StageSelectFlowProbe
                 case 5:
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(UnityEngine.InputSystem.Key.LeftArrow)); Next(); break;
                 case 6:
-                    if (Elapsed < .09) return;
+                    if (!MoveStarted(select, 0, keyboard.leftArrowKey.isPressed, "keyboard left")) return;
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState()); Next(); break;
                 case 7:
-                    if (!select.InputReady) return;
+                    if (!select.InputReady || keyboard.leftArrowKey.isPressed) return;
                     Require(select.SelectedIndex == 0, "keyboard left");
                     InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.DpadLeft)); Next(); break;
                 case 8:
-                    if (Elapsed < .09) return;
+                    if (!MoveStarted(select, 2, gamepad.dpad.left.isPressed, "D-pad left")) return;
                     InputSystem.QueueStateEvent(gamepad, new GamepadState()); Next(); break;
                 case 9:
-                    if (!select.InputReady) return;
-                    Require(select.SelectedIndex == 1, "dpad wrap");
+                    if (!select.InputReady || gamepad.dpad.left.isPressed) return;
+                    Require(select.SelectedIndex == 2 && select.SelectedStage.sceneName == "Stage3"
+                        && !select.SelectedStage.IsUnlocked && !select.SelectedStage.CanLaunch,
+                        "D-pad wraps left to locked Stage3");
+                    select.Confirm();
+                    Require(select.InputReady && !StageSelectController.IsEnteringStage, "locked Stage3 cannot launch");
                     select.Move(-1); select.Move(1); select.Move(-1); Next(); break;
                 case 10:
                     if (!select.InputReady) return;
-                    Require(select.SelectedIndex == 1, "bounded last-direction queue");
+                    Require(select.SelectedIndex == 0, "bounded last-direction queue across three cartridges");
                     select.Move(1); select.Back(); select.Back(); Next(); break;
                 case 11:
                     if (title == null || !title.InputReady) return;
@@ -272,7 +293,8 @@ public static class StageSelectFlowProbe
                 case 23:
                     if (select == null || !select.InputReady) return;
                     Require(select.SelectedStage.IsUnlocked && !select.SelectedStage.NeedsReveal, "unlock persists / completed animation never replays");
-                    Require(select.SelectedStage.sceneName == "Stage2" && select.SelectedStage.CanLaunch, "unlocked cartridge launches the real Stage2 scene");
+                    Require(StageSelectProgress.CanonicalSceneName(select.SelectedStage.sceneName) == "Stage2"
+                        && select.SelectedStage.CanLaunch, "unlocked cartridge launches the real Stage2 scene");
                     capturedInsert=false;
                     select.Confirm(); select.Confirm(); Next(); break;
                 case 24:
@@ -289,7 +311,8 @@ public static class StageSelectFlowProbe
                     Require(capturedInsert,"Stage2 cartridge insertion before CRT zoom");
                     Next(); break;
                 case 25:
-                    if (SceneManager.GetActiveScene().name!="Stage2" || TitleStageTransition.IsTransitioning) return;
+                    if (StageSelectProgress.CanonicalSceneName(SceneManager.GetActiveScene().name) != "Stage2"
+                        || TitleStageTransition.IsTransitioning) return;
                     var stage2Intro=UnityEngine.Object.FindAnyObjectByType<PlayerStartIntro>();
                     if (stage2Intro==null || stage2Intro.Phase!=PlayerStartIntro.IntroPhase.Complete) return;
                     Require(!StageSelectController.IsEnteringStage && Mathf.Approximately(Time.timeScale,1),"Stage2 transition/time cleanup");
@@ -299,7 +322,90 @@ public static class StageSelectFlowProbe
                     Require(UnityEngine.Object.FindObjectsByType<CRTFilterController>(FindObjectsSortMode.None).Length==1,"one Stage2 gameplay CRT");
                     capturing=true; stage2Intro.StartCoroutine(Snapshot("08-stage2-start")); Next(); break;
                 case 26:
-                    SessionState.SetString(Key + "Result", "PASS: insertion draw order/seated cartridges; locked static; lower foreground crystal fusion/unlock persistence; inputs/CRT entry/Stage1 + Stage2 scenes/intro/BGM/input cleanup; "+SessionState.GetString(Key+"Glass","")+"; errors="+errors+"; warnings="+warnings);
+                    Require(!StageSelectProgress.IsCleared("Stage2"), "Stage2 starts uncleared");
+                    var stage2Goal = UnityEngine.Object.FindAnyObjectByType<GoalPoint>();
+                    Require(stage2Goal != null, "Stage2 goal crystal");
+                    typeof(GoalPoint).GetMethod("ReachGoal", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                        .Invoke(stage2Goal, null);
+                    Require(StageSelectProgress.IsCleared("Stage2") && StageSelectProgress.IsCleared("Stage2 Comp"),
+                        "the actual Stage2 goal writes the canonical clear milestone");
+                    Next(); break;
+                case 27:
+                    if (select != null) { Next(); break; }
+                    var stage2Result = UnityEngine.Object.FindAnyObjectByType<GoalMenuController>();
+                    Require(stage2Result != null && stage2Result.IsGoalReached, "Stage2 shows its normal result");
+                    var stage2View = new SerializedObject(stage2Result);
+                    Require(!stage2View.FindProperty("showDemoEnding").boolValue
+                        && ((StageSelectStage)stage2View.FindProperty("nextStage").objectReferenceValue)?.sceneName == "Stage3",
+                        "Stage2 result leads to Stage3 with the demo ending disabled");
+                    stage2Result.LoadNextScene(); break;
+                case 28:
+                    Require(select != null && select.SelectedStage.sceneName == "Stage3"
+                        && select.SelectedStage.IsUnlocked, "Stage2 result selects the newly unlocked Stage3");
+                    sawStage3Unlock |= select.IsUnlockPresentation;
+                    if (!select.InputReady) return;
+                    Require(sawStage3Unlock && StageSelectProgress.RevealCompleted("Stage3"),
+                        "Stage3 runs and persists the existing cartridge reveal");
+                    Require(select.SelectedStage.CanLaunch, "Stage3 is registered and launchable");
+                    var stage3Number = (TMPro.TMP_Text)new SerializedObject(select).FindProperty("stageNumber").objectReferenceValue;
+                    Require(stage3Number.text.StartsWith("STAGE 3"), "three-stage selection labels Stage3 explicitly");
+                    Capture(select, "09-stage3-cartridge"); Next(); break;
+                case 29:
+                    select.Confirm(); select.Confirm(); Next(); break;
+                case 30:
+                    if (SceneManager.GetActiveScene().name != "Stage3" || TitleStageTransition.IsTransitioning) return;
+                    var stage3Intro = UnityEngine.Object.FindAnyObjectByType<PlayerStartIntro>();
+                    var stage3Title = UnityEngine.Object.FindAnyObjectByType<StageTitleUI>();
+                    if (stage3Intro == null || stage3Intro.Phase != PlayerStartIntro.IntroPhase.Complete
+                        || stage3Title == null || !stage3Title.IsShowing) return;
+                    Require(UnityEngine.Object.FindAnyObjectByType<Player>().InputEnabled, "Stage3 player input restored");
+                    Require(UnityEngine.Object.FindObjectsByType<CRTFilterController>().Length == 1,
+                        "one Stage3 gameplay CRT");
+                    Require(GameBgmController.Instance != null && GameBgmController.Instance.CurrentState == GameBgmController.BgmState.Stage,
+                        "Stage3 stage BGM");
+                    capturing = true; stage3Intro.StartCoroutine(Snapshot("10-stage3-start")); Next(); break;
+                case 31:
+                    if (Elapsed < .2) return;
+                    var stage3Goal = UnityEngine.Object.FindAnyObjectByType<GoalPoint>();
+                    Require(stage3Goal != null, "Stage3 has a goal crystal");
+                    if (!stage3Goal.IsBroken)
+                    {
+                        stage3Goal.OnMorningStarHit(new MorningStarHitContext(
+                            1, Vector2.zero, 0f, stage3Goal.transform.position, Vector2.right, 12f, 1f));
+                        changedAt = EditorApplication.timeSinceStartup;
+                        return;
+                    }
+                    Next(); break;
+                case 32:
+                    var stage3Result = UnityEngine.Object.FindAnyObjectByType<GoalMenuController>();
+                    if (stage3Result == null || !stage3Result.IsGoalReached) return;
+                    Require(StageSelectProgress.IsCleared("Stage3"), "Stage3 crystal writes the clear milestone");
+                    var stage3View = new SerializedObject(stage3Result);
+                    var demo = (GameObject)stage3View.FindProperty("demoEndingContent").objectReferenceValue;
+                    Require(demo != null, "Stage3 reuses the demo ending content");
+                    var returnButton = (UnityEngine.UI.Button)stage3View.FindProperty("titleButton").objectReferenceValue;
+                    if (!demo.activeInHierarchy || !returnButton.gameObject.activeInHierarchy) return;
+                    Require(Mathf.Approximately(Time.timeScale, 0f), "demo ending runs with gameplay paused");
+                    capturing = true; stage3Result.StartCoroutine(Snapshot("11-stage3-demo-ending")); Next(); break;
+                case 33:
+                    if (title != null) { Next(); break; }
+                    UnityEngine.Object.FindAnyObjectByType<GoalMenuController>()?.ReturnToTitle(); break;
+                case 34:
+                    if (title == null || !title.InputReady) return;
+                    title.OnStartPressed(); Next(); break;
+                case 35:
+                    if (select == null || !select.InputReady) return;
+                    Require(select.SelectedStage.sceneName == "Stage3" && select.SelectedStage.CanLaunch
+                        && !select.SelectedStage.NeedsReveal && StageSelectProgress.IsCleared("Stage3"),
+                        "after leaving and reopening select, the cleared Stage3 remains launchable without replaying the reveal");
+                    var replayStatus = (TMPro.TMP_Text)new SerializedObject(select).FindProperty("status").objectReferenceValue;
+                    Require(replayStatus.text == select.SelectedStage.clearedMessage, "cleared cartridge displays its replay status");
+                    select.Confirm(); Next(); break;
+                case 36:
+                    if (SceneManager.GetActiveScene().name != "Stage3" || TitleStageTransition.IsTransitioning) return;
+                    Require(StageSelectProgress.IsCleared("Stage3"), "replay preserves the Stage3 clear milestone");
+                    SessionState.SetString(Key + "Result", "PASS: Stage1→Stage2→Stage3, locks and clears, all scene intros, Stage3 ending and replay; "
+                        + SessionState.GetString(Key + "Glass", "") + "; errors=" + errors + "; warnings=" + warnings);
                     EditorApplication.isPlaying = false; break;
             }
         }
@@ -309,6 +415,12 @@ public static class StageSelectFlowProbe
             Debug.LogException(exception); EditorApplication.isPlaying = false;
         }
     }
+    private static bool MoveStarted(StageSelectController select, int destination, bool controlPressed, string control)
+    {
+        Require(Elapsed < 3, $"{control} did not start a switch (pressed={controlPressed}, phase={select.Phase}, index={select.SelectedIndex})");
+        return select.Phase == StageSelectController.SelectPhase.Switching || select.SelectedIndex == destination;
+    }
+
     private static void Capture(StageSelectController owner, string name)
     { capturing = true; owner.StartCoroutine(Snapshot(name)); }
     private static IEnumerator Snapshot(string name)

@@ -65,6 +65,8 @@ public sealed class ScreenVisualProfile : ScriptableObject
         [Range(0f, 1f)] public float worldToneStrength;
         [Range(0f, 1f), Tooltip("ワールドのSpriteの彩度。1なら元の彩度を維持します。")]
         public float worldSaturation = 1f;
+        [Tooltip("色調と彩度の補正をプレイヤー・敵のスプライトだけに適用します。")]
+        public bool worldToneActorsOnly;
     }
     [Serializable] public sealed class IndustrialAirSettings
     {

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9702cde78fce64eb9dd0446d279e83, type: 3}
+  m_Name: MoonshadowCrystalCastle
+  m_EditorClassIdentifier: Assembly-CSharp::StageSelectStage
+  stageName: "\u6708\u5F71\u306E\u6C34\u6676\u738B\u57CE"
+  titleSprite: {fileID: -4084572580076527903, guid: 4631ee6e4c1a24644bc12794876942af, type: 3}
+  cartridgeSprite: {fileID: 0}
+  cartridgeTint: {r: 0.70980394, g: 0.8039216, b: 1, a: 1}
+  accent: {r: 0.5372549, g: 0.8862745, b: 0.972549, a: 1}
+  sceneName: Stage3
+  playable: 1
+  unlockAfterScene: Stage2
+  lockedMessage: "Stage2\u30AF\u30EA\u30A2\u3067\u89E3\u653E"
+  unavailableMessage: "\u305F\u3060\u3044\u307E\u5236\u4F5C\u4E2D"
+  clearedMessage: "\u30AF\u30EA\u30A2\u6E08\u307F  /  \u3082\u3046\u3044\u3061\u3069
+    \u3042\u305D\u3076"
+  screenColor: {r: 0.0627451, g: 0.07450981, b: 0.18039216, a: 1}
+  far:
+    sprite: {fileID: 21300000, guid: 8d95b34d6cb346cb98db208e55a8398a, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    drift: 0.018
+  middle:
+    sprite: {fileID: 0}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    drift: 0.025
+  near:
+    sprite: {fileID: 0}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    drift: 0.025

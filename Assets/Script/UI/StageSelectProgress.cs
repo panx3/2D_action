@@ -10,12 +10,16 @@ public static class StageSelectProgress
 #endif
     private static string Key(string kind, string scene)
     {
+        // 完成版シーンに切り替えても、既存のステージ2のクリア・カセット解放演出を引き継ぐ。
+        scene = CanonicalSceneName(scene);
 #if UNITY_EDITOR
         return Prefix + TestNamespace + kind + scene;
 #else
         return Prefix + kind + scene;
 #endif
     }
+    public static string CanonicalSceneName(string scene) => scene == "Stage2 Comp" ? "Stage2" : scene;
+
     public static bool IsCleared(string scene) => string.IsNullOrEmpty(scene) || PlayerPrefs.GetInt(Key("Clear.", scene), 0) != 0;
     public static bool RevealCompleted(string scene) => PlayerPrefs.GetInt(Key("Reveal.", scene), 0) != 0;
     public static void RecordClear(string scene)
