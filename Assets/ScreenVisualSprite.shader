@@ -11,6 +11,7 @@ Shader "IronBallGirl/Screen Visual Sprite"
         [PerRendererData] _EnableExternalAlpha ("Enable External Alpha", Float) = 0
         [HideInInspector] _SV_Layer ("Layer", Float) = 0
         [HideInInspector] _SV_EnvironmentReceiver ("Environment light receiver", Float) = 0
+        [HideInInspector] _SV_ActorToneReceiver ("Actor tone receiver", Float) = 0
         [HideInInspector] _SV_SunsetContrast ("Sunset contrast", Float) = 0
         [HideInInspector] _GroundSeamEnabled ("Seam correction", Float) = 0
     }
@@ -34,7 +35,7 @@ Shader "IronBallGirl/Screen Visual Sprite"
             #include "Stage2Sunset.cginc"
             float _SV_Layer, _SV_EnvironmentReceiver, _SV_SunsetContrast;
             float4 _SV_WorldTone;
-            float _SV_WorldSaturation;
+            float _SV_WorldSaturation, _SV_ActorToneOnly, _SV_ActorToneReceiver;
             struct SVOutput { float4 vertex:SV_POSITION; fixed4 color:COLOR; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
             SVOutput vert(appdata_t v)
             {
@@ -54,7 +55,8 @@ Shader "IronBallGirl/Screen Visual Sprite"
                     c.rgb = Stage2SunlitSurface(c.rgb, smoothstep(0.10, 0.90, sunlight), _SV_SunsetContrast);
                 }
                 float3 lighting=ScreenVisualLight(i.world, _SV_Layer, 1, _SV_EnvironmentReceiver);
-                if (_SV_LightingEnabled > 0.5 && (_SV_WorldTone.a > 0.001 || _SV_WorldSaturation < 0.999))
+                bool grade = _SV_ActorToneOnly < 0.5 || _SV_ActorToneReceiver > 0.5;
+                if (grade && _SV_LightingEnabled > 0.5 && (_SV_WorldTone.a > 0.001 || _SV_WorldSaturation < 0.999))
                 {
                     c.rgb*=lighting;
                     half luminance=dot(c.rgb,half3(0.2126,0.7152,0.0722));

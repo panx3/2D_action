@@ -31,7 +31,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         public bool background;
     }
     private readonly List<Binding> bindings = new List<Binding>();
-    private readonly Dictionary<(Material original, int layer, bool environmentReceiver), Material> litMaterials = new();
+    private readonly Dictionary<(Material original, int layer, bool environmentReceiver, bool actor), Material> litMaterials = new();
     private readonly HashSet<Renderer> registered = new HashSet<Renderer>();
     private readonly List<Renderer> scanBuffer = new List<Renderer>();
     private readonly List<GameObject> roots = new List<GameObject>();
@@ -128,6 +128,8 @@ public sealed class ScreenVisualController : MonoBehaviour
     public void RefreshBindings()
     {
         if (!Application.isPlaying || !ownsScene) return;
+        int playerLayer = LayerMask.NameToLayer("player");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
         roots.Clear();
         gameObject.scene.GetRootGameObjects(roots);
         foreach (GameObject root in roots)
@@ -153,11 +155,15 @@ public sealed class ScreenVisualController : MonoBehaviour
                 {
                     if (spriteLightingShader == null || !spriteLightingShader.isSupported) continue;
                     bool environmentReceiver = System.Array.IndexOf(environmentLightReceivers, r) >= 0;
-                    var key = (original, r.gameObject.layer, environmentReceiver);
+                    int layer = r.gameObject.layer;
+                    bool actor = r is SpriteRenderer && (layer == playerLayer || layer == enemyLayer ||
+                        r.GetComponentInParent<Player>(true) != null || r.GetComponentInParent<EnemyHealth>(true) != null);
+                    var key = (original, layer, environmentReceiver, actor);
                     if (!litMaterials.TryGetValue(key, out visual))
                     {
                         visual = new Material(original) { shader = spriteLightingShader, hideFlags = HideFlags.HideAndDontSave, name = original.name + " (Screen Light)" };
-                        visual.SetFloat("_SV_Layer", r.gameObject.layer);
+                        visual.SetFloat("_SV_Layer", layer);
+                        visual.SetFloat("_SV_ActorToneReceiver", actor ? 1 : 0);
                         visual.SetFloat("_SV_EnvironmentReceiver", environmentReceiver ? 1 : 0);
                         if (environmentReceiver) visual.SetFloat(SunsetContrastId, surfaceSunsetContrast);
                         litMaterials.Add(key, visual);
@@ -285,6 +291,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         Shader.SetGlobalVector("_SV_WorldTone", new Vector4(tone.r / toneLuminance,
             tone.g / toneLuminance, tone.b / toneLuminance, Mathf.Clamp01(p.lighting.worldToneStrength)));
         Shader.SetGlobalFloat("_SV_WorldSaturation", Mathf.Clamp01(p.lighting.worldSaturation));
+        Shader.SetGlobalFloat("_SV_ActorToneOnly", p.lighting.worldToneActorsOnly ? 1 : 0);
         int max = p.quality == ScreenVisualProfile.Quality.Low ? 2 : p.quality == ScreenVisualProfile.Quality.Medium ? 4 : 8;
         int count = 0;
         Vector2 cameraPosition = targetCamera != null ? (Vector2)targetCamera.transform.position : Vector2.zero;

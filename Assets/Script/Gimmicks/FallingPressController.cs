@@ -16,7 +16,8 @@ public sealed class FallingPressController : MonoBehaviour
     [SerializeField] private SpriteRenderer body;
     [SerializeField] private SpriteRenderer warningLight;
     [SerializeField] private Transform[] pistons;
-    [SerializeField, Min(2f)] private float width = 7f;
+    [SerializeField, Min(2f), Tooltip("プレスの横幅。両端のドット絵を保ち、中央をタイルで埋めます。")]
+    private float width = 7f;
     [SerializeField, Min(0.2f)] private float bodyHeight = 2f;
     [SerializeField, Min(0.5f)] private float travelDistance = 6f;
     [Header("Cycle")]
@@ -29,6 +30,8 @@ public sealed class FallingPressController : MonoBehaviour
     private float startPhase;
     [SerializeField, Tooltip("同じ周期・開始位相のプレスを共通時間で同期します")]
     private bool synchronize = true;
+    [SerializeField, Tooltip("同じ高さで一体として動かす親プレス。未設定の場合は独立して動きます。")]
+    private FallingPressController motionLeader;
     [Header("Physical support")]
     [SerializeField, Min(0.1f), Tooltip("床からプレス下面までに必要な高さ。Player実寸3.3 + 余裕")]
     private float requiredPlayerClearance = 3.5f;
@@ -37,6 +40,10 @@ public sealed class FallingPressController : MonoBehaviour
     private LayerMask floorLayers = (1 << 0) | (1 << 6);
     [Header("Damage / feedback")]
     [SerializeField, Min(1)] private int damage = 1;
+    [SerializeField, Tooltip("設定したプレスでは、挟まれると被弾無敵中でもHPを失い、この地点へ戻ります。")]
+    private Transform crushReturnPoint;
+    [SerializeField, Range(0.05f, 0.2f), Tooltip("プレスで圧縮しきってから、電子分解が始まるまでの秒数。")]
+    private float crushHold = 0.10f;
     [SerializeField] private Vector2 knockback = new Vector2(7f, 0f);
     [SerializeField, Range(0.08f, 0.5f)] private float minimumSquashHeight = 0.15f;
     [SerializeField, Range(1f, 1.4f)] private float maximumSquashWidth = 1.18f;
@@ -53,6 +60,15 @@ public sealed class FallingPressController : MonoBehaviour
     private readonly List<Collider2D> damageHits = new List<Collider2D>(8);
     private readonly List<RaycastHit2D> groundHits = new List<RaycastHit2D>(16);
     private readonly List<IgnoredContact> ignoredContacts = new List<IgnoredContact>(4);
+    private readonly List<FallingPressController> linkedHeads = new List<FallingPressController>(2);
+    private FallingPressController registeredLeader;
+    private struct PressStop
+    {
+        public FallingPressController source;
+        public float height;
+        public bool onBall, onFloor;
+        public Vector2 point;
+    }
     private sealed class IgnoredContact
     {
         public Collider2D collider;
@@ -62,6 +78,7 @@ public sealed class FallingPressController : MonoBehaviour
     private readonly ContactPoint2D[] playerSupportContacts = new ContactPoint2D[16];
     private ContactFilter2D damageFilter;
     private MorningStarLauncher launcher;
+    private DeathRespawnManager respawnManager;
     private float elapsed;
     private CameraShake2D cameraShake;
     public CycleState State { get; private set; }
@@ -90,25 +107,52 @@ public sealed class FallingPressController : MonoBehaviour
         damageFilter = new ContactFilter2D { useTriggers = false };
         damageFilter.SetLayerMask(~chargeContactLayer);
         launcher = FindAnyObjectByType<MorningStarLauncher>();
+        if (crushReturnPoint != null) respawnManager = FindAnyObjectByType<DeathRespawnManager>();
         cameraShake = Camera.main != null ? Camera.main.GetComponent<CameraShake2D>() : null;
         InitializePhase();
     }
 
+    private void OnEnable()
+    {
+        if (motionLeader == null || motionLeader == this || !motionLeader.synchronize || motionLeader.motionLeader != null) return;
+        registeredLeader = motionLeader;
+        registeredLeader.linkedHeads.Add(this);
+    }
+
     private void OnDisable()
     {
+        if (registeredLeader != null) registeredLeader.linkedHeads.Remove(this);
+        registeredLeader = null;
         if (head != null) head.linearVelocity = Vector2.zero;
         RestoreContacts(true);
     }
 
     public void ApplyGeometry()
     {
-        if (body != null)
-            body.transform.localScale = new Vector3(width / body.sprite.bounds.size.x,
-                bodyHeight / body.sprite.bounds.size.y, 1f);
+        if (body != null && body.sprite != null)
+        {
+            Sprite sprite = body.sprite;
+            // スプライトの横方向のピクセル密度は固定し、端と中央のタイルを描き分ける。
+            float spriteHeight = sprite.bounds.size.y;
+            width = Mathf.Max(width, (sprite.border.x + sprite.border.z + 1f) / sprite.pixelsPerUnit);
+            body.transform.localScale = new Vector3(1f, bodyHeight / spriteHeight, 1f);
+            if (body.drawMode != SpriteDrawMode.Tiled) body.drawMode = SpriteDrawMode.Tiled;
+            if (body.tileMode != SpriteTileMode.Continuous) body.tileMode = SpriteTileMode.Continuous;
+            Vector2 spriteSize = new Vector2(width, spriteHeight);
+            if (body.size != spriteSize) body.size = spriteSize;
+        }
         if (pressCollider != null) { pressCollider.size = new Vector2(width, bodyHeight); pressCollider.offset = new Vector2(0f, bodyHeight * 0.5f); }
         if (damageDetector != null) { damageDetector.size = new Vector2(width + 0.04f, bodyHeight + 0.04f); damageDetector.offset = new Vector2(0f, bodyHeight * 0.5f); }
         if (playerTopSurface != null) { playerTopSurface.size = new Vector2(width, 0.12f); playerTopSurface.offset = new Vector2(0f, bodyHeight - 0.06f); }
         if (warningLight != null) warningLight.transform.localScale = new Vector3(width * 0.43f, 0.08f, 1f);
+        if (pistons != null)
+            foreach (Transform piston in pistons)
+                if (piston != null)
+                {
+                    Vector3 position = piston.localPosition;
+                    position.x = Mathf.Sign(position.x) * width * 0.3f;
+                    piston.localPosition = position;
+                }
     }
 
     private void InitializePhase()
@@ -156,7 +200,7 @@ public sealed class FallingPressController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (head == null) return;
+        if (head == null || (registeredLeader != null && registeredLeader.isActiveAndEnabled && registeredLeader.head != null)) return;
         float dt = Time.fixedDeltaTime;
         float bottom = transform.position.y + contactSkin, top = bottom + travelDistance;
         float y = head.position.y, next = y;
@@ -208,34 +252,64 @@ public sealed class FallingPressController : MonoBehaviour
         float time = Mathf.Repeat(Time.fixedTime + startPhase * cycle, cycle);
         float warningStart = topWait, downStart = warningStart + warningTime;
         float downEnd = downStart + downTime, upStart = downEnd + bottomWait;
-        float next = y;
+        float next;
+        CycleState phase;
         if (time < downStart)
         {
-            CycleState phase = time < warningStart ? CycleState.TopWait : CycleState.Warning;
-            if (State != phase) Enter(phase);
+            phase = time < warningStart ? CycleState.TopWait : CycleState.Warning;
             next = Mathf.MoveTowards(y, top, ascentSpeed * dt);
         }
         else if (time < upStart)
         {
             float scheduled = time < downEnd ? Mathf.Max(bottom, top - descentSpeed * (time - downStart)) : bottom;
             next = Mathf.MoveTowards(y, scheduled, descentSpeed * dt);
-            if (LimitDescent(y - next, out float allowed, out bool onBall, out bool onFloor, out Vector2 point))
+            // すべてのヘッドを動かす前に、それぞれの接触を調べて一番高い停止面を共有する。
+            PressStop stop = default;
+            ProbeSynchronizedStop(next, ref stop);
+            foreach (var linked in linkedHeads) linked.ProbeSynchronizedStop(next, ref stop);
+            if (stop.source != null)
             {
-                next = y - allowed;
-                CycleState blocked = onBall ? CycleState.BallBlocked : onFloor ? (next <= bottom + Physics2D.defaultContactOffset ? CycleState.BottomWait : CycleState.FloorBlocked) : CycleState.StandBlocked;
-                if (State != blocked) { Enter(blocked); Impact(onBall, point); }
+                next = stop.height;
+                phase = stop.onBall ? CycleState.BallBlocked : stop.onFloor
+                    ? (next <= bottom + Physics2D.defaultContactOffset ? CycleState.BottomWait : CycleState.FloorBlocked)
+                    : CycleState.StandBlocked;
+                if (State != phase) stop.source.Impact(stop.onBall, stop.point);
             }
             else if (next <= bottom)
             {
-                if (State != CycleState.BottomWait) { Enter(CycleState.BottomWait); Impact(false, new Vector2(head.position.x, bottom)); }
+                phase = CycleState.BottomWait;
+                if (State != phase) Impact(false, new Vector2(head.position.x, bottom));
             }
-            else if (State != CycleState.Descending) Enter(CycleState.Descending);
+            else phase = CycleState.Descending;
         }
         else
         {
-            if (State != CycleState.Rising) Enter(CycleState.Rising);
+            phase = CycleState.Rising;
             next = Mathf.MoveTowards(y, top, ascentSpeed * dt);
         }
+        CommitSynchronizedMove(next, phase);
+        foreach (var linked in linkedHeads)
+        {
+            if (linked.head == null) continue;
+            linked.RestoreContacts(false);
+            linked.elapsed += dt;
+            linked.CommitSynchronizedMove(next, phase);
+        }
+    }
+
+    private void ProbeSynchronizedStop(float target, ref PressStop stop)
+    {
+        if (head == null || UndersideY < target ||
+            !LimitDescent(UndersideY - target, out float allowed, out bool onBall, out bool onFloor, out Vector2 point)) return;
+        float height = UndersideY - allowed;
+        if (stop.source != null && (height < stop.height || (height == stop.height && !onBall))) return;
+        stop = new PressStop { source = this, height = height, onBall = onBall, onFloor = onFloor, point = point };
+    }
+
+    private void CommitSynchronizedMove(float next, CycleState phase)
+    {
+        if (State != phase) Enter(phase);
+        float y = head.position.y;
         ApplyCrushDamage(y, next);
         head.MovePosition(new Vector2(transform.position.x, next));
     }
@@ -281,6 +355,7 @@ public sealed class FallingPressController : MonoBehaviour
                 contact = IgnoreContact(c);
             }
             if (overlap < player.size.x * 0.5f || !HasFootSupport(c)) continue;
+            if (TryCrushRespawn(player, to)) continue;
             if (contact.feedbackUntil < 0f)
             {
                 // 旧Player停止時と同じ接触面・保持期間で既存の演出を呼ぶ。下降位置には使わない。
@@ -298,6 +373,24 @@ public sealed class FallingPressController : MonoBehaviour
             float side = player.center.x < head.position.x ? -1f : 1f;
             hp.TakeDamage(damage, new Vector2(knockback.x * side, knockback.y));
         }
+    }
+
+    private bool TryCrushRespawn(Bounds player, float underside)
+    {
+        if (crushReturnPoint == null || respawnManager == null) return false;
+        Vector2 scale = new Vector2(maximumSquashWidth, minimumSquashHeight);
+        float lowestPose = Mathf.Max(transform.position.y, player.min.y + player.size.y * minimumSquashHeight);
+        float compressionTime = Mathf.Max(0f, underside - lowestPose) / descentSpeed;
+        if (!respawnManager.RespawnFromCrush(crushReturnPoint.position, damage, compressionTime + crushHold, scale, body)) return false;
+
+        Vector2 point = new Vector2(player.center.x, Mathf.Min(underside, player.max.y));
+        var ballSparks = impactSparks != null ? impactSparks : launcher != null && launcher.BallBody != null
+            ? launcher.BallBody.GetComponent<MorningStarImpactSparks>() : null;
+        if (ballSparks != null) ballSparks.PlayPressCrush(point, impactSparkCount);
+        AudioClip clip = ballImpact != null ? ballImpact : floorImpact;
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip, 0.78f);
+        if (cameraShake != null) cameraShake.Shake(0.17f, 0.18f);
+        return true;
     }
 
     private IgnoredContact IgnoreContact(Collider2D c)
@@ -397,6 +490,17 @@ public sealed class FallingPressController : MonoBehaviour
         width = Mathf.Max(2f, width); bodyHeight = Mathf.Max(0.2f, bodyHeight);
         travelDistance = Mathf.Max(0.5f, travelDistance);
         descentSpeed = Mathf.Max(0.1f, descentSpeed); ascentSpeed = Mathf.Max(0.1f, ascentSpeed);
-        if (body != null && body.sprite != null) ApplyGeometry();
+#if UNITY_EDITOR
+        // Tiled SpriteRenderer changes send messages, so apply Inspector edits after validation.
+        UnityEditor.EditorApplication.delayCall -= ApplyValidatedGeometry;
+        UnityEditor.EditorApplication.delayCall += ApplyValidatedGeometry;
+#endif
     }
+
+#if UNITY_EDITOR
+    private void ApplyValidatedGeometry()
+    {
+        if (this != null && body != null && body.sprite != null) ApplyGeometry();
+    }
+#endif
 }

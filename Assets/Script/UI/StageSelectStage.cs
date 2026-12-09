@@ -26,6 +26,8 @@ public sealed class StageSelectStage : ScriptableObject
     public string unlockAfterScene;
     public string lockedMessage = "Stage1クリアで解放";
     public string unavailableMessage = "ただいま制作中";
+    [Tooltip("任意。クリア済みのカセットを選んだときの表示")]
+    public string clearedMessage;
     public Color screenColor = new Color(.1f, .15f, .25f);
     public BackgroundLayer far = new BackgroundLayer();
     public BackgroundLayer middle = new BackgroundLayer();

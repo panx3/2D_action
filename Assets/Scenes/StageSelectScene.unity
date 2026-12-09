@@ -15081,6 +15081,7 @@ MonoBehaviour:
   stages:
   - {fileID: 11400000, guid: 20337059ea1e3ed4abee1d771b687770, type: 2}
   - {fileID: 11400000, guid: bc305464220051b4d9c15acaea0d5e08, type: 2}
+  - {fileID: 11400000, guid: a8298a2b65ab3c449945d6a3a5e33e4a, type: 2}
   inputActions: {fileID: -944628639613478452, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
   titleScene: TitleScene
   repeatDelay: 0.34

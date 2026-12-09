@@ -138,7 +138,9 @@ public sealed class StageSelectController : MonoBehaviour
         selected = Mathf.Max(0, Array.FindIndex(stages, value => value.name == lastCartridge));
         if (!string.IsNullOrEmpty(clearedSceneOnReturn))
         {
-            int clearedIndex = Array.FindIndex(stages, value => value.sceneName == clearedSceneOnReturn);
+            string clearedStage = StageSelectProgress.CanonicalSceneName(clearedSceneOnReturn);
+            int clearedIndex = Array.FindIndex(stages, value =>
+                StageSelectProgress.CanonicalSceneName(value.sceneName) == clearedStage);
             if (clearedIndex >= 0)
             {
                 int next = Array.FindIndex(stages, clearedIndex + 1, value => value.CanLaunch);
@@ -148,7 +150,7 @@ public sealed class StageSelectController : MonoBehaviour
             waitingForSubmitRelease = true;
         }
         int pending = Array.FindIndex(stages, value => value.NeedsReveal);
-        if (pending >= 0) selected = pending;
+        if (pending >= 0 && !SelectedStage.NeedsReveal) selected = pending;
         generatedCues = new AudioClip[8];
         for (int i = 0; i < generatedCues.Length; i++) generatedCues[i] = ChipCue(i);
         cartridgeGroup.alpha = controlsGroup.alpha = crystalGroup.alpha = cracks.alpha = 0;
@@ -286,6 +288,8 @@ public sealed class StageSelectController : MonoBehaviour
 
     private IEnumerator Opening()
     {
+        Phase = SelectPhase.Opening;
+        queuedDirection = 0;
         controlsGroup.alpha = cartridgeGroup.alpha = 0;
         UnlockRelease = 0;
         if(HasCrystalPile) { crystalPileGroup.gameObject.SetActive(true); crystalPileGroup.alpha=1; }
@@ -474,6 +478,12 @@ public sealed class StageSelectController : MonoBehaviour
         selected = (selected + direction + stages.Length) % stages.Length;
         ApplySelection();
         crystal.anchoredPosition = home;
+        if (SelectedStage.NeedsReveal)
+        {
+            cartridge.anchoredPosition = home;
+            yield return Opening();
+            yield break;
+        }
         preview.Disturbance = .16f;
         yield return Animate(half, t =>
         {
@@ -580,8 +590,11 @@ public sealed class StageSelectController : MonoBehaviour
         stageTitle.enabled = stage.titleSprite != null;
         fallbackTitle.text = stage.stageName;
         fallbackTitle.gameObject.SetActive(stage.titleSprite == null);
-        normalStatus = !stage.IsUnlocked ? stage.lockedMessage : stage.CanLaunch ? "このカセットで あそぶ" : stage.unavailableMessage;
-        if (stageNumber != null) stageNumber.text = (selected+1).ToString("00") + "  /  " + stages.Length.ToString("00");
+        if (!stage.IsUnlocked) normalStatus = stage.lockedMessage;
+        else if (!stage.CanLaunch) normalStatus = stage.unavailableMessage;
+        else normalStatus = !string.IsNullOrEmpty(stage.clearedMessage) && StageSelectProgress.IsCleared(stage.sceneName)
+            ? stage.clearedMessage : "このカセットで あそぶ";
+        if (stageNumber != null) stageNumber.text = $"STAGE {selected + 1}  /  {stages.Length:00}";
         status.text = normalStatus; status.color = stage.accent;
         deniedUntil = 0;
         preview.Show(stage);
@@ -602,7 +615,9 @@ public sealed class StageSelectController : MonoBehaviour
     {
         if (!isActiveAndEnabled || !didStart || ownedActions == null
             || (Phase != SelectPhase.Ready && Phase != SelectPhase.Opening && Phase != SelectPhase.Switching)) return false;
-        int index=Array.FindIndex(stages,stage=>stage.sceneName==sceneName);
+        string canonicalScene = StageSelectProgress.CanonicalSceneName(sceneName);
+        int index = Array.FindIndex(stages, stage =>
+            StageSelectProgress.CanonicalSceneName(stage.sceneName) == canonicalScene);
         if(index<0) return false;
         StopAllCoroutines();
         if(audioSource!=null) audioSource.Stop();

@@ -84,12 +84,12 @@ public class GimmickRespawnController : MonoBehaviour
     /// <summary>
     /// 死亡・落下のどちらからも同じ位置／MorningStar初期化処理を使用する。
     /// </summary>
-    public void RespawnAt(Vector3 position, bool restoreFullHealth, bool snapCamera = true)
+    public void RespawnAt(Vector3 position, bool restoreFullHealth, bool snapCamera = true, bool updateRespawnPoint = true)
     {
         if (player == null)
             return;
 
-        currentRespawnPosition = position;
+        if (updateRespawnPoint) currentRespawnPosition = position;
 
         // チェックポイントまたは初期地点へ戻す
         player.position = position;

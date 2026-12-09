@@ -206,6 +206,15 @@ public sealed class MorningStarImpactSparks : MonoBehaviour
         EmitImpact(point, Vector2.up, 0.5f, Vector2.down, false, sparkCount);
     }
 
+    internal void PlayPressCrush(Vector2 point, int sparkCount)
+    {
+        if (!isActiveAndEnabled || sparks == null || sparkCount <= 0) return;
+        Vector2 left = new Vector2(-1f, -.15f).normalized;
+        Vector2 right = new Vector2(1f, -.15f).normalized;
+        EmitImpact(point + Vector2.left * .25f, left, 1f, -left, false, sparkCount);
+        EmitImpact(point + Vector2.right * .25f, right, 1f, -right, false, sparkCount);
+    }
+
     public void PlayMagnetRelease(Vector2 point, Vector2 direction)
     {
         if (!isActiveAndEnabled || sparks == null || direction.sqrMagnitude < 0.0001f) return;

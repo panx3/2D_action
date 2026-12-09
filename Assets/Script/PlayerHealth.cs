@@ -197,10 +197,13 @@ public class PlayerHealth : MonoBehaviour
 
     /// <summary>奈落のHPペナルティ。被弾無敵・復帰保護とは独立し、HP0なら通常と同じ死亡を通知する。</summary>
     public void ApplyFallRespawnPenalty()
+        => ApplyRespawnPenalty(_fallRespawnDamage);
+
+    internal void ApplyRespawnPenalty(int amount)
     {
         if (IsDead || CurrentHp <= 0) return;
         int before = CurrentHp;
-        CurrentHp = Mathf.Max(0, CurrentHp - Mathf.Max(0, _fallRespawnDamage));
+        CurrentHp = Mathf.Max(0, CurrentHp - Mathf.Max(0, amount));
         if (CurrentHp != before) NotifyHealthChanged();
         if (CurrentHp <= 0) Die();
     }

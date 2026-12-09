@@ -1172,7 +1172,7 @@ public partial class Player : MonoBehaviour
             }
             if (_morningStarLauncher != null && _morningStarLauncher.TryReleaseMagnetForJump())
             {
-                PerformJump(true);
+                PerformMagnetJump();
                 return;
             }
 
@@ -1198,7 +1198,30 @@ public partial class Player : MonoBehaviour
         if (clearExistingVelocity)
             _rigid.linearVelocity = Vector2.zero;
 
-        _rigid.AddForce(Vector2.up * _jumpSpeed, ForceMode2D.Impulse);
+        ApplyJumpImpulse(_jumpSpeed);
+    }
+
+    private void PerformMagnetJump()
+    {
+        if (_rigid == null)
+            return;
+
+        if (IsGrounded)
+        {
+            PerformJump(true);
+            return;
+        }
+
+        // 横の勢いを引き継ぐ。振り上がり中は通常の半分を足し、
+        // 静止・下降中でも通常ジャンプと同じ初速まで持ち上げる。
+        float impulseToReachJumpSpeed = _jumpSpeed - _rigid.linearVelocity.y * _rigid.mass;
+        float upwardImpulse = Mathf.Max(_jumpSpeed * 0.5f, impulseToReachJumpSpeed);
+        ApplyJumpImpulse(upwardImpulse);
+    }
+
+    private void ApplyJumpImpulse(float upwardImpulse)
+    {
+        _rigid.AddForce(Vector2.up * upwardImpulse, ForceMode2D.Impulse);
         StopFootstepAudio();
         PlayJumpSound();
         Jumped?.Invoke();
