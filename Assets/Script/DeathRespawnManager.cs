@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>落下はHPを減らして復帰し、HP0死亡は演出後にゲームオーバー画面へ進む。</summary>
+/// <summary>落下・プレスの復帰と、HP0死亡後のゲームオーバー演出を管理する。</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(DeathRespawnFeedback))]
 public class DeathRespawnManager : MonoBehaviour
@@ -30,6 +30,7 @@ public class DeathRespawnManager : MonoBehaviour
     private Rigidbody2D _body;
     private bool _inputWasEnabled;
     private bool _bodyWasSimulated;
+    private bool _crushRespawn;
     private Vector3 _respawnPosition;
 
     public bool IsRespawning { get; private set; }
@@ -84,14 +85,19 @@ public class DeathRespawnManager : MonoBehaviour
 
     public void RespawnFromFall(Vector3 position) => BeginRespawn(position, true);
 
+    internal bool RespawnFromCrush(Vector3 position, int damage, float crushBeat, Vector2 squashScale, SpriteRenderer pressBody)
+        => BeginRespawn(position, false, damage, crushBeat, squashScale, pressBody);
+
     private void HandlePlayerDead() => Respawn();
 
-    private void BeginRespawn(Vector3 position, bool falling)
+    private bool BeginRespawn(Vector3 position, bool falling, int crushDamage = 0, float crushBeat = 0f,
+        Vector2 squashScale = default, SpriteRenderer pressBody = null)
     {
-        if (IsRespawning || !isActiveAndEnabled || _player == null) return;
+        if (IsRespawning || !isActiveAndEnabled || _player == null) return false;
         var intro = _player.GetComponent<PlayerStartIntro>();
         if (intro != null && intro.IsPlaying) intro.enabled = false;
         IsRespawning = true;
+        _crushRespawn = crushDamage > 0;
         _respawnPosition = position;
         _inputWasEnabled = _player.InputEnabled;
         _bodyWasSimulated = _body != null && _body.simulated;
@@ -100,8 +106,14 @@ public class DeathRespawnManager : MonoBehaviour
         _player.SetStartIntroMotion(true, Vector2.zero);
         if (_playerHealth != null) _playerHealth.BeginRespawnProtection();
         if (falling && _playerHealth != null) _playerHealth.ApplyFallRespawnPenalty();
-        if (_cameraFollow != null) _cameraFollow.HoldForRespawn();
-        if (_feedback != null) _feedback.PlayDeath(_player, _launcher, falling, _dissolveDuration);
+        if (!_crushRespawn && _cameraFollow != null) _cameraFollow.HoldForRespawn();
+        if (_feedback != null)
+        {
+            if (_crushRespawn) _feedback.PlayCrush(_player, _launcher, _dissolveDuration, crushBeat, squashScale, pressBody);
+            else _feedback.PlayDeath(_player, _launcher, falling, _dissolveDuration);
+        }
+        // HP0で死亡イベントが発生しても、進行中のプレス復帰が演出を所有する。
+        if (_crushRespawn && _playerHealth != null) _playerHealth.ApplyRespawnPenalty(crushDamage);
         if (_launcher != null) _launcher.BeginRespawnPresentation();
         if (_body != null)
         {
@@ -109,12 +121,24 @@ public class DeathRespawnManager : MonoBehaviour
             _body.angularVelocity = 0f;
             _body.simulated = false;
         }
-        _respawnRoutine = StartCoroutine(RespawnRoutine());
+        _respawnRoutine = StartCoroutine(RespawnRoutine(crushBeat));
+        return true;
     }
 
-    private IEnumerator RespawnRoutine()
+    private IEnumerator RespawnRoutine(float crushBeat)
     {
         float elapsed = 0f;
+        // 重い衝突の揺れを見せてから、カメラをその場に固定する。
+        if (crushBeat > 0f)
+        {
+            while (elapsed < crushBeat)
+            {
+                yield return null;
+                elapsed += Time.deltaTime;
+            }
+            if (_cameraFollow != null) _cameraFollow.HoldForRespawn();
+            elapsed -= crushBeat;
+        }
         while (elapsed < _dissolveDuration)
         {
             yield return null;
@@ -148,7 +172,7 @@ public class DeathRespawnManager : MonoBehaviour
     {
         if (_player == null) return;
         if (_gimmickRespawnController != null)
-            _gimmickRespawnController.RespawnAt(_respawnPosition, false, false);
+            _gimmickRespawnController.RespawnAt(_respawnPosition, false, false, updateRespawnPoint: !_crushRespawn);
         else
         {
             _player.transform.position = _respawnPosition;

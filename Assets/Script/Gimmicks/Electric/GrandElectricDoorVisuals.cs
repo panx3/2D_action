@@ -193,7 +193,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         nextSparkBurst += Mathf.Max(sparkInterval, 0.02f);
         nextSparkBurst = Mathf.Max(nextSparkBurst, 0f);
         float direction = Mathf.Sign(travel);
-        EmitMechanicalSparks(rotorSparkPoint, new Vector2(-1f, direction * 0.6f), rotorSparkCount, 51f, 1.4f);
+        EmitMechanicalSparks(rotorSparkPoint, new Vector2(1f, -0.6f + direction * 0.24f), rotorSparkCount, 51f, 1.4f);
         EmitPanelScrape(leftScrapePoint, direction);
         EmitPanelScrape(rightScrapePoint, -direction);
     }

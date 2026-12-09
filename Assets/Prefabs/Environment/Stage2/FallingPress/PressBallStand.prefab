@@ -53,9 +53,9 @@ MonoBehaviour:
   stoneGlow: {fileID: 3381889755603572754}
   launcher: {fileID: 0}
   surfaceTolerance: 0.12
-  placementHeight: 1
-  placementSideReach: 0.65
-  placementAcceleration: 4
+  placementHeight: 1.55
+  placementSideReach: 1
+  placementAcceleration: 20
   audioSource: {fileID: 2918095071108619383}
   placedSound: {fileID: 8300000, guid: c0354074d140bb44f938bd131e6e9ff8, type: 3}
   emptyColor: {r: 1, g: 0.12, b: 0.08, a: 1}
@@ -572,6 +572,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7451987575447321041}
+  - component: {fileID: 5756540729293266331}
   m_Layer: 0
   m_Name: VisualRoot
   m_TagString: Untagged
@@ -597,6 +598,19 @@ Transform:
   - {fileID: 81258545335060079}
   m_Father: {fileID: 1443884828444776930}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!210 &5756540729293266331
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5572234552775246924}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 1
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &6411631479655509611
 GameObject:
   m_ObjectHideFlags: 0

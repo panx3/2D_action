@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>固定枠の内側で二枚の扉を動かす。通路が塞がっている間は閉じない。</summary>
+/// <summary>固定枠の内側で二枚の扉を動かし、開口部の通行判定を管理する。</summary>
 public sealed class ElectricDoor : MonoBehaviour
 {
     [SerializeField] private Transform leftPanel;
@@ -14,6 +15,8 @@ public sealed class ElectricDoor : MonoBehaviour
     [SerializeField] private bool autoCloseAfterOpening;
     [SerializeField, Min(0f)] private float openHoldDuration = 1f;
     [SerializeField, Min(0.01f)] private float closeDuration = 5f;
+    [SerializeField, Range(0f, 1f), Tooltip("自動閉鎖中、残りの隙間が全開時のこの割合まで狭まると通行を止める。")]
+    private float blockAtGapFraction = 0.25f;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip openSound;
     [SerializeField] private AudioClip closeSound;
@@ -29,6 +32,8 @@ public sealed class ElectricDoor : MonoBehaviour
     private bool requestedOpen, openedOnce, subscribed;
     private float progress, effectRemaining, openHoldRemaining;
     private ElectricArcEffect activationArc, activationArcRight;
+    private readonly List<Collider2D> passageOverlaps = new List<Collider2D>();
+    private readonly Dictionary<Rigidbody2D, float> passageDisplacements = new Dictionary<Rigidbody2D, float>();
     public bool IsFullyOpen => progress >= 0.9999f;
     public bool IsFullyClosed => progress <= 0f;
     internal bool ClosesAutomatically => autoCloseAfterOpening;
@@ -110,7 +115,8 @@ public sealed class ElectricDoor : MonoBehaviour
     {
         if (leftPanel == null || rightPanel == null || passageCollider == null) return;
         bool wasFullyOpen = IsFullyOpen;
-        bool occupied = !requestedOpen && (progress > 0.0001f || !passageCollider.enabled) && PassageOccupied();
+        bool occupied = !autoCloseAfterOpening && !requestedOpen
+            && (progress > 0.0001f || !passageCollider.enabled) && PassageOccupied();
         float step = Mathf.Max(0f, deltaTime);
         // Give control back before counting down the player's crossing window.
         if (autoCloseAfterOpening && requestedOpen && wasFullyOpen && presentationOwner == null)
@@ -122,7 +128,7 @@ public sealed class ElectricDoor : MonoBehaviour
                 return;
             }
         }
-        float target = requestedOpen ? 1f : occupied ? (autoCloseAfterOpening ? progress : 1f) : 0f;
+        float target = requestedOpen || occupied ? 1f : 0f;
         if (heavyOpening && target > progress && unlockElapsed < unlockDuration)
         {
             float spent = Mathf.Min(step, unlockDuration - unlockElapsed);
@@ -148,8 +154,19 @@ public sealed class ElectricDoor : MonoBehaviour
             : progress * progress * (3f - 2f * progress);
         leftPanel.localPosition = leftClosed - (Vector3)(direction * (openDistance * eased));
         rightPanel.localPosition = rightClosed + (Vector3)(direction * (openDistance * eased));
-        // Do not enable a collider while either actor overlaps the passage, including during reversal.
-        passageCollider.enabled = progress < 0.9999f && (passageCollider.enabled || (progress <= 0f && !occupied));
+        if (autoCloseAfterOpening)
+        {
+            if (IsFullyOpen) passageCollider.enabled = false;
+            else if (!requestedOpen && !passageCollider.enabled && eased <= blockAtGapFraction)
+            {
+                passageCollider.enabled = true;
+                PushPassageOccupants();
+            }
+        }
+        else
+        {
+            passageCollider.enabled = !IsFullyOpen && (passageCollider.enabled || (IsFullyClosed && !occupied));
+        }
         effectRemaining = Mathf.Max(0f, effectRemaining - deltaTime);
         if (autoCloseAfterOpening && IsFullyClosed && !requestedOpen) unlockElapsed = 0f;
         if (!wasFullyOpen && IsFullyOpen)
@@ -160,6 +177,43 @@ public sealed class ElectricDoor : MonoBehaviour
             if (grandVisuals != null) grandVisuals.PlayStopImpact();
             FullyOpened?.Invoke();
         }
+    }
+
+    private void PushPassageOccupants()
+    {
+        // The blocker may be switched on between physics steps, while a body still straddles it.
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(LayerMask.GetMask("player", "morningstar", "Enemy"));
+        passageCollider.Overlap(filter, passageOverlaps);
+        GetPassageGeometry(out Vector2 center, out Vector2 normal, out float halfWidth);
+        float clearance = 2f * Physics2D.defaultContactOffset;
+
+        foreach (Collider2D hit in passageOverlaps)
+        {
+            Rigidbody2D body = hit.attachedRigidbody;
+            if (body == null || body.bodyType == RigidbodyType2D.Static) continue;
+
+            float side = Vector2.Dot(body.worldCenterOfMass - center, normal);
+            if (Mathf.Approximately(side, 0f)) side = -Vector2.Dot(body.linearVelocity, normal);
+            side = side < 0f ? -1f : 1f;
+            Bounds bounds = hit.bounds;
+            float extent = bounds.extents.x * Mathf.Abs(normal.x) + bounds.extents.y * Mathf.Abs(normal.y);
+            float depth = halfWidth + extent + clearance - side * Vector2.Dot((Vector2)bounds.center - center, normal);
+            if (depth > 0f && (!passageDisplacements.TryGetValue(body, out float saved) || depth > Mathf.Abs(saved)))
+                passageDisplacements[body] = side * depth;
+        }
+
+        foreach (var entry in passageDisplacements)
+        {
+            Rigidbody2D body = entry.Key;
+            body.position += normal * entry.Value;
+            Vector2 velocity = body.linearVelocity;
+            float inward = Vector2.Dot(velocity, normal);
+            if (inward * entry.Value < 0f) body.linearVelocity = velocity - normal * inward;
+        }
+
+        passageOverlaps.Clear();
+        passageDisplacements.Clear();
     }
     private bool PassageOccupied()
     {
@@ -181,16 +235,20 @@ public sealed class ElectricDoor : MonoBehaviour
         if (hit != passageCollider || !passageCollider.enabled)
             return target;
 
-        Transform blocker = passageCollider.transform;
-        Vector2 center = blocker.TransformPoint(passageCollider.offset);
-        Vector2 normal = blocker.right;
+        GetPassageGeometry(out Vector2 center, out Vector2 normal, out float halfWidth);
         if (Vector2.Dot(approach - center, normal) < 0f)
             normal = -normal;
 
-        float halfWidth = (passageCollider.size.x * 0.5f + passageCollider.edgeRadius)
-            * Mathf.Abs(blocker.lossyScale.x);
         float distance = Vector2.Dot(target - center, normal);
         return target + normal * Mathf.Max(0f, halfWidth + clearance - distance);
+    }
+
+    private void GetPassageGeometry(out Vector2 center, out Vector2 normal, out float halfWidth)
+    {
+        Transform blocker = passageCollider.transform;
+        center = blocker.TransformPoint(passageCollider.offset);
+        normal = blocker.right;
+        halfWidth = (passageCollider.size.x * 0.5f + passageCollider.edgeRadius) * Mathf.Abs(blocker.lossyScale.x);
     }
 
     private void LateUpdate()

@@ -165,12 +165,15 @@ MonoBehaviour:
   warningTime: 0.7
   startPhase: 0
   synchronize: 1
+  motionLeader: {fileID: 0}
   requiredPlayerClearance: 3.5
   contactSkin: 0.04
   floorLayers:
     serializedVersion: 2
     m_Bits: 65
   damage: 1
+  crushReturnPoint: {fileID: 0}
+  crushHold: 0.1
   knockback: {x: 7, y: 0}
   minimumSquashHeight: 0.15
   maximumSquashWidth: 1.18
@@ -241,7 +244,7 @@ Transform:
   m_GameObject: {fileID: 2830422988944094177}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.1, y: 8.6, z: 0}
+  m_LocalPosition: {x: 2.1000001, y: 8.6, z: 0}
   m_LocalScale: {x: 0.8, y: 0.4, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5385,7 +5388,7 @@ Transform:
   m_GameObject: {fileID: 3843677519178154192}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.1, y: 8.6, z: 0}
+  m_LocalPosition: {x: -2.1000001, y: 8.6, z: 0}
   m_LocalScale: {x: 0.8, y: 0.4, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5737,7 +5740,7 @@ SpriteRenderer:
   m_Color: {r: 0.68, g: 0.82, b: 0.75, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 0
+  m_DrawMode: 2
   m_Size: {x: 7, y: 2.2777777}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0

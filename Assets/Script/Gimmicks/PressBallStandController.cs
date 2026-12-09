@@ -10,11 +10,11 @@ public sealed class PressBallStandController : MonoBehaviour
     [SerializeField] private MorningStarLauncher launcher;
     [SerializeField, Min(0.01f)] private float surfaceTolerance = 0.12f;
     [SerializeField, Min(0.01f), Tooltip("台座上面から鉄球の底までの吸い寄せ範囲（高さ）。")]
-    private float placementHeight = 1f;
+    private float placementHeight = 1.55f;
     [SerializeField, Min(0.01f), Tooltip("台座の端から外側へ吸い寄せが届く距離。")]
-    private float placementSideReach = 0.65f;
+    private float placementSideReach = 1f;
     [SerializeField, Min(0f), Tooltip("鉄球を台座中央へ寄せる最大加速度。0で無効。")]
-    private float placementAcceleration = 4f;
+    private float placementAcceleration = 20f;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip placedSound;
     [SerializeField] private Color emptyColor = new Color(1f, 0.12f, 0.08f, 1f);
@@ -69,7 +69,7 @@ public sealed class PressBallStandController : MonoBehaviour
 
         Rigidbody2D ball = launcher.BallBody;
         Vector2 velocity = ball.linearVelocity;
-        if (ball.bodyType != RigidbodyType2D.Dynamic || velocity.y > 0.25f || Mathf.Abs(velocity.x) >= 5f) return;
+        if (ball.bodyType != RigidbodyType2D.Dynamic || velocity.y > 0.25f || Mathf.Abs(velocity.x) >= 7f) return;
 
         Bounds surface = supportSurface.bounds;
         Bounds bounds = ballCollider.bounds;
@@ -80,7 +80,9 @@ public sealed class PressBallStandController : MonoBehaviour
         float dx = surface.center.x - bounds.center.x;
         float sideWeight = 1f - Mathf.InverseLerp(surface.extents.x, surface.extents.x + placementSideReach, Mathf.Abs(dx));
         float heightWeight = 1f - Mathf.Clamp01(height / placementHeight);
-        float steering = Mathf.Clamp(dx - velocity.x * 0.6f, -1f, 1f);
+        // 接地するまでは中心へ導き、接地後は横滑りを強めに抑える。
+        bool seated = height <= surfaceTolerance && TryGetSupport(out _);
+        float steering = Mathf.Clamp(dx * (seated ? 3f : 1.65f) - velocity.x * (seated ? 1.1f : 0.62f), -1f, 1f);
         float acceleration = placementAcceleration * steering * sideWeight * heightWeight;
         if (Mathf.Abs(acceleration) > 0.05f)
             ball.AddForce(Vector2.right * (ball.mass * acceleration));

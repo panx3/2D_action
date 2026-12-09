@@ -117,6 +117,10 @@ public static class FallingPressSetup
             AssetDatabase.CreateAsset(material, Art + "StandStones.mat");
         }
         var baseSprite = visuals.Find("BaseWithBallMark").GetComponent<SpriteRenderer>();
+        var standSorting = visuals.GetComponent<UnityEngine.Rendering.SortingGroup>();
+        if (standSorting == null) standSorting = visuals.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
+        standSorting.sortingLayerID = baseSprite.sortingLayerID;
+        standSorting.sortingOrder = baseSprite.sortingOrder;
         SpriteRenderer lights = StoneSprite("StoneLights", "StandStones", visuals, baseSprite, material, 3);
         SpriteRenderer glow = StoneSprite("StoneGlow", "StandStoneGlow", visuals, baseSprite, material, 2);
         Color empty = new Color(1f, 0.12f, 0.08f, 1f), occupied = new Color(0.45f, 1f, 1f, 1f);

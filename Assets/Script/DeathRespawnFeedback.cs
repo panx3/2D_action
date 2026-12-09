@@ -38,10 +38,15 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
     private Camera _camera;
     private Transform _root;
     private Mesh _mesh;
+    private MeshRenderer _pixelRenderer;
     private Material _pixelMaterial, _glitchMaterial;
     private AudioSource _audio;
     private float _pixelSize, _clock, _duration;
     private bool _presenting, _rebuilding, _falling;
+    private float _crushBeat, _crushHeightScale, _crushSpriteHeight;
+    private SpriteRenderer _crushPressBody;
+    private Vector2 _crushScale;
+    private Vector3 _crushFoot, _crushFootWorld, _crushBaseScale;
     private int _nextPixel;
     private uint _random = 71237;
 
@@ -59,7 +64,7 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         _root.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         _root.localScale = Vector3.one;
         var filter = _root.gameObject.AddComponent<MeshFilter>();
-        var renderer = _root.gameObject.AddComponent<MeshRenderer>();
+        _pixelRenderer = _root.gameObject.AddComponent<MeshRenderer>();
         _mesh = new Mesh { name = "Respawn pixel pool" };
         _mesh.MarkDynamic();
         var triangles = new int[Capacity * 6];
@@ -75,9 +80,7 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         filter.sharedMesh = _mesh;
         _pixelMaterial = new Material(Shader.Find("Sprites/Default")) { name = "Respawn pixels (Runtime)" };
         _pixelMaterial.mainTexture = Texture2D.whiteTexture;
-        renderer.sharedMaterial = _pixelMaterial;
-        renderer.sortingLayerID = source.sortingLayerID;
-        renderer.sortingOrder = source.sortingOrder + 8;
+        _pixelRenderer.sharedMaterial = _pixelMaterial;
         var shader = Resources.Load<Shader>("RespawnGlitch");
         if (shader != null) _glitchMaterial = new Material(shader) { name = "Respawn glitch (Runtime)" };
         for (int i = 0; i < _ghosts.Length; i++)
@@ -96,22 +99,65 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
 
     public void PlayDeath(Player player, MorningStarLauncher launcher, bool falling, float duration)
     {
+        if (!PrepareDeath(player, launcher)) return;
+        _falling = falling;
+        StartPresentation(false, duration);
+        EmitDissolve(falling);
+        UpdatePresentation();
+    }
+
+    internal void PlayCrush(Player player, MorningStarLauncher launcher, float duration, float crushBeat,
+        Vector2 squashScale, SpriteRenderer pressBody)
+    {
+        if (!PrepareDeath(player, launcher)) return;
+        _falling = false;
+        _crushBeat = crushBeat;
+        _crushScale = squashScale;
+        _crushPressBody = pressBody;
+        _crushHeightScale = 1f;
+        StartPresentation(false, duration);
+
+        var ghost = _ghosts[0];
+        if (pressBody != null)
+        {
+            if (ghost.sortingLayerID != pressBody.sortingLayerID) ghost.sortingOrder = pressBody.sortingOrder;
+            ghost.sortingLayerID = pressBody.sortingLayerID;
+            ghost.sortingOrder = Mathf.Max(ghost.sortingOrder, pressBody.sortingOrder + 1);
+            _pixelRenderer.sortingLayerID = ghost.sortingLayerID;
+            _pixelRenderer.sortingOrder = ghost.sortingOrder + 1;
+        }
+        Bounds bounds = ghost.sprite.bounds;
+        _crushFoot = new Vector3(ghost.flipX ? -bounds.center.x : bounds.center.x,
+            ghost.flipY ? -bounds.max.y : bounds.min.y, 0f);
+        _crushFootWorld = ghost.transform.TransformPoint(_crushFoot);
+        _crushBaseScale = ghost.transform.localScale;
+        _crushSpriteHeight = Mathf.Max(.01f, bounds.size.y * Mathf.Abs(_crushBaseScale.y));
+        UpdatePresentation();
+    }
+
+    private bool PrepareDeath(Player player, MorningStarLauncher launcher)
+    {
         Clear();
         _player = player;
         _launcher = launcher;
         _bodySource = FindBodySprite(player);
         _ballSource = launcher != null && launcher.BallBody != null
             ? launcher.BallBody.GetComponentInChildren<SpriteRenderer>() : null;
-        if (_bodySource == null) return;
+        if (_bodySource == null) return false;
         EnsureResources(_bodySource);
+        _pixelRenderer.sortingLayerID = _bodySource.sortingLayerID;
+        _pixelRenderer.sortingOrder = _bodySource.sortingOrder + 8;
         _camera = Camera.main;
         _pixelSize = Mathf.Max(0.015625f, _bodySource.sprite.bounds.size.y * Mathf.Abs(_bodySource.transform.lossyScale.y)
             / Mathf.Max(8f, _pixelsPerHeight));
         HideTree(player.transform);
         if (launcher != null && launcher.BallBody != null) HideTree(launcher.BallBody.transform);
         if (launcher != null && launcher.ChainVisualRoot != null) HideTree(launcher.ChainVisualRoot);
-        _falling = falling;
-        StartPresentation(false, duration);
+        return true;
+    }
+
+    private void EmitDissolve(bool falling)
+    {
         Vector3 center = SpriteCenter(_bodySource);
         if (falling)
         {
@@ -154,7 +200,29 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         }
         ChainPixels(false);
         if (_audio != null && _dissolveSound != null) _audio.PlayOneShot(_dissolveSound, _volume);
-        UpdatePresentation();
+    }
+
+    private void EmitCrushBreakup()
+    {
+        Vector3 center = SpriteCenter(_ghosts[0]);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector3 start = center + Vector3.right * (side * _pixelSize * 5f);
+            Add(start, start + Vector3.right * (side * _pixelSize * 24f), new Vector2(_pixelSize * 15f, _pixelSize),
+                new Color(1f, .91f, .64f), .09f);
+        }
+        for (int i = 0; i < _bodyPixelCount; i++)
+        {
+            float side = i % 2 == 0 ? 1f : -1f;
+            Vector3 start = center + new Vector3(side * Random01() * 9f, (Random01() - .5f) * 5f, 0f) * _pixelSize;
+            Vector3 end = start + new Vector3(side * (13f + Random01() * 32f), (Random01() - .25f) * 17f, 0f) * _pixelSize;
+            Color tint = i % 3 == 0 ? _cyan : Color.Lerp(new Color(1f, .41f, .14f), new Color(1f, .91f, .64f), Random01());
+            Add(start, end, new Vector2(_pixelSize * (1 + i % 5), _pixelSize * (1 + i % 2)), tint, .19f + Random01() * .2f);
+        }
+        if (_ballSource != null && Visible(SpriteCenter(_ballSource)))
+            Burst(SpriteCenter(_ballSource), 16, _pixelSize * 8f, false);
+        ChainPixels(false);
+        if (_audio != null && _dissolveSound != null) _audio.PlayOneShot(_dissolveSound, _volume);
     }
 
     public void PlayRebuild(float duration)
@@ -162,6 +230,9 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         // 鎖登り中は専用の子Spriteを表示するが、Rest復元後は通常Spriteへ戻る。
         if (_player != null) _bodySource = FindBodySprite(_player);
         if (_bodySource == null || _root == null) return;
+        _crushBeat = 0f;
+        _pixelRenderer.sortingLayerID = _bodySource.sortingLayerID;
+        _pixelRenderer.sortingOrder = _bodySource.sortingOrder + 8;
         StartPresentation(true, duration);
         Burst(SpriteCenter(_bodySource), _bodyPixelCount, _pixelSize * 21f, true);
         if (_ballSource != null) Burst(SpriteCenter(_ballSource), 16, _pixelSize * 9f, true);
@@ -218,13 +289,27 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
                 if (_ballSource != null) Ring(SpriteCenter(_ballSource), _pixelSize * 8f, .24f, .75f);
             }
             UpdatePresentation();
+            if (_crushBeat > 0f && before < _crushBeat && _clock >= _crushBeat) EmitCrushBreakup();
         }
         DrawPixels(Time.deltaTime);
     }
 
     private void UpdatePresentation()
     {
-        float t = Mathf.Clamp01(_clock / _duration);
+        float t = Mathf.Clamp01((_clock - _crushBeat) / _duration);
+        if (_crushBeat > 0f)
+        {
+            Transform ghost = _ghosts[0].transform;
+            float clearance = _crushPressBody != null
+                ? (_crushPressBody.bounds.min.y - _crushFootWorld.y) / _crushSpriteHeight
+                : Mathf.Lerp(1f, _crushScale.y, Mathf.Clamp01(_clock / _crushBeat));
+            // 下降する板に頂点を合わせ、上昇しても分解中のシルエットは膨らませない。
+            _crushHeightScale = Mathf.Clamp(clearance, _crushScale.y, _crushHeightScale);
+            float compression = Mathf.InverseLerp(1f, _crushScale.y, _crushHeightScale);
+            float width = Mathf.Lerp(1f, _crushScale.x, compression);
+            ghost.localScale = Vector3.Scale(_crushBaseScale, new Vector3(width, _crushHeightScale, 1f));
+            ghost.position += _crushFootWorld - ghost.TransformPoint(_crushFoot);
+        }
         for (int i = 0; i < _ghosts.Length; i++)
         {
             var ghost = _ghosts[i];
@@ -237,7 +322,8 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
             _block.SetVector("_Pixels", new Vector4(rect.width, rect.height, 0f, 0f));
             _block.SetFloat("_Progress", _rebuilding ? 1f - t : Mathf.InverseLerp(.12f, .9f, t));
             _block.SetFloat("_Phase", _clock);
-            _block.SetFloat("_Flash", _rebuilding ? Mathf.Max(0f, 1f - Mathf.Abs(t - .75f) / .25f) * .3f : 1f - Mathf.Clamp01(t * 5f));
+            float flash = _crushBeat > 0f ? Mathf.Clamp01(1f - _clock / .055f) : 1f - Mathf.Clamp01(t * 5f);
+            _block.SetFloat("_Flash", _rebuilding ? Mathf.Max(0f, 1f - Mathf.Abs(t - .75f) / .25f) * .3f : flash);
             _block.SetFloat("_Rebuild", _rebuilding ? Mathf.Sin(t * Mathf.PI) : 0f);
             _block.SetFloat("_Fall", _falling && !_rebuilding ? 1f : 0f);
             ghost.SetPropertyBlock(_block);
@@ -376,6 +462,8 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
     public void Clear()
     {
         EndPresentation();
+        _crushBeat = 0f;
+        _crushPressBody = null;
         System.Array.Clear(_pixels, 0, _pixels.Length);
         _nextPixel = 0;
         if (_mesh != null) DrawPixels(0f);

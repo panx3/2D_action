@@ -21,6 +21,9 @@ EditorBuildSettings:
     path: Assets/Scenes/StageSelectScene.unity
     guid: f767de7e073e8a84db48f1a75a79a0cd
   - enabled: 1
+    path: Assets/Scenes/Stage2 Comp.unity
+    guid: 28540704b07369948981494c4ee88808
+  - enabled: 1
     path: Assets/Scenes/Stage3.unity
     guid: b225740d53105fd47bf7b47d9ca29edc
   m_configObjects:
