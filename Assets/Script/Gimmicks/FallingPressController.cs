@@ -136,9 +136,10 @@ public sealed class FallingPressController : MonoBehaviour
             float spriteHeight = sprite.bounds.size.y;
             width = Mathf.Max(width, (sprite.border.x + sprite.border.z + 1f) / sprite.pixelsPerUnit);
             body.transform.localScale = new Vector3(1f, bodyHeight / spriteHeight, 1f);
-            body.drawMode = SpriteDrawMode.Tiled;
-            body.tileMode = SpriteTileMode.Continuous;
-            body.size = new Vector2(width, spriteHeight);
+            if (body.drawMode != SpriteDrawMode.Tiled) body.drawMode = SpriteDrawMode.Tiled;
+            if (body.tileMode != SpriteTileMode.Continuous) body.tileMode = SpriteTileMode.Continuous;
+            Vector2 spriteSize = new Vector2(width, spriteHeight);
+            if (body.size != spriteSize) body.size = spriteSize;
         }
         if (pressCollider != null) { pressCollider.size = new Vector2(width, bodyHeight); pressCollider.offset = new Vector2(0f, bodyHeight * 0.5f); }
         if (damageDetector != null) { damageDetector.size = new Vector2(width + 0.04f, bodyHeight + 0.04f); damageDetector.offset = new Vector2(0f, bodyHeight * 0.5f); }
@@ -489,6 +490,17 @@ public sealed class FallingPressController : MonoBehaviour
         width = Mathf.Max(2f, width); bodyHeight = Mathf.Max(0.2f, bodyHeight);
         travelDistance = Mathf.Max(0.5f, travelDistance);
         descentSpeed = Mathf.Max(0.1f, descentSpeed); ascentSpeed = Mathf.Max(0.1f, ascentSpeed);
-        if (body != null && body.sprite != null) ApplyGeometry();
+#if UNITY_EDITOR
+        // Tiled SpriteRenderer changes send messages, so apply Inspector edits after validation.
+        UnityEditor.EditorApplication.delayCall -= ApplyValidatedGeometry;
+        UnityEditor.EditorApplication.delayCall += ApplyValidatedGeometry;
+#endif
     }
+
+#if UNITY_EDITOR
+    private void ApplyValidatedGeometry()
+    {
+        if (this != null && body != null && body.sprite != null) ApplyGeometry();
+    }
+#endif
 }
