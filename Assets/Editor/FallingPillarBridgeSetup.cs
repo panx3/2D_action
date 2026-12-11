@@ -103,11 +103,13 @@ public static class FallingPillarBridgeSetup
             for (int i = 0; i < fallen.Length; i++)
                 fallenPoints.GetArrayElementAtIndex(i).vector2Value = fallen[i];
             settings.FindProperty("hitClip").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Imported/StoneSwitchPress.mp3");
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Imported/石が砕ける.mp3");
             settings.FindProperty("collapseClip").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Crystal/砕ける音.mp3");
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Imported/岩にヒビが入る.mp3");
             settings.FindProperty("metalFragmentPrefab").objectReferenceValue = fragment;
             settings.FindProperty("landingClip").objectReferenceValue = landing;
+            settings.FindProperty("landingDebrisClip").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Imported/StoneSwitchPress.mp3");
             settings.FindProperty("landingDustPrefab").objectReferenceValue = dust;
             settings.ApplyModifiedPropertiesWithoutUndo();
             if (!PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath))

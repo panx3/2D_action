@@ -108,10 +108,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3d325204d284c934d9f84a399ca6d6b2, type: 3}
   - {fileID: 21300000, guid: 3d696102181842d48b0e7186c3543c37, type: 3}
   brokenBase: {fileID: 1113792037236159599}
-  hitClip: {fileID: 8300000, guid: 043039178e2588a4894ff4847f670d84, type: 3}
-  collapseClip: {fileID: 8300000, guid: 82df5e013f7f701418e4aea686d52c36, type: 3}
+  hitClip: {fileID: 8300000, guid: 797e194292229d24fb4a9f2df7e53202, type: 3}
+  hitVolume: 0.55
+  collapseClip: {fileID: 8300000, guid: 55a5513587491c549a674ffbb14ea6ba, type: 3}
+  collapseVolume: 0.65
   metalFragmentPrefab: {fileID: 7272193932397883198, guid: 062adb0d68854c64a8464150604ea370, type: 3}
   landingClip: {fileID: 8300000, guid: a9caec7e2e75b7e4399f383f49bae014, type: 3}
+  landingDebrisClip: {fileID: 8300000, guid: 043039178e2588a4894ff4847f670d84, type: 3}
   landingDustPrefab: {fileID: 2495013380526643024, guid: a7f6d589f2489f047be1d64e3fe85e36, type: 3}
   landingShakeStrength: 0.16
   landingSettleDistance: 0.1

@@ -3184,6 +3184,22 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2546505886574994177, guid: 1c5b3bca83cde6046a46784d590dd70c, type: 3}
+      propertyPath: hitVolume
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2546505886574994177, guid: 1c5b3bca83cde6046a46784d590dd70c, type: 3}
+      propertyPath: landingClip
+      value: 
+      objectReference: {fileID: 8300000, guid: d4eb3f8570520b348ab1123b6876ba0c, type: 3}
+    - target: {fileID: 2546505886574994177, guid: 1c5b3bca83cde6046a46784d590dd70c, type: 3}
+      propertyPath: collapseVolume
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 2546505886574994177, guid: 1c5b3bca83cde6046a46784d590dd70c, type: 3}
+      propertyPath: landingDebrisClip
+      value: 
+      objectReference: {fileID: 8300000, guid: d4eb3f8570520b348ab1123b6876ba0c, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -52645,7 +52661,7 @@ Transform:
   m_GameObject: {fileID: 1522501482}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.7, z: 0}
+  m_LocalPosition: {x: 0, y: 0.9, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
