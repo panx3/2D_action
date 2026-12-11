@@ -18,11 +18,15 @@ public sealed class ClockTowerOverview : MonoBehaviour
     private enum Shot { None, Approach, Activation }
     private Shot shot;
     private ClockTower tower;
+    private ClockGearSocket gearSocket;
     private Camera lens;
+    private Player followedPlayer;
+    private Collider2D followedBody;
     private Player actor;
     private PlayerHealth health;
     private bool approachArmed = true;
-    private bool activationShown;
+    private bool openingArmed = true;
+    private float activationFocusDuration;
     private bool returning;
     private float blend;
     private float holdElapsed;
@@ -35,6 +39,7 @@ public sealed class ClockTowerOverview : MonoBehaviour
     private void Awake()
     {
         tower = GetComponent<ClockTower>();
+        gearSocket = GetComponentInChildren<ClockGearSocket>();
         if (stageCamera == null || clockFace == null || !stageCamera.TryGetComponent(out lens))
         {
             Debug.LogError("ClockTowerOverview: assign the camera and clock face renderer.", this);
@@ -47,30 +52,58 @@ public sealed class ClockTowerOverview : MonoBehaviour
     private void Update()
     {
         Player player = stageCamera.FollowPlayer;
-        if (player != null && player.transform.position.x <= approachX - rearmDistance)
-            approachArmed = true;
+        Vector2 position = player != null ? player.transform.position : Vector2.zero;
+        if (player != followedPlayer)
+        {
+            followedPlayer = player;
+            followedBody = player != null ? player.GetComponent<Collider2D>() : null;
+        }
+        Vector2 feet = new Vector2(position.x, followedBody != null ? followedBody.bounds.min.y : position.y);
+        bool inOpening = player != null && gearSocket != null && gearSocket.IsAtOpening(feet);
+        if (player != null)
+        {
+            if (position.x <= approachX - rearmDistance) approachArmed = true;
+            if (gearSocket != null && !gearSocket.IsAtOpening(feet, 0.6f)) openingArmed = true;
+        }
 
         if (shot != Shot.None)
         {
-            UpdateShot(Time.deltaTime);
+            if (shot == Shot.Approach && !returning && inOpening) openingArmed = false;
+            UpdateShot(Time.deltaTime, inOpening);
             return;
         }
         if (Time.deltaTime <= 0f || !stageCamera.isActiveAndEnabled || !lens.orthographic) return;
 
         if (player == null || !player.InputEnabled || player.IsGoalInputBlocked || player.IsGimmickInputBlocked) return;
-        Vector2 position = player.transform.position;
-        switch (tower.State)
+        if (tower.State is not (ClockTower.ClockState.Idle or ClockTower.ClockState.Completed)) return;
+        bool approaching = approachArmed && position.x >= approachX && position.x < transform.position.x - 6f &&
+            Mathf.Abs(position.y - transform.position.y) <= 4f && player.IsGrounded;
+        if (!(approaching || (inOpening && openingArmed)) || !BeginShot(Shot.Approach, player)) return;
+
+        approachArmed = false;
+        if (inOpening) openingArmed = false;
+    }
+
+    internal void BeginActivation(Player player, float leadIn)
+    {
+        if (player == null || !stageCamera.isActiveAndEnabled || !lens.orthographic) return;
+        activationFocusDuration = Mathf.Max(0.01f, leadIn * 0.85f);
+        if (shot == Shot.Approach && actor == player && stageCamera.IsEventControlledBy(this))
         {
-            case ClockTower.ClockState.Idle or ClockTower.ClockState.Completed when approachArmed:
-                if (position.x >= approachX && position.x < transform.position.x - 6f &&
-                    Mathf.Abs(position.y - transform.position.y) <= 4f && player.IsGrounded && BeginShot(Shot.Approach, player))
-                    approachArmed = false;
-                break;
-            case ClockTower.ClockState.Activating or ClockTower.ClockState.Rotating when !activationShown:
-                if (Mathf.Abs(position.x - transform.position.x) <= 19f)
-                    activationShown = BeginShot(Shot.Activation, player);
-                break;
+            // Keep the current framing and continue toward the same composition without a new camera move.
+            shot = Shot.Activation;
+            returning = false;
+            holdElapsed = 0f;
+            return;
         }
+
+        EndShot();
+        BeginShot(Shot.Activation, player);
+    }
+
+    internal void CancelActivation()
+    {
+        if (shot == Shot.Activation) EndShot();
     }
 
     private bool BeginShot(Shot next, Player player)
@@ -105,7 +138,7 @@ public sealed class ClockTowerOverview : MonoBehaviour
         return true;
     }
 
-    private void UpdateShot(float dt)
+    private void UpdateShot(float dt, bool inOpening)
     {
         if (!stageCamera.IsEventControlledBy(this) || actor == null || actor.IsGoalInputBlocked ||
             (health != null && (health.IsDead || health.IsRespawning)))
@@ -116,11 +149,13 @@ public sealed class ClockTowerOverview : MonoBehaviour
         if (dt <= 0f) return;
 
         Vector2 position = actor.transform.position;
-        furthestApproachX = Mathf.Max(furthestApproachX, position.x);
-        if (actor.IsGimmickInputBlocked || Mathf.Abs(position.x - transform.position.x) > 24f ||
-            (shot == Shot.Approach && (furthestApproachX - position.x > 0.65f ||
-                tower.State is not (ClockTower.ClockState.Idle or ClockTower.ClockState.Completed))))
-            returning = true;
+        if (shot == Shot.Approach)
+        {
+            furthestApproachX = Mathf.Max(furthestApproachX, position.x);
+            if (actor.IsGimmickInputBlocked || Mathf.Abs(position.x - transform.position.x) > 24f ||
+                (!inOpening && furthestApproachX - position.x > 0.65f))
+                returning = true;
+        }
 
         if (!returning && blend >= 1f && (shot == Shot.Approach || tower.State == ClockTower.ClockState.Completed))
         {
@@ -128,7 +163,8 @@ public sealed class ClockTowerOverview : MonoBehaviour
             returning = holdElapsed >= (shot == Shot.Approach ? 0.65f : 0.34f);
         }
 
-        blend = Mathf.MoveTowards(blend, returning ? 0f : 1f, dt / (returning ? returnDuration : focusDuration));
+        float enterDuration = shot == Shot.Activation ? activationFocusDuration : focusDuration;
+        blend = Mathf.MoveTowards(blend, returning ? 0f : 1f, dt / (returning ? returnDuration : enterDuration));
         float eased = Mathf.SmoothStep(0f, 1f, blend);
         stageCamera.SetEventFraming(this, Vector3.Lerp(startPosition, overviewCenter, eased),
             Mathf.Lerp(startSize, overviewSize, eased));

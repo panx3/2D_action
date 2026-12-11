@@ -34,6 +34,14 @@ public sealed class ClockGearSocket : MonoBehaviour
     private ContactFilter2D returnFilter;
     private readonly Collider2D[] returnHits = new Collider2D[1];
 
+    internal bool IsAtOpening(Vector2 feet, float margin = 0f)
+    {
+        Bounds floor = pocketFloor.bounds;
+        float lip = Mathf.Min(leftRim.bounds.max.y, rightRim.bounds.max.y);
+        return feet.x >= floor.min.x - margin && feet.x <= floor.max.x + margin &&
+            feet.y >= floor.min.y - margin && feet.y <= lip + 0.25f + margin;
+    }
+
     private void Awake()
     {
         if (tower == null || gear == null || gearCollider == null || gearSprite == null ||

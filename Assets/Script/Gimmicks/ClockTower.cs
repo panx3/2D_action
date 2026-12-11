@@ -62,10 +62,14 @@ public sealed class ClockTower : MonoBehaviour
     private float gearTravel;
     private Camera lens;
     private CameraShake2D cameraShake;
+    private ClockTowerOverview overview;
     private Player actor;
     private PlayerHealth health;
+    private bool ownsInput;
     private Vector3 startingCameraPosition;
+    private Vector3 activationFrameCenter;
     private float startingLens;
+    private float activationFrameSize;
     private float cameraTime;
     private Vector2 handLengthsBeforeLock;
     private Vector2 handLengthsAfterLock;
@@ -79,6 +83,7 @@ public sealed class ClockTower : MonoBehaviour
         bridge.enabled = ballBridge.enabled = false;
         SetLight(powerLights, 0f);
         SetLight(lockSparks, 0f);
+        TryGetComponent(out overview);
 
         if (stageCamera == null && Camera.main != null)
             stageCamera = Camera.main.GetComponent<CameraFollow>();
@@ -89,7 +94,12 @@ public sealed class ClockTower : MonoBehaviour
         }
     }
 
-    private void OnDisable() => ReleaseCamera();
+    private void OnDisable()
+    {
+        ReleaseInput();
+        if (State != ClockState.Completed && overview != null) overview.CancelActivation();
+        ReleaseCamera();
+    }
 
     internal float GetApproachFraming(CameraFollow camera, Vector2 playerPosition, out Vector2 focus)
     {
@@ -117,12 +127,26 @@ public sealed class ClockTower : MonoBehaviour
         float rampTime = accelerationTime + decelerationTime;
         peakSpeed = rampTime > 0f ? Mathf.Min(minuteSpeed, 2f * TotalTravel / rampTime) : minuteSpeed;
         cruiseTime = peakSpeed > 0f ? Mathf.Max(0f, TotalTravel / peakSpeed - rampTime * 0.5f) : 0f;
-        BeginCamera(initiator);
+        actor = initiator;
+        health = actor != null ? actor.GetComponent<PlayerHealth>() : null;
+        if (ActorAvailable && !actor.IsGimmickInputBlocked)
+        {
+            ownsInput = true;
+            actor.SetGimmickInputBlocked(true);
+            if (actor.TryGetComponent<Rigidbody2D>(out var body)) body.linearVelocityX = 0f;
+        }
+        if (overview != null && overview.isActiveAndEnabled)
+        {
+            if (ActorAvailable) overview.BeginActivation(actor, activationTime);
+        }
+        else
+            BeginCamera();
         return true;
     }
 
     private void Update()
     {
+        if (ownsInput && !ActorAvailable) ReleaseInput();
         float dt = Time.deltaTime;
         if (dt <= 0f || State == ClockState.Idle) return;
         phaseTime += dt;
@@ -224,6 +248,7 @@ public sealed class ClockTower : MonoBehaviour
         SetLight(powerLights, 1f);
         SetLight(lockSparks, 1f);
         Play(lockSound);
+        ReleaseInput();
         ReleaseCamera();
         if (frameActivation && cameraShake != null && actor != null && Mathf.Abs(actor.transform.position.x - transform.position.x) < 19f)
             cameraShake.Shake(0.16f, 0.13f);
@@ -293,36 +318,43 @@ public sealed class ClockTower : MonoBehaviour
         if (clip != null && audioSource != null) audioSource.PlayOneShot(clip);
     }
 
-    private void BeginCamera(Player initiator)
+    private bool ActorAvailable => actor != null && actor.isActiveAndEnabled && actor.InputEnabled && !actor.IsGoalInputBlocked &&
+        (health == null || (!health.IsDead && !health.IsRespawning));
+
+    private void ReleaseInput()
     {
-        actor = initiator;
-        health = actor != null ? actor.GetComponent<PlayerHealth>() : null;
-        if (!frameActivation || actor == null || lens == null || !stageCamera.isActiveAndEnabled ||
-            actor.IsGoalInputBlocked || (health != null && (health.IsDead || health.IsRespawning)) ||
+        if (!ownsInput) return;
+        ownsInput = false;
+        if (actor != null) actor.SetGimmickInputBlocked(false);
+    }
+
+    private void BeginCamera()
+    {
+        if (!frameActivation || !ActorAvailable || lens == null || !stageCamera.isActiveAndEnabled ||
             Mathf.Abs(actor.transform.position.x - transform.position.x) > 18f || !stageCamera.BeginEventControl(this))
             return;
         startingCameraPosition = stageCamera.transform.position;
         startingLens = lens.orthographicSize;
+        Bounds frame = face.bounds;
+        frame.Encapsulate(actor.transform.position + Vector3.up * 1.7f);
+        frame.Expand(new Vector3(3.6f, 1.3f, 0f));
+        activationFrameCenter = frame.center;
+        activationFrameSize = Mathf.Max(startingLens, frame.extents.y, frame.extents.x / Mathf.Max(0.1f, lens.aspect));
         cameraTime = 0f;
     }
 
     private void UpdateCamera(float dt)
     {
         if (stageCamera == null || !stageCamera.IsEventControlledBy(this)) return;
-        if (actor == null || actor.IsGoalInputBlocked || (health != null && (health.IsDead || health.IsRespawning)) ||
-            Mathf.Abs(actor.transform.position.x - transform.position.x) > 18f)
+        if (!ActorAvailable)
         {
             ReleaseCamera();
             return;
         }
-        Bounds frame = face.bounds;
-        frame.Encapsulate(actor.transform.position + Vector3.up * 1.7f);
-        frame.Expand(new Vector3(3.6f, 1.3f, 0f));
         cameraTime += dt;
-        float blend = Mathf.SmoothStep(0f, 1f, cameraTime / 0.45f);
-        float height = Mathf.Max(frame.extents.y, frame.extents.x / Mathf.Max(0.1f, lens.aspect));
-        stageCamera.SetEventFraming(this, Vector3.Lerp(startingCameraPosition, frame.center, blend),
-            Mathf.Lerp(startingLens, Mathf.Max(startingLens, height), blend));
+        float blend = Mathf.SmoothStep(0f, 1f, cameraTime / Mathf.Max(0.01f, activationTime));
+        stageCamera.SetEventFraming(this, Vector3.Lerp(startingCameraPosition, activationFrameCenter, blend),
+            Mathf.Lerp(startingLens, activationFrameSize, blend));
     }
 
     private void ReleaseCamera()
