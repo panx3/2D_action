@@ -116,12 +116,14 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
 
     internal bool ReceiveMorningStarHit(MorningStarHitContext context)
     {
+        if (!isActiveAndEnabled) return false;
+
         // 敵磁力に支配されている鉄球はマグトムシ自身への攻撃にならない。
         if (context.Source != null && context.Source.IsEnemyMagnetPulling
             && GetComponent<Magutomushi>() != null) return false;
 
         // ガードは確定被弾とは別に処理し、正面を弾いた直後でも背後からは攻撃できる。
-        if (_morningStarHitGuard != null && isActiveAndEnabled && _currentHp > 0 && !IsDeathPending
+        if (_morningStarHitGuard != null && _currentHp > 0 && !IsDeathPending
             && context.Damage > 0 && _morningStarHitGuard.TryGuardMorningStarHit(context))
             return true;
 

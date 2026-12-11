@@ -29,10 +29,21 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
     private float? visualScrollFactor;
     private float lastCoverScale = -1f;
     private Vector2 lastCameraTravel;
+    private Vector2 pinnedCameraTravel;
+    private float pinnedOrthographicSize;
 
     public float ScrollFactor => parallaxFactor;
     public bool LoopsHorizontally => loopHorizontally;
     public void SetVisualScrollFactor(float? factor) => visualScrollFactor = factor;
+
+    internal void PinScreenComposition(Camera camera)
+    {
+        if (targetCamera != camera || !camera.orthographic) return;
+        pinnedCameraTravel = (Vector2)(camera.transform.position - cameraOrigin);
+        pinnedOrthographicSize = camera.orthographicSize;
+    }
+
+    internal void UnpinScreenComposition() => pinnedOrthographicSize = 0f;
 
     internal int GetVisibleTiles(SpriteRenderer[] tiles)
     {
@@ -98,9 +109,13 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
         Vector3 cameraPosition = targetCamera.transform.position;
         Vector2 cameraTravel = (Vector2)(cameraPosition - cameraOrigin);
         lastCameraTravel = cameraTravel;
+        if (pinnedOrthographicSize > 0f) cameraTravel = pinnedCameraTravel;
         Vector2 relativeOffset = screenOffset - new Vector2(
             cameraTravel.x * (visualScrollFactor ?? parallaxFactor),
             cameraTravel.y * (visualScrollFactor ?? parallaxFactor) * verticalParallaxMultiplier);
+        // Keep the same screen-space placement and tile phase when the live camera changes its lens.
+        if (pinnedOrthographicSize > 0f)
+            relativeOffset *= targetCamera.orthographicSize / pinnedOrthographicSize;
 
         Vector2 scaledSize = Vector2.Scale(spriteRenderer.sprite.bounds.size, transform.lossyScale);
         float viewHeight = targetCamera.orthographicSize * 2f;

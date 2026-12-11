@@ -31,26 +31,43 @@ Shader "IronBallGirl/PinkTreeWind"
             CGPROGRAM
             #pragma vertex TreeVert
             #pragma fragment TreeFrag
-            #pragma target 2.0
+            #pragma target 3.0
             #pragma multi_compile_instancing
             #pragma multi_compile_local _ PIXELSNAP_ON
             #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
             #include "UnitySprites.cginc"
+            #include "ScreenVisualDaylight.cginc"
 
             float4 _MainTex_TexelSize;
             float _SwayPixels, _RustlePixels, _WindSpeed, _WindPhase, _TrunkHeight, _PivotX;
 
-            v2f TreeVert(appdata_t input)
+            struct TreeOutput
+            {
+                float4 vertex : SV_POSITION;
+                float4 color : COLOR;
+                float2 texcoord : TEXCOORD0;
+                float2 world : TEXCOORD1;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            TreeOutput TreeVert(appdata_t input)
             {
                 // Expand both geometry and UVs together: the original sprite keeps
                 // its size, with transparent room for wind at the left/right tips.
                 float padding = (_SwayPixels + _RustlePixels + 1) * _MainTex_TexelSize.x;
                 input.vertex.x *= 1 + 2 * padding;
                 input.texcoord.x = (input.texcoord.x - _PivotX) * (1 + 2 * padding) + _PivotX;
-                return SpriteVert(input);
+                v2f sprite = SpriteVert(input);
+                TreeOutput output;
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.vertex = sprite.vertex;
+                output.color = sprite.color;
+                output.texcoord = sprite.texcoord;
+                output.world = mul(unity_ObjectToWorld, UnityFlipSprite(input.vertex, _Flip)).xy;
+                return output;
             }
 
-            fixed4 TreeFrag(v2f input) : SV_Target
+            fixed4 TreeFrag(TreeOutput input) : SV_Target
             {
                 float2 uv = input.texcoord;
                 float height = smoothstep(_TrunkHeight, 0.92, uv.y);
@@ -66,7 +83,7 @@ Shader "IronBallGirl/PinkTreeWind"
                 // Remove semitransparent generated fringe without softening the art.
                 clip(color.a - 0.5);
                 color.a = input.color.a;
-                color.rgb *= input.color.rgb * color.a;
+                color.rgb = ApplySurfaceDaylight(color.rgb * input.color.rgb, input.world, 1) * color.a;
                 return color;
             }
             ENDCG

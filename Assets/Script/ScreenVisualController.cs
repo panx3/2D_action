@@ -9,6 +9,8 @@ public sealed class ScreenVisualController : MonoBehaviour
 {
     private static readonly int SunsetContrastId = Shader.PropertyToID("_SV_SunsetContrast");
     private static readonly int SunId = Shader.PropertyToID("_SV_Sun");
+    private static readonly int DepthId = Shader.PropertyToID("_SV_Depth");
+    private static readonly int SpriteUvId = Shader.PropertyToID("_SV_SpriteUV");
     public bool visualsEnabled = true;
     public ScreenVisualProfile profile;
     [SerializeField] private Camera targetCamera;
@@ -21,6 +23,8 @@ public sealed class ScreenVisualController : MonoBehaviour
     [SerializeField] private Renderer[] environmentLightReceivers = System.Array.Empty<Renderer>();
     [SerializeField] private SpriteRenderer sunsetPillar;
     [SerializeField] private SpriteRenderer sunsetAirship;
+    [SerializeField] private Shader foregroundSoftShader;
+    [SerializeField] private SpriteRenderer[] daylightAnchors = System.Array.Empty<SpriteRenderer>();
 
     private sealed class Binding
     {
@@ -29,6 +33,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         public ParallaxBackgroundLayer parallax;
         public Stage2ChimneySmoke chimneySmoke;
         public bool background;
+        public bool foreground;
     }
     private readonly List<Binding> bindings = new List<Binding>();
     private readonly Dictionary<(Material original, int layer, bool environmentReceiver, bool actor), Material> litMaterials = new();
@@ -42,7 +47,9 @@ public sealed class ScreenVisualController : MonoBehaviour
     private readonly float[] lightDistances = new float[8];
     private ScreenVisualProfile fallback;
     private Canvas vignetteCanvas;
+    private Image vignetteImage;
     private Material vignetteMaterial;
+    private Material frameLensMaterial;
     private ParticleSystem particles;
     private float nextScan;
     private bool ownsScene;
@@ -54,6 +61,8 @@ public sealed class ScreenVisualController : MonoBehaviour
     private Sprite localGlowSprite;
     private AmbientPetalField petalField;
     private AmbientPetalField foregroundPetalField;
+    private AmbientPetalField farPetalField;
+    private ScreenVisualDaylight daylight;
     private IndustrialAtmosphereField industrialField;
     private Stage2SunFlare sunFlare;
     private float surfaceSunsetContrast;
@@ -77,6 +86,7 @@ public sealed class ScreenVisualController : MonoBehaviour
     public Camera TargetCamera => targetCamera;
     public int VisiblePetalCount => petalField != null ? petalField.VisibleCount : 0;
     public int VisibleForegroundPetalCount => foregroundPetalField != null ? foregroundPetalField.VisibleCount : 0;
+    public bool IsDioramaActive => isActiveAndEnabled && visualsEnabled && Settings.diorama.enabled;
 
     private void OnEnable()
     {
@@ -141,6 +151,17 @@ public sealed class ScreenVisualController : MonoBehaviour
                 if (r == null || registered.Contains(r) || !(r is SpriteRenderer || r is TilemapRenderer)) continue;
                 Material original = r.sharedMaterial;
                 if (original == null || original.shader == null) continue;
+                if (r is SpriteRenderer foreground && foreground.GetComponent<ForegroundElement>() != null &&
+                    foreground.sprite != null && !foreground.sprite.packed && foregroundSoftShader != null &&
+                    foregroundSoftShader.isSupported && foreground.GetComponentInParent<Canvas>() == null &&
+                    foreground.GetComponentInParent<Collider2D>() == null && foreground.GetComponentInChildren<Collider2D>(true) == null)
+                {
+                    var soft = new Material(original) { shader = foregroundSoftShader, hideFlags = HideFlags.HideAndDontSave };
+                    SetSpriteUv(soft, foreground.sprite);
+                    bindings.Add(new Binding { renderer = r, original = original, visual = soft, foreground = true });
+                    registered.Add(r);
+                    continue;
+                }
                 var parallax = r.GetComponent<ParallaxBackgroundLayer>();
                 if (parallax == null && original.shader.name != "Sprites/Default" &&
                     !(original.shader.name == "IronBallGirl/Ground Tile Seam" && r.GetComponent<GroundTileSeamBlender>() != null)) continue;
@@ -150,7 +171,11 @@ public sealed class ScreenVisualController : MonoBehaviour
                 if (r.gameObject.hideFlags != HideFlags.None) continue;
                 Material visual;
                 if (parallax != null)
+                {
                     visual = new Material(original) { hideFlags = HideFlags.HideAndDontSave, name = original.name + " (Screen Visual)" };
+                    if (r is SpriteRenderer sprite && sprite.sprite != null && !sprite.sprite.packed)
+                        SetSpriteUv(visual, sprite.sprite);
+                }
                 else
                 {
                     if (spriteLightingShader == null || !spriteLightingShader.isSupported) continue;
@@ -184,6 +209,11 @@ public sealed class ScreenVisualController : MonoBehaviour
         if (!Application.isPlaying || !ownsScene) return;
         var p = Settings;
         bool active = isActiveAndEnabled && visualsEnabled;
+        bool diorama = active && p.diorama.enabled;
+        float master = diorama ? p.diorama.masterStrength : 0;
+        float depthQuality = p.quality == ScreenVisualProfile.Quality.Low ? 0 : p.quality == ScreenVisualProfile.Quality.Medium ? 0.65f : 1;
+        float foregroundBlur = p.blur.backgroundBlurEnabled ? p.diorama.foregroundBlur * master * depthQuality : 0;
+        float foregroundDarkening = p.diorama.foregroundDarkening * master;
         var air = p.industrialAir;
         bool industrial = active && air != null && air.enabled;
         Vector4 sun = industrial ? Stage2SunFlare.SunPosition(targetCamera) : Vector4.zero;
@@ -191,30 +221,32 @@ public sealed class ScreenVisualController : MonoBehaviour
         SetSurfaceSunsetContrast(sunsetContrast);
         bool useDrift = industrial && air.driftMaterial != null && air.driftMaterial.shader.isSupported;
         if (industrialFixtures != null) industrialFixtures.Apply(useDrift, useDrift ? air.driftMaterial : null);
-        bool background = active && (p.atmosphere.atmosphereEnabled || p.atmosphere.fogEnabled ||
+        bool background = active && (diorama || p.atmosphere.atmosphereEnabled || p.atmosphere.fogEnabled ||
             p.blur.backgroundBlurEnabled || p.blur.peripheralBlurEnabled || p.lighting.enabled || p.parallaxEnabled || industrial);
         for (int i = bindings.Count - 1; i >= 0; i--)
         {
             Binding b = bindings[i];
             if (b.renderer == null)
             {
-                if (b.background) DestroyOwned(b.visual);
+                if (b.background || b.foreground) DestroyOwned(b.visual);
                 registered.Remove(b.renderer);
                 bindings.RemoveAt(i);
                 continue;
             }
-            bool use = b.parallax != null ? background : active && p.lighting.enabled;
+            bool use = b.foreground ? diorama : b.background ? background : active && p.lighting.enabled;
             // Feedback/animation may temporarily replace a material. Respect that owner.
             Material current = b.renderer.sharedMaterial;
             if (use && current == b.original) b.renderer.sharedMaterial = b.visual;
             else if (!use && current == b.visual) b.renderer.sharedMaterial = b.original;
-            if (b.parallax != null)
+            if (b.foreground && use)
+                b.visual.SetVector(DepthId, new Vector4(1, foregroundBlur, foregroundDarkening, 0));
+            else if (b.parallax != null)
             {
                 if (b.chimneySmoke != null)
                     b.chimneySmoke.SetDrawing(industrial && b.renderer.sharedMaterial == b.visual, b.visual);
                 var layer = FindLayer(p, b.parallax.name);
                 b.parallax.SetVisualScrollFactor(active && p.parallaxEnabled && layer != null && layer.overrideScrollFactor ? (float?)layer.scrollFactor : null);
-                ConfigureBackground(b, p, layer, active, industrial, sunsetContrast, sun);
+                ConfigureBackground(b, p, layer, active, industrial, sunsetContrast, sun, diorama, master * depthQuality);
             }
         }
         ApplyLights(p, active);
@@ -234,7 +266,18 @@ public sealed class ScreenVisualController : MonoBehaviour
             else industrialField.Hide();
         }
         if (petalField != null) petalField.Tick(targetCamera, p.petals, p.quality, active, Time.deltaTime);
-        if (foregroundPetalField != null) foregroundPetalField.Tick(targetCamera, p.foregroundPetals, p.quality, active, Time.deltaTime);
+        if (foregroundPetalField != null)
+            foregroundPetalField.Tick(targetCamera, p.foregroundPetals, p.quality, active, Time.deltaTime, foregroundBlur, foregroundDarkening);
+        if (diorama && p.diorama.farPetals.enabled && petalMaterial != null && farPetalField == null)
+            farPetalField = new AmbientPetalField(transform, petalMaterial, far: true);
+        if (farPetalField != null)
+            farPetalField.Tick(targetCamera, p.diorama.farPetals, p.quality, diorama && master > 0, Time.deltaTime,
+                p.blur.backgroundBlurEnabled ? p.diorama.farBackgroundBlur * master * depthQuality * 0.3f : 0);
+        if (diorama && (p.diorama.godRaysEnabled || p.diorama.daylightSurfaceStrength > 0) &&
+            daylight == null && daylightAnchors.Length > 0 && localGlowSprite != null &&
+            p.diorama.godRayShader != null && p.diorama.godRayShader.isSupported)
+            daylight = new ScreenVisualDaylight(transform, daylightAnchors, p.diorama.godRayShader, localGlowSprite);
+        daylight?.Apply(p.diorama, master, p.lighting.enabled);
         Shader.SetGlobalFloat("_SV_Time", Time.time);
     }
 
@@ -254,7 +297,7 @@ public sealed class ScreenVisualController : MonoBehaviour
     }
 
     private void ConfigureBackground(Binding b, ScreenVisualProfile p, ScreenVisualProfile.LayerSettings l, bool active,
-        bool industrial, float sunsetContrast, Vector4 sun)
+        bool industrial, float sunsetContrast, Vector4 sun, bool diorama, float depthStrength)
     {
         Material m = b.visual;
         bool known = l != null;
@@ -263,13 +306,19 @@ public sealed class ScreenVisualController : MonoBehaviour
         float blur = active && known && p.quality != ScreenVisualProfile.Quality.Low ? 1 : 0;
         float quality = p.quality == ScreenVisualProfile.Quality.Medium ? 0.5f : 1;
         var a = p.atmosphere;
+        float far = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.45f, 1, depth));
+        float grade = diorama ? p.diorama.masterStrength * far : 0;
         m.SetFloat("_SV_Active", active ? 1 : 0);
         m.SetFloat("_SV_Layer", b.renderer.gameObject.layer);
         m.SetColor("_SV_Tint", tone ? l.colorTint : Color.white);
-        m.SetVector("_SV_Tone", new Vector4(tone ? l.contrast : 1, tone ? l.saturation : 1,
+        m.SetFloat("_SV_FarExposure", Mathf.Lerp(1, p.diorama.farBackgroundExposure, grade));
+        m.SetVector("_SV_Tone", new Vector4((tone ? l.contrast : 1) * Mathf.Lerp(1, p.diorama.farBackgroundContrast, grade),
+            (tone ? l.saturation : 1) * Mathf.Lerp(1, p.diorama.farBackgroundSaturation, grade),
             active && a.atmosphereEnabled ? a.distanceFade * depth : 0, known ? l.lightingInfluence : 0));
-        m.SetVector("_SV_Blur", new Vector4(p.blur.backgroundBlurEnabled && known ? p.blur.blurStrength * l.blurStrength * blur * quality : 0,
-            p.blur.blurRadius, p.blur.peripheralBlurEnabled && known ? p.blur.peripheralBlurStrength * l.blurStrength * blur * quality : 0, p.blur.peripheralBlurRange));
+        m.SetVector("_SV_Blur", new Vector4(!diorama && p.blur.backgroundBlurEnabled && known ? p.blur.blurStrength * l.blurStrength * blur * quality : 0,
+            p.blur.blurRadius, !diorama && p.blur.peripheralBlurEnabled && known ? p.blur.peripheralBlurStrength * l.blurStrength * blur * quality : 0, p.blur.peripheralBlurRange));
+        m.SetFloat("_SV_DepthBlur", diorama && p.blur.backgroundBlurEnabled && known && b.renderer is SpriteRenderer sprite && sprite.sprite != null && !sprite.sprite.packed
+            ? Mathf.Lerp(p.diorama.midBackgroundBlur, p.diorama.farBackgroundBlur, far) * l.blurStrength * depthStrength : 0);
         m.SetVector("_SV_Fog", new Vector4(active && a.fogEnabled && known ? a.fogOpacity * l.fogInfluence : 0,
             a.fogVariation, a.fogScrollSpeed.x, a.fogScrollSpeed.y));
         m.SetColor("_SV_Atmosphere", a.atmosphereColor);
@@ -280,9 +329,21 @@ public sealed class ScreenVisualController : MonoBehaviour
         if (known && l.sunsetSky) m.SetVector(SunId, sun);
     }
 
+    private static void SetSpriteUv(Material material, Sprite sprite)
+    {
+        Rect rect = sprite.textureRect;
+        Texture2D texture = sprite.texture;
+        material.SetVector(SpriteUvId, new Vector4((rect.xMin + 0.5f) / texture.width, (rect.yMin + 0.5f) / texture.height,
+            (rect.xMax - 0.5f) / texture.width, (rect.yMax - 0.5f) / texture.height));
+    }
+
     private void ApplyLights(ScreenVisualProfile p, bool active)
     {
         bool use = active && p.lighting.enabled;
+        bool diorama = active && p.diorama.enabled;
+        bool localLights = use && p.lighting.localLightsEnabled;
+        float bloom = diorama ? (p.diorama.bloomEnabled ? p.diorama.bloomIntensity * p.diorama.masterStrength : 0) : (localLights ? 1 : 0);
+        Shader.SetGlobalFloat("_SV_ShadowStrength", use && diorama ? p.diorama.shadowStrength * p.diorama.masterStrength : 0);
         Shader.SetGlobalFloat("_SV_LightingEnabled", use ? 1 : 0);
         Color ambient = p.lighting.ambientColor * Mathf.Clamp(p.lighting.ambientIntensity, 0.5f, 1.5f);
         Shader.SetGlobalVector("_SV_Ambient", new Vector4(ambient.r, ambient.g, ambient.b, 1));
@@ -295,10 +356,11 @@ public sealed class ScreenVisualController : MonoBehaviour
         int max = p.quality == ScreenVisualProfile.Quality.Low ? 2 : p.quality == ScreenVisualProfile.Quality.Medium ? 4 : 8;
         int count = 0;
         Vector2 cameraPosition = targetCamera != null ? (Vector2)targetCamera.transform.position : Vector2.zero;
-        if (use && p.lighting.localLightsEnabled)
+        if (localLights || bloom > 0)
         foreach (ScreenLocalLight2D light in ScreenLocalLight2D.Active)
         {
             if (light == null || !light.EmitsLight || light.gameObject.scene != gameObject.scene || light.intensity <= 0) continue;
+            if (!localLights && (!light.glowEnabled || light.glowIntensity <= 0 || light.Strength < p.diorama.bloomThreshold)) continue;
             float d = Mathf.Max(0, Vector2.Distance(cameraPosition, light.transform.position) - light.radius);
             if (targetCamera != null && d > targetCamera.orthographicSize * (1 + targetCamera.aspect)) continue;
             int slot = count;
@@ -317,9 +379,10 @@ public sealed class ScreenVisualController : MonoBehaviour
             lightColors[i] = new Vector4(c.r, c.g, c.b, 1);
             uint mask = unchecked((uint)light.targetLayers.value);
             lightMasks[i] = new Vector4(mask & 65535, mask >> 16, light.environmentOnly ? 1 : 0, 0);
-            light.UpdateGlow(localGlowMaterial, localGlowSprite);
+            light.UpdateGlow(localGlowMaterial, localGlowSprite,
+                diorama && light.Strength < p.diorama.bloomThreshold ? 0 : bloom);
         }
-        ActiveLightCount = count;
+        ActiveLightCount = localLights ? count : 0;
         foreach (ScreenLocalLight2D light in ScreenLocalLight2D.Active)
         {
             if (light == null || light.gameObject.scene != gameObject.scene) continue;
@@ -327,7 +390,7 @@ public sealed class ScreenVisualController : MonoBehaviour
             for (int i = 0; i < count; i++) if (selectedLights[i] == light) { selected = true; break; }
             if (!selected) light.SetGlowVisible(false);
         }
-        Shader.SetGlobalInt("_SV_LightCount", count);
+        Shader.SetGlobalInt("_SV_LightCount", ActiveLightCount);
         Shader.SetGlobalVectorArray("_SV_LightPositions", lightPositions);
         Shader.SetGlobalVectorArray("_SV_LightColors", lightColors);
         Shader.SetGlobalVectorArray("_SV_LightMasks", lightMasks);
@@ -346,15 +409,40 @@ public sealed class ScreenVisualController : MonoBehaviour
         imageGo.transform.SetParent(go.transform, false);
         RectTransform rect = (RectTransform)imageGo.transform;
         rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-        var image = imageGo.GetComponent<Image>();
-        image.raycastTarget = false;
+        vignetteImage = imageGo.GetComponent<Image>();
+        vignetteImage.raycastTarget = false;
         vignetteMaterial = new Material(vignetteShader) { hideFlags = HideFlags.HideAndDontSave };
-        image.material = vignetteMaterial;
+        vignetteImage.material = vignetteMaterial;
     }
 
     private void ApplyVignette(ScreenVisualProfile p, bool active)
     {
         if (vignetteCanvas == null) return;
+        var lens = p.diorama;
+        bool lensReady = targetCamera != null && lens.frameLensShader != null && lens.frameLensShader.isSupported;
+        bool useLens = active && lens.enabled && lens.frameLensEnabled && lensReady && lens.masterStrength > 0 &&
+            (lens.frameSoftness > 0 || lens.frameFalloff > 0);
+        if (lensReady && (vignetteCanvas.renderMode != RenderMode.ScreenSpaceCamera || vignetteCanvas.worldCamera != targetCamera))
+        {
+            vignetteCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+            vignetteCanvas.worldCamera = targetCamera;
+            vignetteCanvas.planeDistance = targetCamera.nearClipPlane + 0.01f;
+            vignetteCanvas.sortingLayerID = TiltShiftFilterController.ScreenSortingLayerId;
+        }
+        if (useLens)
+        {
+            if (frameLensMaterial == null || frameLensMaterial.shader != lens.frameLensShader)
+            {
+                DestroyOwned(frameLensMaterial);
+                frameLensMaterial = new Material(lens.frameLensShader) { hideFlags = HideFlags.HideAndDontSave };
+            }
+            if (vignetteImage.material != frameLensMaterial) vignetteImage.material = frameLensMaterial;
+            frameLensMaterial.SetVector("_Lens", new Vector4(lens.frameSoftness * lens.masterStrength,
+                lens.frameFalloff * lens.masterStrength, targetCamera.aspect, 0));
+            vignetteCanvas.enabled = true;
+            return;
+        }
+        if (vignetteImage.material != vignetteMaterial) vignetteImage.material = vignetteMaterial;
         vignetteCanvas.enabled = active && p.vignette.enabled && p.vignette.intensity > 0;
         if (vignetteCanvas.renderMode == RenderMode.ScreenSpaceCamera && targetCamera != null)
             vignetteCanvas.worldCamera = targetCamera;
@@ -436,6 +524,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         if (industrialFixtures != null) industrialFixtures.Apply(false, null);
         RestoreBindings();
         Shader.SetGlobalFloat("_SV_LightingEnabled", 0);
+        Shader.SetGlobalFloat("_SV_ShadowStrength", 0);
         Shader.SetGlobalInt("_SV_LightCount", 0);
         foreach (ScreenLocalLight2D light in ScreenLocalLight2D.Active)
             if (light != null && light.gameObject.scene == gameObject.scene) light.SetGlowVisible(false);
@@ -443,6 +532,8 @@ public sealed class ScreenVisualController : MonoBehaviour
         if (particles != null) particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         if (petalField != null) petalField.Hide();
         if (foregroundPetalField != null) foregroundPetalField.Hide();
+        farPetalField?.Hide();
+        daylight?.Hide();
         if (industrialField != null) industrialField.Hide();
         if (sunFlare != null) sunFlare.Hide();
     }
@@ -459,9 +550,10 @@ public sealed class ScreenVisualController : MonoBehaviour
     private void OnDestroy()
     {
         RestoreBindings();
-        foreach (Binding b in bindings) if (b.background) DestroyOwned(b.visual);
+        foreach (Binding b in bindings) if (b.background || b.foreground) DestroyOwned(b.visual);
         foreach (Material m in litMaterials.Values) DestroyOwned(m);
         DestroyOwned(vignetteMaterial);
+        DestroyOwned(frameLensMaterial);
         DestroyOwned(localGlowMaterial);
         DestroyOwned(localGlowSprite);
         if (vignetteCanvas != null) DestroyOwned(vignetteCanvas.gameObject);
@@ -469,6 +561,8 @@ public sealed class ScreenVisualController : MonoBehaviour
         DestroyOwned(fallback);
         if (petalField != null) petalField.Dispose();
         if (foregroundPetalField != null) foregroundPetalField.Dispose();
+        farPetalField?.Dispose();
+        daylight?.Dispose();
         if (industrialField != null) industrialField.Dispose();
         if (sunFlare != null) DestroyOwned(sunFlare.gameObject);
     }

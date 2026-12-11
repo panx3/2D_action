@@ -50,6 +50,7 @@ public sealed class GameBgmController : MonoBehaviour
     private float pauseToneBlend;
     private float goalApproachAmount;
     private float goalApproachVolumeVelocity;
+    private Object presentationDuckOwner;
 
     public static GameBgmController Instance { get; private set; }
     public BgmState CurrentState { get; private set; } = BgmState.None;
@@ -117,6 +118,7 @@ public sealed class GameBgmController : MonoBehaviour
         if (CurrentState == BgmState.Stage && _transitionRoutine == null && bgmSource != null)
         {
             float volume = stageVolume * Mathf.Lerp(1f, goalApproachVolumeMultiplier, goalApproachAmount);
+            if (presentationDuckOwner != null) volume *= 0.28f;
             bgmSource.volume = Mathf.SmoothDamp(bgmSource.volume, volume, ref goalApproachVolumeVelocity,
                 Mathf.Max(0.01f, goalApproachSmoothTime), Mathf.Infinity, Time.unscaledDeltaTime);
         }
@@ -152,9 +154,20 @@ public sealed class GameBgmController : MonoBehaviour
         goalApproachAmount = CurrentState == BgmState.Stage ? Mathf.Clamp01(amount) : 0f;
     }
 
+    internal void BeginPresentationDuck(Object owner)
+    {
+        if (presentationDuckOwner == null) presentationDuckOwner = owner;
+    }
+
+    internal void EndPresentationDuck(Object owner)
+    {
+        if (presentationDuckOwner == owner) presentationDuckOwner = null;
+    }
+
     private void OnDisable()
     {
         RestorePauseTone();
+        presentationDuckOwner = null;
         goalApproachAmount = goalApproachVolumeVelocity = 0f;
         if (CurrentState == BgmState.Stage && _transitionRoutine == null && bgmSource != null)
             bgmSource.volume = stageVolume;

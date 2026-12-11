@@ -1,0 +1,219 @@
+fileFormatVersion: 2
+guid: 97ff44219cdf47b4784f8a485da1706f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2627840177097169652
+    second: BossTitlePlates_0
+  - first:
+      213: 3213130942165828761
+    second: BossTitlePlates_1
+  - first:
+      213: 5604879979977867628
+    second: BossTitlePlates_2
+  - first:
+      213: 8572696783313935696
+    second: BossTitlePlates_3
+  - first:
+      213: 8187343977363346442
+    second: BossTitlePlates_4
+  - first:
+      213: -46307790001426442
+    second: BossTitlePlates_5
+  - first:
+      213: 2050487364510947988
+    second: BossTitlePlates_6
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: BladeMantisTitle
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 421
+        width: 1416
+        height: 303
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: -708, y: 151.5}
+        - {x: 708, y: 151.5}
+        - {x: 708, y: -144.5}
+        - {x: 261, y: -144.5}
+        - {x: 222, y: -142.5}
+        - {x: 59, y: -142.5}
+        - {x: 27, y: -144.5}
+        - {x: 9, y: -149.5}
+        - {x: -10, y: -149.5}
+        - {x: -27, y: -144.5}
+        - {x: -708, y: -144.5}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 02619a5c304bf304da0bb471b841f0a1
+      internalID: 699803625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BeamScorpionTitle
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 53
+        width: 1416
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline:
+      - - {x: -708, y: 186}
+        - {x: -27, y: 186}
+        - {x: -10, y: 181}
+        - {x: 9, y: 181}
+        - {x: 27, y: 186}
+        - {x: 59, y: 188}
+        - {x: 222, y: 188}
+        - {x: 261, y: 186}
+        - {x: 708, y: 186}
+        - {x: 708, y: -189}
+        - {x: -708, y: -189}
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 25db13a7a72bafc4785c6c138dce7e9a
+      internalID: -555293197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 88bfd3f038536f6419de6f3dd82059bc
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      BeamScorpionTitle: -555293197
+      BladeMantisTitle: 699803625
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

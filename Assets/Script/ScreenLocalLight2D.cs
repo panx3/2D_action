@@ -34,9 +34,9 @@ public sealed class ScreenLocalLight2D : MonoBehaviour
     private void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
     private void OnDisable() { Active.Remove(this); SetGlowVisible(false); }
     internal void SetGlowVisible(bool visible) { if (glowRenderer != null) glowRenderer.enabled = visible; }
-    internal void UpdateGlow(Material material, Sprite sprite)
+    internal void UpdateGlow(Material material, Sprite sprite, float strength = 1)
     {
-        bool show = EmitsLight && glowEnabled && glowIntensity > 0 && material != null && sprite != null;
+        bool show = EmitsLight && glowEnabled && glowIntensity > 0 && strength > 0 && material != null && sprite != null;
         if (!show) { SetGlowVisible(false); return; }
         if (glowRenderer == null)
         {
@@ -51,7 +51,7 @@ public sealed class ScreenLocalLight2D : MonoBehaviour
         Vector3 parentScale = transform.lossyScale;
         glowRenderer.transform.localScale = new Vector3(glowRadius * 2 / Mathf.Max(0.001f, Mathf.Abs(parentScale.x)), glowRadius * 2 / Mathf.Max(0.001f, Mathf.Abs(parentScale.y)), 1);
         Color tint = color;
-        tint.a = Mathf.Clamp01(glowIntensity) * (intensity > 0 ? Strength / intensity : 0);
+        tint.a = Mathf.Clamp01(glowIntensity * strength) * (intensity > 0 ? Strength / intensity : 0);
         glowRenderer.color = tint;
         glowRenderer.enabled = true;
     }

@@ -13,6 +13,34 @@ MonoBehaviour:
   m_Name: SkyRuins
   m_EditorClassIdentifier: Assembly-CSharp::ScreenVisualProfile
   quality: 2
+  diorama:
+    enabled: 1
+    masterStrength: 1
+    farBackgroundBlur: 0.68
+    midBackgroundBlur: 0.28
+    foregroundBlur: 0.85
+    farBackgroundSaturation: 0.94
+    farBackgroundContrast: 0.97
+    foregroundDarkening: 0.12
+    shadowStrength: 0.4
+    godRaysEnabled: 1
+    godRayShader: {fileID: 4800000, guid: 3f9833787ecd6ec4d87ed0e126e7ee1f, type: 3}
+    lightColor: {r: 1, g: 0.89, b: 0.67, a: 1}
+    intensity: 1
+    direction: 28
+    opacity: 0.23
+    bloomEnabled: 1
+    bloomIntensity: 0.9
+    bloomThreshold: 0.12
+    farPetals:
+      enabled: 1
+      count: 10
+      sizePixels: 17
+      opacity: 0.42
+      windSpeed: 0.52
+      fallSpeed: 0.17
+      flutter: 0.46
+      color: {r: 1, g: 1, b: 1, a: 1}
   vignette:
     enabled: 1
     intensity: 0.15
@@ -29,18 +57,18 @@ MonoBehaviour:
   atmosphere:
     atmosphereEnabled: 1
     atmosphereColor: {r: 0.7, g: 0.83, b: 0.96, a: 1}
-    distanceFade: 0.12
+    distanceFade: 0.055
     fogEnabled: 1
     fogColor: {r: 0.73, g: 0.84, b: 0.95, a: 1}
-    fogOpacity: 0.045
+    fogOpacity: 0.019
     fogScrollSpeed: {x: 0.025, y: 0.006}
     fogVariation: 0.55
     particleEnabled: 1
-    particleDensity: 5
+    particleDensity: 4
     particleSpeed: 0.12
-    particleOpacity: 0.48
+    particleOpacity: 0.35
     particleSize: 0.09
-    particleColor: {r: 1, g: 1, b: 1, a: 1}
+    particleColor: {r: 1, g: 0.94, b: 0.8, a: 1}
   petals:
     enabled: 1
     count: 28
@@ -62,8 +90,8 @@ MonoBehaviour:
   lighting:
     enabled: 1
     localLightsEnabled: 1
-    ambientColor: {r: 0.96, g: 0.98, b: 1, a: 1}
-    ambientIntensity: 1
+    ambientColor: {r: 1, g: 0.99, b: 0.97, a: 1}
+    ambientIntensity: 1.02
   parallaxEnabled: 1
   layers:
   - layerName: SkySea
@@ -83,7 +111,7 @@ MonoBehaviour:
     colorTint: {r: 1, g: 1, b: 1, a: 1}
     contrast: 1
     saturation: 1
-    blurStrength: 0.45
+    blurStrength: 1
     fogInfluence: 1
     lightingInfluence: 0.06
   - layerName: ForeRuins
@@ -93,6 +121,6 @@ MonoBehaviour:
     colorTint: {r: 1, g: 1, b: 1, a: 1}
     contrast: 1
     saturation: 1
-    blurStrength: 0.12
+    blurStrength: 0.8
     fogInfluence: 0.4
     lightingInfluence: 0.12

@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4660769}
   - component: {fileID: 4660768}
+  - component: {fileID: 4660770}
   m_Layer: 0
   m_Name: CRT_Filter
   m_TagString: Untagged
@@ -176,6 +177,32 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4660770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4660767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc73d32702e8d1f4b8a1dac3401380c2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TiltShiftFilterController
+  tiltShiftEnabled: 0
+  effectEnabled: 1
+  blurMultiplier: 1
+  upperBlur: 1
+  lowerBlur: 0.9
+  darkeningEnabled: 1
+  topDarkeningStrength: 0.2
+  bottomDarkeningStrength: 0.25
+  focusCenter: 0.5
+  focusBandHeight: 0.55
+  topTransitionRange: 0.125
+  bottomTransitionRange: 0.125
+  targetCamera: {fileID: 1360393371}
+  tiltShiftShader: {fileID: 4800000, guid: bd4a938a5fa113c40b02f1fb32b8aee9, type: 3}
 --- !u!1 &29217291
 GameObject:
   m_ObjectHideFlags: 0
@@ -5676,6 +5703,7 @@ MonoBehaviour:
   - {fileID: 1037852483}
   sunsetPillar: {fileID: 460791572}
   sunsetAirship: {fileID: 1487127886}
+  foregroundSoftShader: {fileID: 4800000, guid: ff019f2d319e2504c86c8367b580b165, type: 3}
 --- !u!4 &932229945
 Transform:
   m_ObjectHideFlags: 0

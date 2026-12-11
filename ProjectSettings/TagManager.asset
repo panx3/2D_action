@@ -50,6 +50,9 @@ TagManager:
   - name: chain
     uniqueID: 1930043309
     locked: 0
+  - name: Screen Effects
+    uniqueID: 3947426917
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []

@@ -65,6 +65,7 @@ public sealed class CRTFilterController : MonoBehaviour
     private CRTFilterRenderer filterRenderer;
     private bool ownsRenderer;
     private bool ownsCameraRenderer;
+    private bool hasTiltShift;
     private CRTOverlayController overlayOwner;
     private readonly Dictionary<Canvas, CanvasState> convertedCanvases = new Dictionary<Canvas, CanvasState>();
     public bool IsOverlayActive => overlayOwner != null;
@@ -74,10 +75,12 @@ public sealed class CRTFilterController : MonoBehaviour
         public RenderMode RenderMode;
         public Camera WorldCamera;
         public float PlaneDistance;
+        public int SortingLayerId;
     }
 
     private void Awake()
     {
+        hasTiltShift = GetComponent<TiltShiftFilterController>() != null;
         if (loadSavedPreferences)
             LoadPreferences();
     }
@@ -308,11 +311,14 @@ public sealed class CRTFilterController : MonoBehaviour
             {
                 RenderMode = canvas.renderMode,
                 WorldCamera = canvas.worldCamera,
-                PlaneDistance = canvas.planeDistance
+                PlaneDistance = canvas.planeDistance,
+                SortingLayerId = canvas.sortingLayerID
             });
 
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = targetCamera;
+        if (hasTiltShift)
+            canvas.sortingLayerID = TiltShiftFilterController.ScreenSortingLayerId;
         canvas.planeDistance = Mathf.Clamp(
             canvas.planeDistance,
             targetCamera.nearClipPlane + 0.01f,
@@ -329,6 +335,8 @@ public sealed class CRTFilterController : MonoBehaviour
             entry.Key.renderMode = entry.Value.RenderMode;
             entry.Key.worldCamera = entry.Value.WorldCamera;
             entry.Key.planeDistance = entry.Value.PlaneDistance;
+            if (hasTiltShift)
+                entry.Key.sortingLayerID = entry.Value.SortingLayerId;
         }
 
         convertedCanvases.Clear();

@@ -6,6 +6,7 @@ public sealed class ScreenVisualProfile : ScriptableObject
 {
     public enum Quality { Low, Medium, High }
     public Quality quality = Quality.High;
+    public DioramaSettings diorama = new DioramaSettings();
     public VignetteSettings vignette = new VignetteSettings();
     public BlurSettings blur = new BlurSettings();
     public AtmosphereSettings atmosphere = new AtmosphereSettings();
@@ -19,6 +20,45 @@ public sealed class ScreenVisualProfile : ScriptableObject
     public bool parallaxEnabled = true;
     public LayerSettings[] layers = new LayerSettings[0];
 
+    [Serializable] public sealed class DioramaSettings
+    {
+        [InspectorName("HD-2D Effect Enabled")] public bool enabled;
+        [Range(0, 1)] public float masterStrength = 1;
+        [Range(0, 1)] public float farBackgroundBlur = 0.68f;
+        [Range(0, 1)] public float midBackgroundBlur = 0.28f;
+        [Range(0, 1)] public float foregroundBlur = 0.85f;
+        [Range(0, 1)] public float farBackgroundSaturation = 0.94f;
+        [Range(0, 1)] public float farBackgroundContrast = 0.97f;
+        [Range(0.5f, 1.15f)] public float farBackgroundExposure = 1f;
+        [Range(0, 1)] public float foregroundDarkening = 0.12f;
+        [Range(0, 1)] public float shadowStrength = 0.4f;
+        [Range(0, 1), Tooltip("Amount of sunlight and tree shade applied to world sprites around daylight anchors.")]
+        public float daylightSurfaceStrength;
+        public bool godRaysEnabled;
+        public Shader godRayShader;
+        public Color lightColor = new Color(1, 0.89f, 0.67f, 1);
+        [Range(0, 2)] public float intensity = 1;
+        [Range(-80, 80), Tooltip("Degrees from straight down. Positive angles lean right.")]
+        public float direction = 28;
+        [Range(-1, 1), Tooltip("Where sunlight enters relative to the canopy center and its half-width.")]
+        public float daylightOpening = -0.5f;
+        [Range(0, 0.7f), Tooltip("Move the light entrance down into the canopy by this fraction of the sprite height.")]
+        public float daylightCanopyInset;
+        [Range(0, 0.5f)] public float opacity = 0.23f;
+        public bool bloomEnabled = true;
+        [Range(0, 2)] public float bloomIntensity = 0.9f;
+        [Range(0, 2), Tooltip("Minimum intensity of a registered local emitter, independent of screen color.")]
+        public float bloomThreshold = 0.12f;
+        public Shader frameLensShader;
+        public bool frameLensEnabled;
+        [Range(0, 1)] public float frameSoftness = 0.35f;
+        [Range(0, 1)] public float frameFalloff = 0.19f;
+        public PetalSettings farPetals = new PetalSettings
+        {
+            count = 10, sizePixels = 17, opacity = 0.42f, windSpeed = 0.52f, fallSpeed = 0.17f, flutter = 0.46f
+        };
+    }
+
     [Serializable] public sealed class VignetteSettings
     {
         public bool enabled = true;
@@ -29,7 +69,7 @@ public sealed class ScreenVisualProfile : ScriptableObject
     }
     [Serializable] public sealed class BlurSettings
     {
-        public bool backgroundBlurEnabled = true;
+        [InspectorName("Depth Blur Enabled")] public bool backgroundBlurEnabled = true;
         [Range(0, 1)] public float blurStrength = 0.18f;
         [Range(0, 3)] public float blurRadius = 1;
         public bool peripheralBlurEnabled = true;

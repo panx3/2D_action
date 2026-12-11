@@ -4,6 +4,7 @@ using UnityEngine;
 internal sealed class AmbientPetalField : System.IDisposable
 {
     private const int Capacity = 48;
+    private static readonly int DepthId = Shader.PropertyToID("_PetalDepth");
     private struct Petal
     {
         public Vector2 position;
@@ -18,6 +19,9 @@ internal sealed class AmbientPetalField : System.IDisposable
     private readonly Mesh mesh;
     private readonly MeshRenderer renderer;
     private readonly bool foreground;
+    private readonly bool far;
+    private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
+    private Vector2 previousDepth = new Vector2(-1, -1);
     private Camera previousCamera;
     private Vector2 previousCameraPosition;
     private Vector2 previousViewSize;
@@ -26,14 +30,16 @@ internal sealed class AmbientPetalField : System.IDisposable
 
     internal int VisibleCount { get; private set; }
 
-    internal AmbientPetalField(Transform parent, Material material, bool foreground = false)
+    internal AmbientPetalField(Transform parent, Material material, bool foreground = false, bool far = false)
     {
         this.foreground = foreground;
-        root = new GameObject(foreground ? "Screen Visual Foreground Petals" : "Screen Visual Pink Petals", typeof(MeshFilter), typeof(MeshRenderer)) { hideFlags = HideFlags.DontSave };
+        this.far = far;
+        string name = foreground ? "Screen Visual Foreground Petals" : far ? "Screen Visual Distant Petals" : "Screen Visual Pink Petals";
+        root = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)) { hideFlags = HideFlags.DontSave };
         root.transform.SetParent(parent, false);
         renderer = root.GetComponent<MeshRenderer>();
         renderer.sharedMaterial = material;
-        renderer.sortingOrder = foreground ? 40 : -650; // Foreground stays below HP/UI (100+) and above character sprites.
+        renderer.sortingOrder = foreground ? 40 : far ? -850 : -650;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
         renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
@@ -55,10 +61,18 @@ internal sealed class AmbientPetalField : System.IDisposable
         renderer.enabled = false;
     }
 
-    internal void Tick(Camera camera, ScreenVisualProfile.PetalSettings settings, ScreenVisualProfile.Quality quality, bool active, float deltaTime)
+    internal void Tick(Camera camera, ScreenVisualProfile.PetalSettings settings, ScreenVisualProfile.Quality quality, bool active,
+        float deltaTime, float blur = 0, float darkening = 0)
     {
         if (!active || settings == null || !settings.enabled || camera == null || !camera.orthographic || settings.count <= 0 || settings.opacity <= 0)
         { Hide(); return; }
+        var depth = new Vector2(blur, darkening);
+        if (previousDepth != depth)
+        {
+            properties.SetVector(DepthId, new Vector4(blur, darkening, 0, 0));
+            renderer.SetPropertyBlock(properties);
+            previousDepth = depth;
+        }
         float height = camera.orthographicSize * 2;
         float width = height * camera.aspect;
         if (height <= 0 || width <= 0) { Hide(); return; }
@@ -77,7 +91,7 @@ internal sealed class AmbientPetalField : System.IDisposable
         {
             for (int i = 0; i < Capacity; i++)
             {
-                float layerSeed = foreground ? 0.37f : 0;
+                float layerSeed = foreground ? 0.37f : far ? 0.71f : 0;
                 float seed = Mathf.Repeat(i * 0.618034f + 0.29f + layerSeed, 1);
                 petals[i] = new Petal
                 {
@@ -112,7 +126,9 @@ internal sealed class AmbientPetalField : System.IDisposable
             float speed = Mathf.Lerp(0.6f, 1.25f, p.depth);
             float frequency = Mathf.Lerp(1.1f, 1.85f, p.seed);
             float phase = p.seed * 31;
-            p.position -= travel * (foreground ? Mathf.Lerp(0.9f, 1.15f, p.depth) : Mathf.Lerp(0.24f, 0.62f, p.depth));
+            float parallax = foreground ? Mathf.Lerp(0.9f, 1.15f, p.depth)
+                : far ? Mathf.Lerp(0.12f, 0.24f, p.depth) : Mathf.Lerp(0.24f, 0.62f, p.depth);
+            p.position -= travel * parallax;
             p.position += new Vector2(settings.windSpeed * speed * gust,
                 -settings.fallSpeed * speed + Wave(frequency * 0.73f, phase * 0.73f) * settings.flutter * 0.28f) * dt;
             bool wrapped = false;

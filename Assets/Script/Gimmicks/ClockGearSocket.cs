@@ -22,9 +22,11 @@ public sealed class ClockGearSocket : MonoBehaviour
     [SerializeField, Min(0.1f)] private float maxRollSpeed = 4.5f;
     [SerializeField, Min(0f)] private float motorSpeed = 68f;
     [SerializeField] private LayerMask respawnBlockers;
+    [SerializeField, Tooltip("中ボスの撃破で落とすまで歯車を隠す。")]
+    private bool waitForGearDrop;
 
     private const float ToothAngle = 360f / 14f;
-    private enum GearState { Rolling, WaitingToReturn, Seating, Engaged }
+    private enum GearState { Rolling, WaitingToReturn, Seating, Engaged, AwaitingDrop }
     private GearState state;
     private Player player;
     private Vector3 spawnPosition, seatingStart;
@@ -49,6 +51,27 @@ public sealed class ClockGearSocket : MonoBehaviour
         returnFilter = new ContactFilter2D { useTriggers = false };
         returnFilter.SetLayerMask(respawnBlockers);
         if (engagedLamp != null) engagedLamp.enabled = false;
+        if (waitForGearDrop)
+        {
+            state = GearState.AwaitingDrop;
+            gear.simulated = false;
+            gearSprite.enabled = false;
+        }
+    }
+
+    internal void DropGear(Vector2 burstOrigin, Vector2 impactDirection)
+    {
+        if (state != GearState.AwaitingDrop) return;
+
+        // Keep the burst on the loading route and send the gear away from the pocket when close to its rim.
+        float rightmostDrop = Mathf.Max(spawnPosition.x, leftRim.bounds.min.x - radius - 0.1f);
+        Vector3 dropPosition = spawnPosition;
+        dropPosition.x = Mathf.Clamp(burstOrigin.x, spawnPosition.x, rightmostDrop);
+        dropPosition.y = Mathf.Max(burstOrigin.y, spawnPosition.y);
+        float direction = impactDirection.x < 0f || rightmostDrop - dropPosition.x < radius ? -1f : 1f;
+        PlaceRollingGear(dropPosition);
+        gear.linearVelocity = new Vector2(direction * 2.8f, 5.6f);
+        gear.angularVelocity = -direction * 160f;
     }
 
     private void FixedUpdate()
@@ -149,8 +172,13 @@ public sealed class ClockGearSocket : MonoBehaviour
     {
         if (Physics2D.OverlapCircle(spawnPosition, radius, returnFilter, returnHits) > 0) return;
 
-        gear.transform.SetPositionAndRotation(spawnPosition, Quaternion.Euler(0f, 0f, spawnAngle));
-        gear.position = spawnPosition;
+        PlaceRollingGear(spawnPosition);
+    }
+
+    private void PlaceRollingGear(Vector3 position)
+    {
+        gear.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, spawnAngle));
+        gear.position = position;
         gear.rotation = spawnAngle;
         gear.simulated = true;
         gear.linearVelocity = Vector2.zero;

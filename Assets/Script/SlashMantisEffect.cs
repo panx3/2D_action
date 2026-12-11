@@ -15,7 +15,8 @@ public sealed class SlashMantisEffect : MonoBehaviour
     private float elapsed;
 
     internal static void Play(Sprite sprite, SpriteRenderer sortReference, Scene scene,
-        Vector2 position, int facing, Vector2 worldSize, float lifetime, Sprite[] animationFrames = null, Color? tint = null)
+        Vector2 position, int facing, Vector2 worldSize, float lifetime, Sprite[] animationFrames = null, Color? tint = null,
+        Material material = null)
     {
         bool hasAnimation = animationFrames != null && animationFrames.Length > 0 && animationFrames[0] != null;
         if (hasAnimation) sprite = animationFrames[0];
@@ -28,6 +29,7 @@ public sealed class SlashMantisEffect : MonoBehaviour
         var effect = instance.AddComponent<SlashMantisEffect>();
         effect.visual = instance.AddComponent<SpriteRenderer>();
         effect.visual.sprite = sprite;
+        if (material != null) effect.visual.sharedMaterial = material;
         if (hasAnimation) effect.frames = animationFrames;
         effect.visual.flipX = facing < 0;
         effect.visual.sortingLayerID = sortReference != null ? sortReference.sortingLayerID : 0;

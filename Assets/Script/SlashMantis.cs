@@ -643,7 +643,7 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
     private void SetHorizontalSpeed(float speed) =>
         body.linearVelocity = new Vector2(speed, body.linearVelocity.y);
 
-    private void Face(int direction)
+    internal void Face(int direction)
     {
         facing = direction;
         if (facingRoot == null) return;

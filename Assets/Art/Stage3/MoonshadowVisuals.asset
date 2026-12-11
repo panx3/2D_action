@@ -13,6 +13,34 @@ MonoBehaviour:
   m_Name: MoonshadowVisuals
   m_EditorClassIdentifier: Assembly-CSharp::ScreenVisualProfile
   quality: 2
+  diorama:
+    enabled: 1
+    masterStrength: 1
+    farBackgroundBlur: 0.44
+    midBackgroundBlur: 0.18
+    foregroundBlur: 0.85
+    farBackgroundSaturation: 0.98
+    farBackgroundContrast: 0.99
+    foregroundDarkening: 0.12
+    shadowStrength: 0.26
+    godRaysEnabled: 0
+    godRayShader: {fileID: 0}
+    lightColor: {r: 1, g: 0.89, b: 0.67, a: 1}
+    intensity: 1
+    direction: 28
+    opacity: 0.23
+    bloomEnabled: 1
+    bloomIntensity: 0.85
+    bloomThreshold: 0.12
+    farPetals:
+      enabled: 0
+      count: 10
+      sizePixels: 17
+      opacity: 0.42
+      windSpeed: 0.52
+      fallSpeed: 0.17
+      flutter: 0.46
+      color: {r: 1, g: 1, b: 1, a: 1}
   vignette:
     enabled: 1
     intensity: 0.09
@@ -20,7 +48,7 @@ MonoBehaviour:
     roundness: 0.65
     color: {r: 0.055, g: 0.07, b: 0.14, a: 1}
   blur:
-    backgroundBlurEnabled: 0
+    backgroundBlurEnabled: 1
     blurStrength: 0.18
     blurRadius: 1
     peripheralBlurEnabled: 0

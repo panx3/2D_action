@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4660769}
   - component: {fileID: 4660768}
+  - component: {fileID: 4660770}
   m_Layer: 0
   m_Name: CRT_Filter
   m_TagString: Untagged
@@ -176,6 +177,32 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4660770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4660767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc73d32702e8d1f4b8a1dac3401380c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TiltShiftFilterController
+  tiltShiftEnabled: 0
+  effectEnabled: 1
+  blurMultiplier: 1
+  upperBlur: 1
+  lowerBlur: 0.9
+  darkeningEnabled: 1
+  topDarkeningStrength: 0.2
+  bottomDarkeningStrength: 0.25
+  focusCenter: 0.5
+  focusBandHeight: 0.55
+  topTransitionRange: 0.125
+  bottomTransitionRange: 0.125
+  targetCamera: {fileID: 1360393371}
+  tiltShiftShader: {fileID: 4800000, guid: bd4a938a5fa113c40b02f1fb32b8aee9, type: 3}
 --- !u!1001 &25680248
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -452,6 +479,7 @@ MonoBehaviour:
   groundShadow: {fileID: 408704672}
   width: 1.6150007
   scaleWithOwner: 0
+  projectDisabledCircle: 0
   opacity: 0.48
   probeDistance: 8
   groundLayers:
@@ -684,6 +712,11 @@ MonoBehaviour:
   _healHighlightDuration: 0.45
   _healHighlightColor: {r: 1, g: 0.78, b: 0.92, a: 0.65}
   _itemRecoveryStrength: 0.8
+--- !u!212 &202162279 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 3001687855826339591, guid: 0b87100ea43159645aa6f4a29ffbe938, type: 3}
+  m_PrefabInstance: {fileID: 631507261}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &218249357 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4340879381937952196, guid: 294c9f321a405fc469c75640030094cc, type: 3}
@@ -1822,7 +1855,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7097362106042386384, guid: de12d061094795e479bbed4167a076ce, type: 3}
       propertyPath: nextStage
-      value:
+      value: 
       objectReference: {fileID: 11400000, guid: bc305464220051b4d9c15acaea0d5e08, type: 2}
     - target: {fileID: 7097362106042386384, guid: de12d061094795e479bbed4167a076ce, type: 3}
       propertyPath: pauseMenu
@@ -6347,6 +6380,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 941f40b625f5a1a48b79efea89e36cd1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
+  enemyHitControlLockDuration: 0.6
   _groundMoveForce: 70
   _groundLinearDragX: 8
   _chargeMoveSpeedMultiplier: 0.65
@@ -6928,6 +6962,7 @@ MonoBehaviour:
   groundShadow: {fileID: 2067330767}
   width: 1.55
   scaleWithOwner: 0
+  projectDisabledCircle: 0
   opacity: 0.52
   probeDistance: 8
   groundLayers:
@@ -8652,13 +8687,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScreenVisualController
   visualsEnabled: 1
-  profile: {fileID: 11400000, guid: ebac6aa0cdc52ab4ab60334284d3c58f, type: 2}
+  profile: {fileID: 11400000, guid: fc4593223a6ac7a42ad8b5547ab660d1, type: 2}
   targetCamera: {fileID: 1360393371}
   spriteLightingShader: {fileID: 4800000, guid: 6c61a71760aa56b4488d937c5acc1d62, type: 3}
   vignetteShader: {fileID: 4800000, guid: 73deedf8f3719f04e9fece821a2b88a4, type: 3}
   particleMaterial: {fileID: 2100000, guid: 8fb78373ad910e044a2d5c3003c8c125, type: 2}
   localGlowShader: {fileID: 4800000, guid: 735b14f9bd06a9545831ed711e361108, type: 3}
   petalMaterial: {fileID: 2100000, guid: 087e26df407c8a140ac2054ce5d119f9, type: 2}
+  industrialFixtures: {fileID: 0}
+  environmentLightReceivers: []
+  sunsetPillar: {fileID: 0}
+  sunsetAirship: {fileID: 0}
+  foregroundSoftShader: {fileID: 4800000, guid: ff019f2d319e2504c86c8367b580b165, type: 3}
+  daylightAnchors:
+  - {fileID: 1561491356}
+  - {fileID: 202162279}
+  - {fileID: 1000139423}
 --- !u!4 &932229945
 Transform:
   m_ObjectHideFlags: 0
@@ -15387,6 +15431,11 @@ RectTransform:
   m_AnchoredPosition: {x: 209, y: 147}
   m_SizeDelta: {x: 492, y: 56}
   m_Pivot: {x: 0, y: 1}
+--- !u!212 &1000139423 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 3001687855826339591, guid: 0b87100ea43159645aa6f4a29ffbe938, type: 3}
+  m_PrefabInstance: {fileID: 1203852342}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1019859065
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17063,10 +17112,12 @@ MonoBehaviour:
   _magnetFramingSmoothTime: 0.65
   _magnetViewportMargin: 0.04
   _magnetMinimumPlayerViewportY: 0.22
+  _movementMagnetFramingMultiplier: 1.25
   _goalFramingStrength: 0.9
   _goalFramingSmoothTime: 0.8
   _goalExitPadding: 2
   _goalPlayerViewportMargin: {x: 0.16, y: 0.22}
+  _ladderLookAhead: 1.75
   _jumpLookAhead: 0
   _fallLookAhead: 1
   _jumpLookAheadFullSpeed: 8
@@ -18412,6 +18463,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 456750872603031508, guid: 0092fadda516bda4ab214717c44fe383, type: 3}
   m_PrefabInstance: {fileID: 1555297311}
   m_PrefabAsset: {fileID: 0}
+--- !u!212 &1561491356 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 3001687855826339591, guid: 0b87100ea43159645aa6f4a29ffbe938, type: 3}
+  m_PrefabInstance: {fileID: 1641394494}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1574093061
 GameObject:
   m_ObjectHideFlags: 0
@@ -19331,11 +19387,49 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7579616021899867414, guid: ce9db381c339f5349ad8ec9e585c2c21, type: 3}
+      propertyPath: m_ExcludeLayers.m_Bits
+      value: 2056
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1569964633128659038, guid: ce9db381c339f5349ad8ec9e585c2c21, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1713322081}
   m_SourcePrefab: {fileID: 100100000, guid: ce9db381c339f5349ad8ec9e585c2c21, type: 3}
+--- !u!1 &1713322080 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1569964633128659038, guid: ce9db381c339f5349ad8ec9e585c2c21, type: 3}
+  m_PrefabInstance: {fileID: 1713322079}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1713322081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1713322080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9db9958199d24374995566878ed253f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BeamScorpionEncounter
+  player: {fileID: 625955976}
+  stageCamera: {fileID: 1360393368}
+  respawn: {fileID: 658964097}
+  titleSprite: {fileID: -555293197, guid: 97ff44219cdf47b4784f8a485da1706f, type: 3}
+  distantLayers:
+  - {fileID: 1420355664}
+  - {fileID: 724441443}
+  - {fileID: 2104487203}
+  approachDistance: 6.8
+  focusDuration: 0.9
+  chargeDuration: 1.35
+  fireDuration: 0.72
+  holdDuration: 0.95
+  returnDuration: 0.75
 --- !u!4 &1739104056 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4340879381937952196, guid: 294c9f321a405fc469c75640030094cc, type: 3}
@@ -21217,11 +21311,13 @@ MonoBehaviour:
   targetLayers:
     serializedVersion: 2
     m_Bits: 2015
+  environmentOnly: 0
   emissionSource: {fileID: 2026876642}
   emissionOwner: {fileID: 0}
   glowEnabled: 1
   glowIntensity: 0.22
   glowRadius: 1.5
+  glowSortingOrder: -710
 --- !u!1001 &2066721439
 PrefabInstance:
   m_ObjectHideFlags: 0

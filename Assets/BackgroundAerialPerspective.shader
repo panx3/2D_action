@@ -11,6 +11,9 @@ Shader "IronBallGirl/Background Aerial Perspective"
         [HideInInspector] _SV_Tint ("Visual tint", Color) = (1,1,1,1)
         [HideInInspector] _SV_Tone ("Contrast, saturation, distance, lighting", Vector) = (1,1,0,0)
         [HideInInspector] _SV_Blur ("Strength, radius, peripheral, range", Vector) = (0,0,0,0.6)
+        [HideInInspector] _SV_DepthBlur ("Depth blur blend", Float) = 0
+        [HideInInspector] _SV_FarExposure ("Far exposure", Float) = 1
+        [HideInInspector] _SV_SpriteUV ("Sprite UV limits", Vector) = (0,0,1,1)
         [HideInInspector] _SV_Fog ("Opacity, variation, speedX, speedY", Vector) = (0,0,0,0)
         [HideInInspector] _SV_Atmosphere ("Atmosphere", Color) = (0.7,0.83,0.96,1)
         [HideInInspector] _SV_FogColor ("Fog", Color) = (0.7,0.83,0.96,1)
@@ -41,10 +44,13 @@ Shader "IronBallGirl/Background Aerial Perspective"
             #pragma multi_compile_local _ PIXELSNAP_ON
             #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
             #include "UnitySprites.cginc"
+            #include "ScreenVisualDepthBlur.cginc"
             #include "ScreenVisualLighting.cginc"
             #include "Stage2Sunset.cginc"
             float4 _MainTex_TexelSize;
             float _SV_Active, _SV_Layer, _SV_Time;
+            float _SV_DepthBlur, _SV_FarExposure;
+            float4 _SV_SpriteUV;
             float4 _SV_Tint, _SV_Tone, _SV_Blur, _SV_Fog, _SV_Atmosphere, _SV_FogColor, _SV_Sunset;
             float4 _SV_Sun;
             float4 _SV_PaintedSmoke;
@@ -133,7 +139,17 @@ Shader "IronBallGirl/Background Aerial Perspective"
                         if (all(input.uv >= smoke.xy) && all(input.uv <= smoke.zw)) return 0;
                     }
                 }
-                if (_SV_Active > 0.5)
+                if (_SV_DepthBlur > 0.001)
+                {
+                    float4 soft;
+                    UNITY_BRANCH if (_SV_DepthBlur >= 0.70)
+                        soft = VisualGaussian(input.uv, _MainTex_TexelSize.xy, _SV_SpriteUV, 2);
+                    else
+                        soft = VisualGaussian(input.uv, _MainTex_TexelSize.xy, _SV_SpriteUV, 1);
+                    float4 mixed = lerp(VisualPremultiply(c), soft, _SV_DepthBlur);
+                    c = float4(mixed.rgb / max(mixed.a, 0.0001), mixed.a);
+                }
+                else if (_SV_Active > 0.5)
                 {
                     float2 edge=abs(input.screen.xy/input.screen.w*2-1);
                     float peripheral=smoothstep(_SV_Blur.w,1.414214,length(edge));
@@ -155,6 +171,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
                     half l=dot(c.rgb,half3(0.2126,0.7152,0.0722));
                     c.rgb=lerp(l.xxx,c.rgb,_SV_Tone.y);
                     c.rgb=saturate((c.rgb-0.5)*_SV_Tone.x+0.5)*_SV_Tint.rgb;
+                    c.rgb *= _SV_FarExposure;
                     c.rgb=lerp(c.rgb,_SV_Atmosphere.rgb,saturate(_SV_Tone.z));
                     float n=FogNoise(input.world*float2(0.14,0.35)-_SV_Time*_SV_Fog.zw);
                     float fog=_SV_Fog.x*lerp(0.65,n,_SV_Fog.y);

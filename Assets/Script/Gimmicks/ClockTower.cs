@@ -25,6 +25,8 @@ public sealed class ClockTower : MonoBehaviour
     private int minuteTurns = 3;
     [SerializeField, Range(0f, 359f), Tooltip("Clockwise from 12 o'clock. 90 degrees aligns the minute hand with the right bank.")]
     private float finalMinuteAngle = 90f;
+    [SerializeField, Tooltip("固定した針が届く左右の足場端。時計台からのローカルX。両方が0なら既存の長さを使う。")]
+    private Vector2 lockedHandSpan;
 
     [Header("Presentation")]
     [SerializeField] private Transform driveGear;
@@ -32,7 +34,8 @@ public sealed class ClockTower : MonoBehaviour
     [SerializeField, Min(0f)] private float gearRatio = 0.65f;
     [SerializeField] private SpriteRenderer[] powerLights;
     [SerializeField] private SpriteRenderer[] lockSparks;
-    [SerializeField] private bool frameActivation = true;
+    [SerializeField, Tooltip("作動時の時計台へのフォーカスと、橋が固定されたときのカメラ揺れを使う。")]
+    private bool frameActivation = true;
     [SerializeField] private CameraFollow stageCamera;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip gearSound;
@@ -64,6 +67,8 @@ public sealed class ClockTower : MonoBehaviour
     private Vector3 startingCameraPosition;
     private float startingLens;
     private float cameraTime;
+    private Vector2 handLengthsBeforeLock;
+    private Vector2 handLengthsAfterLock;
 
     private float TotalTravel => minuteTurns * 360f + finalMinuteAngle;
 
@@ -140,6 +145,8 @@ public sealed class ClockTower : MonoBehaviour
                 AdvanceHands(dt);
                 break;
             case ClockState.Locking:
+                if (handLengthsAfterLock.x > 0f)
+                    SetHandLengths(Mathf.SmoothStep(0f, 1f, phaseTime / Mathf.Max(0.01f, lockingTime)));
                 if (phaseTime >= lockingTime) Complete();
                 break;
             case ClockState.Completed:
@@ -174,6 +181,7 @@ public sealed class ClockTower : MonoBehaviour
         {
             State = ClockState.Locking;
             phaseTime = 0f;
+            PrepareHandExtension();
         }
     }
 
@@ -204,6 +212,12 @@ public sealed class ClockTower : MonoBehaviour
 
         // Match the walkable plane exactly, including after long frames.
         SetHands(90f, 90f);
+        if (handLengthsAfterLock.x > 0f)
+        {
+            SetHandLengths(1f);
+            SetBridgeSpan(bridge);
+            SetBridgeSpan(ballBridge);
+        }
         bridge.enabled = ballBridge.enabled = true;
         State = ClockState.Completed;
         phaseTime = 0f;
@@ -211,7 +225,7 @@ public sealed class ClockTower : MonoBehaviour
         SetLight(lockSparks, 1f);
         Play(lockSound);
         ReleaseCamera();
-        if (cameraShake != null && actor != null && Mathf.Abs(actor.transform.position.x - transform.position.x) < 19f)
+        if (frameActivation && cameraShake != null && actor != null && Mathf.Abs(actor.transform.position.x - transform.position.x) < 19f)
             cameraShake.Shake(0.16f, 0.13f);
     }
 
@@ -219,6 +233,42 @@ public sealed class ClockTower : MonoBehaviour
     {
         minuteHand.transform.localRotation = Quaternion.Euler(0f, 0f, -minute);
         hourHand.transform.localRotation = Quaternion.Euler(0f, 0f, 180f - hour);
+    }
+
+    private void PrepareHandExtension()
+    {
+        if (lockedHandSpan.x >= 0f || lockedHandSpan.y <= 0f) return;
+        float left = transform.TransformPoint(Vector3.right * lockedHandSpan.x).x;
+        float right = transform.TransformPoint(Vector3.right * lockedHandSpan.y).x;
+        float hourX = hourHand.transform.position.x;
+        float minuteX = minuteHand.transform.position.x;
+        float leftLength = hourX - hourHand.bounds.min.x;
+        float rightLength = minuteHand.bounds.max.x - minuteX;
+        if (leftLength < 0.01f || rightLength < 0.01f || left >= hourX || right <= minuteX) return;
+
+        handLengthsBeforeLock = new Vector2(hourHand.transform.localScale.y, minuteHand.transform.localScale.y);
+        handLengthsAfterLock = Vector2.Scale(handLengthsBeforeLock, new Vector2((hourX - left) / leftLength,
+            (right - minuteX) / rightLength));
+    }
+
+    private void SetHandLengths(float progress)
+    {
+        Vector2 lengths = Vector2.Lerp(handLengthsBeforeLock, handLengthsAfterLock, progress);
+        Vector3 hour = hourHand.transform.localScale;
+        Vector3 minute = minuteHand.transform.localScale;
+        hour.y = lengths.x;
+        minute.y = lengths.y;
+        hourHand.transform.localScale = hour;
+        minuteHand.transform.localScale = minute;
+    }
+
+    private void SetBridgeSpan(Collider2D collider)
+    {
+        if (collider is not BoxCollider2D box) return;
+        float left = box.transform.InverseTransformPoint(transform.TransformPoint(Vector3.right * lockedHandSpan.x)).x;
+        float right = box.transform.InverseTransformPoint(transform.TransformPoint(Vector3.right * lockedHandSpan.y)).x;
+        box.size = new Vector2(Mathf.Abs(right - left), box.size.y);
+        box.offset = new Vector2((left + right) * 0.5f, box.offset.y);
     }
 
     private void TurnGears(float degrees)
