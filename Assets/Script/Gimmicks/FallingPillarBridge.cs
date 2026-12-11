@@ -31,9 +31,12 @@ public sealed class FallingPillarBridge : MonoBehaviour, IMorningStarHitReceiver
     private Sprite[] damageStages;
     [SerializeField] private GameObject brokenBase;
     [SerializeField] private AudioClip hitClip;
+    [SerializeField, Range(0f, 1f)] private float hitVolume = 0.55f;
     [SerializeField] private AudioClip collapseClip;
+    [SerializeField, Range(0f, 1f)] private float collapseVolume = 0.65f;
     [SerializeField] private GameObject metalFragmentPrefab;
     [SerializeField] private AudioClip landingClip;
+    [SerializeField] private AudioClip landingDebrisClip;
     [SerializeField] private ParticleSystem landingDustPrefab;
     [SerializeField, Min(0f)] private float landingShakeStrength = 0.16f;
     [SerializeField, Min(0f)] private float landingSettleDistance = 0.1f;
@@ -93,7 +96,7 @@ public sealed class FallingPillarBridge : MonoBehaviour, IMorningStarHitReceiver
         bool breaksNow = HitCount >= Mathf.Max(1, requiredHits);
         shakeRemaining = 0.18f;
         ApplyDamageStage(breaksNow ? 3 : Mathf.Min(HitCount, 2));
-        OneShotAudioUtility.Play2D(audioSource, hitClip, 0.65f, context.ImpactPoint);
+        OneShotAudioUtility.Play2D(audioSource, hitClip, hitVolume, context.ImpactPoint);
         FragmentBurst2D.Spawn(metalFragmentPrefab, context.ImpactPoint, -context.ImpactDirection,
             HitCount >= requiredHits ? 12 : 4, 0.15f, 1f, 3f, 0.9f);
 
@@ -113,7 +116,6 @@ public sealed class FallingPillarBridge : MonoBehaviour, IMorningStarHitReceiver
             brokenBase.SetActive(true);
             baseDetached = true;
         }
-        OneShotAudioUtility.Play2D(audioSource, collapseClip, 0.8f, transform.position);
         FragmentBurst2D.Spawn(metalFragmentPrefab, transform.position, Vector2.up,
             8, 0.6f, 1f, 2.5f, 0.9f);
     }
@@ -121,8 +123,11 @@ public sealed class FallingPillarBridge : MonoBehaviour, IMorningStarHitReceiver
     private void FixedUpdate()
     {
         if (!IsFalling) return;
+        bool waitingToFall = fallElapsed <= breakDelay;
         fallElapsed += Time.fixedDeltaTime;
         float t = Mathf.Clamp01((fallElapsed - breakDelay) / Mathf.Max(0.1f, fallDuration));
+        if (waitingToFall && t > 0f)
+            OneShotAudioUtility.Play2D(audioSource, collapseClip, collapseVolume, transform.position);
         // Slow initial bend, then accelerating weight. A fixed endpoint keeps the bridge usable.
         float angle = standingAngle + fallAngle * t * t;
         Vector2 rotatedPivot = Quaternion.Euler(0f, 0f, angle) * scaledPivotOffset;
@@ -145,7 +150,7 @@ public sealed class FallingPillarBridge : MonoBehaviour, IMorningStarHitReceiver
         if (pillarVisual != null) pillarVisual.transform.localPosition = visualRestPosition;
         settleRemaining = 0.24f;
         OneShotAudioUtility.Play2D(audioSource, landingClip, 1f, solid.bounds.center);
-        OneShotAudioUtility.Play2D(audioSource, hitClip, 0.4f, solid.bounds.center);
+        OneShotAudioUtility.Play2D(audioSource, landingDebrisClip, 0.4f, solid.bounds.center);
         if (cameraShake != null) cameraShake.Shake(0.18f, landingShakeStrength);
         // Use the landed body pose, which is authoritative in this physics step.
         Vector2 axis = Quaternion.Euler(0f, 0f, body.rotation) * Vector2.up;
