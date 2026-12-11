@@ -122,6 +122,28 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
+      name: "\u30BB\u30FC\u30D6\u30DD\u30A4\u30F3\u30C8\u30E2\u30CB\u30E5\u30E1\u30F3\u30C8\u30C9\u30C3\u30C8\u7D75_0"
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 3
+        width: 141
+        height: 137
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a158146c80825120800000000000000
+      internalID: 2401122891804987809
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
       name: CheckpointMonument_Base
       rect:
         serializedVersion: 2
@@ -204,6 +226,7 @@ TextureImporter:
       CheckpointMonument_Base: 1427229934
       CheckpointMonument_GlowCrystal: -1060313077
       CheckpointMonument_GlowEmblem: 2024986605
+      "\u30BB\u30FC\u30D6\u30DD\u30A4\u30F3\u30C8\u30E2\u30CB\u30E5\u30E1\u30F3\u30C8\u30C9\u30C3\u30C8\u7D75_0": 2401122891804987809
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

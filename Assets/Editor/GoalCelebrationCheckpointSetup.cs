@@ -76,6 +76,14 @@ public static class GoalCelebrationCheckpointSetup
         });
         ConfigureMultipleSpriteTexture(CheckpointTexturePath, new[]
         {
+            // シーンのPrefab overrideが参照するモニュメント全体のスプライト。
+            new SpriteRect
+            {
+                name = "セーブポイントモニュメントドット絵_0",
+                rect = new Rect(12f, 3f, 141f, 137f),
+                alignment = SpriteAlignment.Center,
+                spriteID = new GUID("1a158146c80825120800000000000000")
+            },
             CreateSpriteRect("CheckpointMonument_Base", new Rect(12f, 18f, 127f, 122f)),
             CreateSpriteRect("CheckpointMonument_GlowCrystal", new Rect(51f, 83f, 39f, 45f)),
             CreateSpriteRect("CheckpointMonument_GlowEmblem", new Rect(56f, 49f, 28f, 25f))
