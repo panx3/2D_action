@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>自由転動する台車の設置・復帰・接触演出を管理する。</summary>
 [DisallowMultipleComponent, SelectionBase]
-[RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
+[RequireComponent(typeof(Rigidbody2D))]
 public sealed class ContainerCart : MonoBehaviour
 {
     [SerializeField] private CircleCollider2D leftWheel;
