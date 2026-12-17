@@ -3191,6 +3191,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2546505886574994177, guid: 1c5b3bca83cde6046a46784d590dd70c, type: 3}
+      propertyPath: hitClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 7bbceed1248f38e45941fbc12f52af72, type: 3}
+    - target: {fileID: 2546505886574994177, guid: 1c5b3bca83cde6046a46784d590dd70c, type: 3}
       propertyPath: hitVolume
       value: 1
       objectReference: {fileID: 0}
