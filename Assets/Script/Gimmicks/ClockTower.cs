@@ -111,6 +111,7 @@ public sealed class ClockTower : MonoBehaviour
     internal float GetApproachFraming(CameraFollow camera, Vector2 playerPosition, out Vector2 focus)
     {
         focus = default;
+        if (overview != null && overview.isActiveAndEnabled) return 0f;
         if (ApproachSuppressed || !isActiveAndEnabled || State != ClockState.Idle || stageCamera != camera || face == null)
             return 0f;
 

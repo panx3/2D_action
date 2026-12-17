@@ -43,6 +43,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     private EncounterState state;
     private PlayerHealth playerHealth;
     private Rigidbody2D playerBody;
+    private Collider2D playerCollider;
     private EnemyHealth mantisHealth;
     private SpriteRenderer entranceSprite;
     private MotionSpriteEcho fallEcho;
@@ -69,6 +70,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
         mantisHealth = mantis.GetComponent<EnemyHealth>();
         playerHealth = player.GetComponent<PlayerHealth>();
         playerBody = player.GetComponent<Rigidbody2D>();
+        playerCollider = player.GetComponent<Collider2D>();
         presentation = GetComponent<ClockTowerMantisPresentation>();
         if (stageCamera != null) cameraFollow = stageCamera.GetComponent<CameraFollow>();
     }
@@ -151,8 +153,13 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     private bool PlayerAvailable => player.isActiveAndEnabled && player.InputEnabled && !player.IsGoalInputBlocked &&
         (playerHealth == null || (!playerHealth.IsDead && !playerHealth.IsRespawning));
 
-    private bool CanTriggerAt(Vector2 position) => PlayerAvailable && !player.IsGimmickInputBlocked &&
-        Mathf.Abs(position.y - transform.position.y) <= 4f && position.x <= approachX + 5f;
+    private bool CanTriggerAt(Vector2 position)
+    {
+        if (!PlayerAvailable || player.IsGimmickInputBlocked) return false;
+        float feet = playerCollider != null ? playerCollider.bounds.min.y : position.y;
+        return Mathf.Abs(feet - transform.position.y) <= 4f &&
+            position.x <= gearSocket.transform.position.x + 2.5f;
+    }
 
     private void BeginEntrance()
     {
@@ -206,8 +213,16 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     {
         if (state != EncounterState.Resolve || cameraFollow == null || !cameraFollow.IsEventControlledBy(this)) return;
 
-        float weight = 1f - Mathf.SmoothStep(0f, 1f, elapsed / resolveDuration);
-        cameraFollow.SetEventPosition(this, cameraStart + Vector3.right * (cameraShift * weight));
+        float weight = Mathf.SmoothStep(0f, 1f, elapsed / resolveDuration);
+        Vector3 entrance = cameraStart + Vector3.right * cameraShift;
+        cameraFollow.SetEventPosition(this, Vector3.Lerp(entrance, FightCameraPosition(), weight));
+    }
+
+    private Vector3 FightCameraPosition()
+    {
+        Vector3 position = cameraStart;
+        position.x = player.transform.position.x + cameraFollow.FollowOffset.x;
+        return position;
     }
 
     private void BeginFall()
@@ -323,7 +338,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     {
         if (cameraFollow != null && cameraFollow.IsEventControlledBy(this))
         {
-            if (restoreCamera) cameraFollow.SetEventPosition(this, cameraStart);
+            if (restoreCamera) cameraFollow.SetEventPosition(this, FightCameraPosition());
             cameraFollow.EndEventControl(this);
         }
         if (ownsInput && player != null) player.SetGimmickInputBlocked(false);
