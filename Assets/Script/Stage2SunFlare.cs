@@ -9,6 +9,7 @@ internal sealed class Stage2SunFlare : MonoBehaviour
     private const float SunViewportY = 0.53f;
     private const float SunRadiusInViewHeight = 0.065f;
     private const float FlareBandHeight = 0.24f;
+    private const float SoftGlareBandHeight = 0.54f;
     private static readonly int SourceId = Shader.PropertyToID("_Source");
     private static readonly int BandId = Shader.PropertyToID("_Band");
     private static readonly Vector2[] Samples =
@@ -24,6 +25,7 @@ internal sealed class Stage2SunFlare : MonoBehaviour
     private MaterialPropertyBlock properties;
     private Vector4 sun;
     private float intensity;
+    private float directSunlight;
 
     internal static Vector4 SunPosition(Camera camera)
     {
@@ -58,11 +60,12 @@ internal sealed class Stage2SunFlare : MonoBehaviour
         return flare;
     }
 
-    internal void SetView(Camera camera, Vector4 position, Material material, float strength)
+    internal void SetView(Camera camera, Vector4 position, Material material, float strength, float sunlight)
     {
         targetCamera = camera;
         sun = position;
         intensity = strength;
+        directSunlight = sunlight;
         flareRenderer.sharedMaterial = material;
         enabled = true;
     }
@@ -100,17 +103,19 @@ internal sealed class Stage2SunFlare : MonoBehaviour
             return;
         }
 
-        // Center the quad on the projected sun's height while keeping the ghost positions relative to the lens.
-        float bandY = source.y - FlareBandHeight * 0.5f;
+        // Soft glare crosses the distant skyline, while the legacy flare stays behind it.
+        float bandHeight = directSunlight > 0 ? SoftGlareBandHeight : FlareBandHeight;
+        flareRenderer.sortingOrder = directSunlight > 0 ? -850 : -980;
+        float bandY = source.y - bandHeight * 0.5f;
         Vector3 bottom = targetCamera.ViewportToWorldPoint(new Vector3(0, bandY, source.z));
-        Vector3 top = targetCamera.ViewportToWorldPoint(new Vector3(1, bandY + FlareBandHeight, source.z));
+        Vector3 top = targetCamera.ViewportToWorldPoint(new Vector3(1, bandY + bandHeight, source.z));
         transform.SetPositionAndRotation((bottom + top) * 0.5f, targetCamera.transform.rotation);
         float height = targetCamera.orthographicSize * 2;
         Vector3 parentScale = transform.parent.lossyScale;
         transform.localScale = new Vector3(height * targetCamera.aspect / Mathf.Max(0.001f, Mathf.Abs(parentScale.x)),
-            height * FlareBandHeight / Mathf.Max(0.001f, Mathf.Abs(parentScale.y)), 1);
+            height * bandHeight / Mathf.Max(0.001f, Mathf.Abs(parentScale.y)), 1);
         properties.SetVector(SourceId, new Vector4(source.x, source.y, strength, targetCamera.aspect));
-        properties.SetVector(BandId, new Vector4(bandY, FlareBandHeight, 0, 0));
+        properties.SetVector(BandId, new Vector4(bandY, bandHeight, directSunlight, 0));
         flareRenderer.SetPropertyBlock(properties);
         flareRenderer.enabled = true;
     }

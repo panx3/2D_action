@@ -25,13 +25,13 @@ public sealed class ClockTowerOverview : MonoBehaviour
     private Player actor;
     private PlayerHealth health;
     private bool approachArmed = true;
-    private bool openingArmed = true;
     private float activationFocusDuration;
     private bool returning;
     private float blend;
     private float holdElapsed;
     private float furthestApproachX;
     private Vector3 startPosition;
+    private float startPlayerX;
     private Vector3 overviewCenter;
     private float startSize;
     private float overviewSize;
@@ -49,8 +49,14 @@ public sealed class ClockTowerOverview : MonoBehaviour
 
     private void OnDisable() => EndShot();
 
+    internal void CancelApproach()
+    {
+        if (shot == Shot.Approach) EndShot();
+    }
+
     private void Update()
     {
+        if (tower.ApproachSuppressed && shot == Shot.None) return;
         Player player = stageCamera.FollowPlayer;
         Vector2 position = player != null ? player.transform.position : Vector2.zero;
         if (player != followedPlayer)
@@ -60,28 +66,22 @@ public sealed class ClockTowerOverview : MonoBehaviour
         }
         Vector2 feet = new Vector2(position.x, followedBody != null ? followedBody.bounds.min.y : position.y);
         bool inOpening = player != null && gearSocket != null && gearSocket.IsAtOpening(feet);
-        if (player != null)
-        {
-            if (position.x <= approachX - rearmDistance) approachArmed = true;
-            if (gearSocket != null && !gearSocket.IsAtOpening(feet, 0.6f)) openingArmed = true;
-        }
+        if (player != null && position.x <= approachX - rearmDistance) approachArmed = true;
 
         if (shot != Shot.None)
         {
-            if (shot == Shot.Approach && !returning && inOpening) openingArmed = false;
             UpdateShot(Time.deltaTime, inOpening);
             return;
         }
         if (Time.deltaTime <= 0f || !stageCamera.isActiveAndEnabled || !lens.orthographic) return;
 
         if (player == null || !player.InputEnabled || player.IsGoalInputBlocked || player.IsGimmickInputBlocked) return;
-        if (tower.State is not (ClockTower.ClockState.Idle or ClockTower.ClockState.Completed)) return;
-        bool approaching = approachArmed && position.x >= approachX && position.x < transform.position.x - 6f &&
-            Mathf.Abs(position.y - transform.position.y) <= 4f && player.IsGrounded;
-        if (!(approaching || (inOpening && openingArmed)) || !BeginShot(Shot.Approach, player)) return;
+        if (!approachArmed || tower.State != ClockTower.ClockState.Idle) return;
+        bool approaching = position.x >= approachX && position.x < transform.position.x - 6f &&
+            Mathf.Abs(feet.y - transform.position.y) <= 4f && player.IsGrounded;
+        if (!(approaching || inOpening) || !BeginShot(Shot.Approach, player)) return;
 
         approachArmed = false;
-        if (inOpening) openingArmed = false;
     }
 
     internal void BeginActivation(Player player, float leadIn)
@@ -115,7 +115,7 @@ public sealed class ClockTowerOverview : MonoBehaviour
         health = player.GetComponent<PlayerHealth>();
         startPosition = stageCamera.transform.position;
         startSize = lens.orthographicSize;
-        furthestApproachX = player.transform.position.x;
+        startPlayerX = furthestApproachX = player.transform.position.x;
         returning = false;
         blend = holdElapsed = 0f;
 
@@ -123,7 +123,8 @@ public sealed class ClockTowerOverview : MonoBehaviour
         float aspect = Mathf.Max(0.1f, lens.aspect);
         float faceAndPlayerWidth = frame.max.x - player.transform.position.x + 1.5f;
         overviewSize = Mathf.Max(startSize, (frame.extents.x + 0.65f) / aspect, (frame.extents.y + 0.65f) / 0.84f);
-        overviewSize = Mathf.Max(overviewSize, Mathf.Min(startSize * 1.055f, faceAndPlayerWidth * 0.5f / aspect));
+        // Leave room for the player at the left edge on narrow Game views.
+        overviewSize = Mathf.Max(overviewSize, (faceAndPlayerWidth + 0.55f) * 0.5f / aspect);
 
         // Use the nearest camera center that keeps the dial inside the frame, with room for the HUD.
         float horizontalSlack = Mathf.Max(0f, overviewSize * aspect - frame.extents.x - 0.55f);
@@ -166,7 +167,9 @@ public sealed class ClockTowerOverview : MonoBehaviour
         float enterDuration = shot == Shot.Activation ? activationFocusDuration : focusDuration;
         blend = Mathf.MoveTowards(blend, returning ? 0f : 1f, dt / (returning ? returnDuration : enterDuration));
         float eased = Mathf.SmoothStep(0f, 1f, blend);
-        stageCamera.SetEventFraming(this, Vector3.Lerp(startPosition, overviewCenter, eased),
+        Vector3 followPosition = startPosition;
+        followPosition.x += position.x - startPlayerX;
+        stageCamera.SetEventFraming(this, Vector3.Lerp(followPosition, overviewCenter, eased),
             Mathf.Lerp(startSize, overviewSize, eased));
         if (returning && blend <= 0f) EndShot();
     }

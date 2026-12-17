@@ -22,6 +22,7 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
 
     private SpriteRenderer spriteRenderer;
     private Vector3 cameraOrigin;
+    private CameraFollow follow;
     private float depth;
     private bool originalFlipX;
     private SpriteRenderer leftCopy;
@@ -67,6 +68,7 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
             return;
         }
 
+        follow = targetCamera.GetComponent<CameraFollow>();
         cameraOrigin = targetCamera.transform.position;
         depth = transform.position.z;
         UpdateCoverScale();
@@ -81,6 +83,7 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
         {
             targetCamera = Camera.main;
             if (targetCamera == null) return;
+            follow = targetCamera.GetComponent<CameraFollow>();
             cameraOrigin = targetCamera.transform.position - (Vector3)lastCameraTravel;
             depth = transform.position.z;
             lastCoverScale = -1f;
@@ -107,14 +110,18 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
     private void UpdatePosition()
     {
         Vector3 cameraPosition = targetCamera.transform.position;
-        Vector2 cameraTravel = (Vector2)(cameraPosition - cameraOrigin);
+        bool industrial = follow != null && follow.HasIndustrialBackdrop && follow.BaseOrthographicSize > 0f;
+        Vector2 cameraTravel = (Vector2)((industrial ? follow.BackdropPosition : cameraPosition) - cameraOrigin);
         lastCameraTravel = cameraTravel;
         if (pinnedOrthographicSize > 0f) cameraTravel = pinnedCameraTravel;
         Vector2 relativeOffset = screenOffset - new Vector2(
             cameraTravel.x * (visualScrollFactor ?? parallaxFactor),
             cameraTravel.y * (visualScrollFactor ?? parallaxFactor) * verticalParallaxMultiplier);
         // Keep the same screen-space placement and tile phase when the live camera changes its lens.
-        if (pinnedOrthographicSize > 0f)
+        // Keep long-distance scroll in base-view units so zoom cannot change the repeating tile phase.
+        if (industrial)
+            relativeOffset *= targetCamera.orthographicSize / follow.BaseOrthographicSize;
+        else if (pinnedOrthographicSize > 0f)
             relativeOffset *= targetCamera.orthographicSize / pinnedOrthographicSize;
 
         Vector2 scaledSize = Vector2.Scale(spriteRenderer.sprite.bounds.size, transform.lossyScale);

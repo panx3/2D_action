@@ -13,6 +13,8 @@ Shader "IronBallGirl/Screen Visual Sprite"
         [HideInInspector] _SV_EnvironmentReceiver ("Environment light receiver", Float) = 0
         [HideInInspector] _SV_ActorToneReceiver ("Actor tone receiver", Float) = 0
         [HideInInspector] _SV_SunsetContrast ("Sunset contrast", Float) = 0
+        [HideInInspector] _SV_DirectSunlight ("Direct sunlight, shelter count", Vector) = (0,0,0,0)
+        [HideInInspector] _SolidSilhouette ("Solid silhouette", Float) = 0
         [HideInInspector] _GroundSeamEnabled ("Seam correction", Float) = 0
     }
     SubShader
@@ -34,7 +36,9 @@ Shader "IronBallGirl/Screen Visual Sprite"
             #include "ScreenVisualDaylight.cginc"
             #include "GroundTileSeam.cginc"
             #include "Stage2Sunset.cginc"
-            float _SV_Layer, _SV_EnvironmentReceiver, _SV_SunsetContrast;
+            float _SV_Layer, _SV_EnvironmentReceiver, _SV_SunsetContrast, _SolidSilhouette;
+            float4 _SV_DirectSunlight;
+            float4 _SV_SunlightShelters[6];
             float4 _SV_WorldTone;
             float _SV_WorldSaturation, _SV_ActorToneOnly, _SV_ActorToneReceiver;
             float _SV_ShadowStrength;
@@ -50,8 +54,22 @@ Shader "IronBallGirl/Screen Visual Sprite"
             }
             fixed4 frag(SVOutput i):SV_Target
             {
-                fixed4 c=ApplyGroundSeam(SampleSpriteTexture(i.uv), i.world)*i.color;
-                if (_SV_EnvironmentReceiver > 0.5 && _SV_SunsetContrast > 0)
+                fixed4 source = ApplyGroundSeam(SampleSpriteTexture(i.uv), i.world);
+                fixed4 c = source * i.color;
+                if (_SolidSilhouette > 0.5) c.a = step(0.42, source.a);
+                if (_SV_EnvironmentReceiver > 0.5 && _SV_DirectSunlight.x > 0)
+                {
+                    float shelter = 0;
+                    [loop] for (int j = 0; j < (int)_SV_DirectSunlight.y; j++)
+                    {
+                        float4 area = _SV_SunlightShelters[j];
+                        float2 inside = min(i.world - area.xy, area.zw - i.world);
+                        shelter = max(shelter, smoothstep(-0.55, 1.10, min(inside.x, inside.y)));
+                    }
+                    float transmission = (1 - 0.95 * shelter) * smoothstep(-13, -3, i.world.y);
+                    c.rgb = Stage2DirectSunSurface(c.rgb, transmission, _SV_DirectSunlight.x);
+                }
+                else if (_SV_EnvironmentReceiver > 0.5 && _SV_SunsetContrast > 0)
                 {
                     float sunlight = Stage2Sunlight(floor(i.world * 21) / 21);
                     c.rgb = Stage2SunlitSurface(c.rgb, smoothstep(0.10, 0.90, sunlight), _SV_SunsetContrast);

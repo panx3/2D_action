@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93768e6dbc994cd8883a73c899118369, type: 3}
+  m_Name: BossHandDefaultRenderPreset
+  m_EditorClassIdentifier:
+  settings:
+    style:
+      resolution: 256
+      shades: 4
+      palette: 0
+      ambientOcclusion: 1
+      steppedFaces: 1
+      aoStrength: 0.29
+      depthShade: 0.1
+    outline:
+      enabled: 1
+      silhouette: 1
+      occlusion: 1
+      silhouetteColor: {r: 0, g: 0, b: 0, a: 1}
+      occlusionColor: {r: 0, g: 0, b: 0, a: 1}
+      silhouetteWidth: 8
+      occlusionWidth: 8
+      silhouetteOpacity: 1
+      occlusionOpacity: 0.9
+      depthThreshold: 0.055
+      sensitivity: 0.55
+    signal: 0
+    customColor: {r: 0.12, g: 0.96, b: 0.99, a: 1}
+    intensity: 1.65
+    blinkHz: 5
+    emissions: {x: 1, y: 1, z: 1}

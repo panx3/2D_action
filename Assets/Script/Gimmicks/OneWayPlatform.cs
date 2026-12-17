@@ -15,6 +15,8 @@ public sealed class OneWayPlatform : MonoBehaviour
     [SerializeField, Tooltip("Player effector surface on Ignore Raycast. MorningStarSolid uses its own one-way effector on Default for ball contacts and terrain queries.")]
     private BoxCollider2D surfaceCollider;
 
+    internal float SurfaceY => surfaceCollider.bounds.max.y;
+
     private void Awake()
     {
         if (surfaceCollider == null)

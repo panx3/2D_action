@@ -63,6 +63,13 @@ public sealed class ClockTower : MonoBehaviour
     private Camera lens;
     private CameraShake2D cameraShake;
     private ClockTowerOverview overview;
+    internal bool ApproachSuppressed { get; private set; }
+
+    internal void SuppressApproach()
+    {
+        ApproachSuppressed = true;
+        if (overview != null) overview.CancelApproach();
+    }
     private Player actor;
     private PlayerHealth health;
     private bool ownsInput;
@@ -104,7 +111,8 @@ public sealed class ClockTower : MonoBehaviour
     internal float GetApproachFraming(CameraFollow camera, Vector2 playerPosition, out Vector2 focus)
     {
         focus = default;
-        if (!isActiveAndEnabled || State != ClockState.Idle || stageCamera != camera || face == null)
+        if (overview != null && overview.isActiveAndEnabled) return 0f;
+        if (ApproachSuppressed || !isActiveAndEnabled || State != ClockState.Idle || stageCamera != camera || face == null)
             return 0f;
 
         Bounds faceBounds = face.bounds;
