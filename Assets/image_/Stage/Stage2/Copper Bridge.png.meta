@@ -1,0 +1,601 @@
+fileFormatVersion: 2
+guid: 0f6b11c3f88c12c48bb9d23266a982b5
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5108315635994160837
+    second: Copper Bridge_0
+  - first:
+      213: -8686952723509047650
+    second: Copper Bridge_1
+  - first:
+      213: 1567517241654683814
+    second: Copper Bridge_2
+  - first:
+      213: -6738049541527682240
+    second: Copper Bridge_3
+  - first:
+      213: -8552082301363397413
+    second: Copper Bridge_4
+  - first:
+      213: -8046047165560285037
+    second: Copper Bridge_5
+  - first:
+      213: -7306760546061084952
+    second: Copper Bridge_6
+  - first:
+      213: -8873713034490593808
+    second: Copper Bridge_7
+  - first:
+      213: -7665113872820257491
+    second: Copper Bridge_8
+  - first:
+      213: 3689767400416595197
+    second: Copper Bridge_9
+  - first:
+      213: -1921632188174414104
+    second: Copper Bridge_10
+  - first:
+      213: 2851895551115682338
+    second: Copper Bridge_11
+  - first:
+      213: 5753846012640545449
+    second: Copper Bridge_12
+  - first:
+      213: -2179746596750177417
+    second: Copper Bridge_13
+  - first:
+      213: 7356040542772734483
+    second: Copper Bridge_14
+  - first:
+      213: 1207690393382113782
+    second: Copper Bridge_15
+  - first:
+      213: -1681549529664322410
+    second: Copper Bridge_16
+  - first:
+      213: 7215480296424055405
+    second: Copper Bridge_17
+  - first:
+      213: 704683057369116016
+    second: Copper Bridge_18
+  - first:
+      213: 8745395787047002456
+    second: Copper Bridge_19
+  - first:
+      213: 6731107028550850406
+    second: Copper Bridge_20
+  - first:
+      213: 7328953020145454283
+    second: Copper Bridge_21
+  - first:
+      213: 6953844366315518772
+    second: Copper Bridge_22
+  - first:
+      213: 5125129967962131551
+    second: Copper Bridge_23
+  - first:
+      213: 2381288365153503651
+    second: Copper Bridge_24
+  - first:
+      213: 7753945270848332642
+    second: Copper Bridge_25
+  - first:
+      213: 6627052915739340291
+    second: Copper Bridge_26
+  - first:
+      213: -9152506414332013543
+    second: Copper Bridge_27
+  - first:
+      213: 2389304690174204701
+    second: Copper Bridge_28
+  - first:
+      213: -1139216007602679639
+    second: Copper Bridge_29
+  - first:
+      213: -97923550475190110
+    second: Copper Bridge_30
+  - first:
+      213: -267341279227278419
+    second: Copper Bridge_31
+  - first:
+      213: 2641345821579925849
+    second: Copper Bridge_32
+  - first:
+      213: -7434934577880742853
+    second: Copper Bridge_33
+  - first:
+      213: -6689675386201720614
+    second: Copper Bridge_34
+  - first:
+      213: 6445208469812632668
+    second: Copper Bridge_35
+  - first:
+      213: -1703388436397878110
+    second: Copper Bridge_36
+  - first:
+      213: -6116385269738970516
+    second: Copper Bridge_37
+  - first:
+      213: 4782651433197091757
+    second: Copper Bridge_38
+  - first:
+      213: 1932729200692432011
+    second: Copper Bridge_39
+  - first:
+      213: -9053062192467158680
+    second: Copper Bridge_40
+  - first:
+      213: -6166388162451632912
+    second: Copper Bridge_41
+  - first:
+      213: -8508535807937834473
+    second: Copper Bridge_42
+  - first:
+      213: -2337143006021811802
+    second: Copper Bridge_43
+  - first:
+      213: 1195487121077018158
+    second: Copper Bridge_44
+  - first:
+      213: 6109772726499094078
+    second: Copper Bridge_45
+  - first:
+      213: 6675539830135565961
+    second: Copper Bridge_46
+  - first:
+      213: 3785945205672620088
+    second: Copper Bridge_47
+  - first:
+      213: 7908508619931995152
+    second: Copper Bridge_48
+  - first:
+      213: 8353207427375492275
+    second: Copper Bridge_49
+  - first:
+      213: -4320898653551978136
+    second: Copper Bridge_50
+  - first:
+      213: 7045172770434954845
+    second: Copper Bridge_51
+  - first:
+      213: 307285814616218570
+    second: Copper Bridge_52
+  - first:
+      213: -3322486933441361110
+    second: Copper Bridge_53
+  - first:
+      213: 8294137664952772792
+    second: Copper Bridge_54
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 233
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Copper Bridge_C
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 384
+        width: 512
+        height: 339
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5ce6104810264e640800000000000000
+      internalID: 5108315635994160837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_R1
+      rect:
+        serializedVersion: 2
+        x: 1212
+        y: 484
+        width: 233
+        height: 233
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -111.5, y: 13.5}
+        - {x: -69.5, y: -24.5}
+        - {x: 36.5, y: -24.5}
+        - {x: 116.5, y: -116.5}
+        - {x: 116.5, y: 54.5}
+        - {x: -111.5, y: 54.5}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a8a02050a0f0c510800000000000000
+      internalID: 1567517241654683814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_L1
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 484
+        width: 233
+        height: 233
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -116.5, y: -116.5}
+        - {x: 116.5, y: -116.5}
+        - {x: 116.5, y: 54.5}
+        - {x: -116.5, y: 54.5}
+      tessellationDetail: 0
+      bones: []
+      spriteID: d2d31af4b8b00a590800000000000000
+      internalID: -7665113872820257491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_49
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 7
+        width: 517
+        height: 246
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3bceed3e5ed8ce370800000000000000
+      internalID: 8353207427375492275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_51
+      rect:
+        serializedVersion: 2
+        x: 616
+        y: 16
+        width: 559
+        height: 245
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d56b70bce4b75c160800000000000000
+      internalID: 7045172770434954845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_52
+      rect:
+        serializedVersion: 2
+        x: 1189
+        y: 13
+        width: 548
+        height: 254
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: acb57b002d2b34400800000000000000
+      internalID: 307285814616218570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_L2
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 484
+        width: 233
+        height: 233
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -116.5, y: -116.5}
+        - {x: -36.5, y: -22.5}
+        - {x: 72.5, y: -22.5}
+        - {x: 112.5, y: 13.5}
+        - {x: 113.5, y: 54.5}
+        - {x: -116.5, y: 54.5}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 276c1a44d9924b8419fbc3f5206d0691
+      internalID: 1801495856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_L3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 251
+        width: 233
+        height: 233
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -116.5, y: -14.5}
+        - {x: -21.5, y: -12.5}
+        - {x: 116.5, y: 116.5}
+        - {x: -116.5, y: 116.5}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 491ab852118fdf0459342c2c36f8a369
+      internalID: 1164296663
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_R2
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 484
+        width: 233
+        height: 233
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -116.5, y: -116.5}
+        - {x: 116.5, y: -116.5}
+        - {x: 116.5, y: 54.5}
+        - {x: -116.5, y: 54.5}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1cd05323a50a0564fb775d49120bb3d8
+      internalID: 1759969061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Copper Bridge_R3
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 251
+        width: 233
+        height: 233
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 18.5, y: -11.5}
+        - {x: 116.5, y: -12.5}
+        - {x: 116.5, y: 116.5}
+        - {x: -116.5, y: 116.5}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3e253bd932b0ca44a96aede65ae34dc4
+      internalID: -134755245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 45a90e1a76d083b4b8a19f3eeaa4b836
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Copper Bridge_10: -1921632188174414104
+      Copper Bridge_11: 2851895551115682338
+      Copper Bridge_12: 5753846012640545449
+      Copper Bridge_13: -2179746596750177417
+      Copper Bridge_14: 7356040542772734483
+      Copper Bridge_15: 1207690393382113782
+      Copper Bridge_16: -1681549529664322410
+      Copper Bridge_17: 7215480296424055405
+      Copper Bridge_18: 704683057369116016
+      Copper Bridge_19: 8745395787047002456
+      Copper Bridge_20: 6731107028550850406
+      Copper Bridge_21: 7328953020145454283
+      Copper Bridge_22: 6953844366315518772
+      Copper Bridge_23: 5125129967962131551
+      Copper Bridge_24: 2381288365153503651
+      Copper Bridge_25: 7753945270848332642
+      Copper Bridge_26: 6627052915739340291
+      Copper Bridge_27: -9152506414332013543
+      Copper Bridge_28: 2389304690174204701
+      Copper Bridge_29: -1139216007602679639
+      Copper Bridge_3: -6738049541527682240
+      Copper Bridge_30: -97923550475190110
+      Copper Bridge_31: -267341279227278419
+      Copper Bridge_32: 2641345821579925849
+      Copper Bridge_33: -7434934577880742853
+      Copper Bridge_34: -6689675386201720614
+      Copper Bridge_35: 6445208469812632668
+      Copper Bridge_36: -1703388436397878110
+      Copper Bridge_37: -6116385269738970516
+      Copper Bridge_38: 4782651433197091757
+      Copper Bridge_39: 1932729200692432011
+      Copper Bridge_4: -8552082301363397413
+      Copper Bridge_40: -9053062192467158680
+      Copper Bridge_41: -6166388162451632912
+      Copper Bridge_42: -8508535807937834473
+      Copper Bridge_43: -2337143006021811802
+      Copper Bridge_44: 1195487121077018158
+      Copper Bridge_45: 6109772726499094078
+      Copper Bridge_46: 6675539830135565961
+      Copper Bridge_47: 3785945205672620088
+      Copper Bridge_48: 7908508619931995152
+      Copper Bridge_49: 8353207427375492275
+      Copper Bridge_5: -8046047165560285037
+      Copper Bridge_50: -4320898653551978136
+      Copper Bridge_51: 7045172770434954845
+      Copper Bridge_52: 307285814616218570
+      Copper Bridge_53: -3322486933441361110
+      Copper Bridge_54: 8294137664952772792
+      Copper Bridge_6: -7306760546061084952
+      Copper Bridge_7: -8873713034490593808
+      Copper Bridge_9: 3689767400416595197
+      Copper Bridge_C: 5108315635994160837
+      Copper Bridge_L1: -7665113872820257491
+      Copper Bridge_L2: 1801495856
+      Copper Bridge_L3: 1164296663
+      Copper Bridge_R1: 1567517241654683814
+      Copper Bridge_R2: 1759969061
+      Copper Bridge_R3: -134755245
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
