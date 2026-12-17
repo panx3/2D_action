@@ -40,6 +40,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
     public event System.Action PowerStarted;
     public event System.Action PowerEnded;
     public bool IsConducting => conducting;
+    internal float EffectIntensity => effectIntensity;
     public bool IsPowered => powered;
     public float ChargeProgress => powered ? 1f : activationDelay <= 0f ? (conducting ? 1f : 0f) : Mathf.Clamp01(heldTime / activationDelay);
     internal bool UsesConnectionLeadIn => sequence != null && sequence.UsesConnectionLeadIn;

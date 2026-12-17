@@ -464,7 +464,8 @@ MonoBehaviour:
   receiver: {fileID: 2268861577872738531}
   door: {fileID: 0}
   player: {fileID: 0}
-  skeletonSprite: {fileID: 21300000, guid: d2eb078381a745643b5159907a0c2c5b, type: 3}
+  skeletonSprite: {fileID: 21300000, guid: eb2aef29581b8ad4fb09234e1f449727, type: 3}
+  shockPoseSprite: {fileID: 21300000, guid: a461b395d6f9e4349b24d0b41e9a8e74, type: 3}
   receiverClampSprite: {fileID: 0}
   receiverClampMaterial: {fileID: 0}
   blinkInterval: 0.08

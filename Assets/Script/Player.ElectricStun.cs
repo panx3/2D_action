@@ -7,6 +7,7 @@ public partial class Player
     private RigidbodyConstraints2D constraintsBeforeElectricStun;
 
     public bool IsElectricStunned => electricStunActive;
+    internal ElectricActivationSequence ElectricPresentation => electricStunOwner as ElectricActivationSequence;
     public event System.Action ElectricStunEnded;
 
     /// <summary>感電中のPlayer物理はPlayer自身が所有する。他の入力ロックは変更しない。</summary>

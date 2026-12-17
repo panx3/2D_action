@@ -3573,6 +3573,8 @@ public partial class MorningStarLauncher : MonoBehaviour
 
     private Vector2 GetVisualRopeAnchorWorld()
     {
+        var shock = player != null ? player.ElectricPresentation : null;
+        if (shock != null && shock.TryGetShockAnchor(out Vector2 eyelet)) return eyelet;
         if (TryGetMotionVisualAnchor(out Vector2 motionAnchor))
             return KeepVisualRopeAnchorOnPlayerSide(motionAnchor);
         // 敵磁石に拘束されている間も、鎖の絵は手から描く。
