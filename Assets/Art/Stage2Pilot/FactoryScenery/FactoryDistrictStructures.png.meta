@@ -1,0 +1,294 @@
+fileFormatVersion: 2
+guid: 9b0223b93de4913498edbd93d304f350
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8817441172523438388
+    second: FactoryDistrictStructures_0
+  - first:
+      213: -3902583166492268496
+    second: FactoryDistrictStructures_1
+  - first:
+      213: -8663059808390819576
+    second: FactoryDistrictStructures_2
+  - first:
+      213: -2518667073375097543
+    second: FactoryDistrictStructures_3
+  - first:
+      213: 3972480605114845999
+    second: FactoryDistrictStructures_4
+  - first:
+      213: -3865346479855047505
+    second: FactoryDistrictStructures_5
+  - first:
+      213: 9172894978004549496
+    second: FactoryDistrictStructures_6
+  - first:
+      213: -5360994883812584372
+    second: FactoryDistrictStructures_7
+  - first:
+      213: 186331604994254678
+    second: FactoryDistrictStructures_8
+  - first:
+      213: -1702095627282117854
+    second: FactoryDistrictStructures_9
+  - first:
+      213: -4572093570922270975
+    second: FactoryDistrictStructures_10
+  - first:
+      213: 4002415881648157538
+    second: FactoryDistrictStructures_11
+  - first:
+      213: -7534808888940048295
+    second: FactoryDistrictStructures_12
+  - first:
+      213: -4375167000924163538
+    second: FactoryDistrictStructures_13
+  - first:
+      213: -1289549932638051878
+    second: FactoryDistrictStructures_14
+  - first:
+      213: -4585096555723938979
+    second: FactoryDistrictStructures_15
+  - first:
+      213: -6911000290121352552
+    second: FactoryDistrictStructures_16
+  - first:
+      213: 942381244339962031
+    second: FactoryDistrictStructures_17
+  - first:
+      213: 5887682375502424320
+    second: FactoryDistrictStructures_18
+  - first:
+      213: 8481000567900164305
+    second: FactoryDistrictStructures_19
+  - first:
+      213: 2003494209371028363
+    second: FactoryDistrictStructures_20
+  - first:
+      213: -4622421278886407440
+    second: FactoryDistrictStructures_21
+  - first:
+      213: -2953480979329721266
+    second: FactoryDistrictStructures_22
+  - first:
+      213: 2258585360810887228
+    second: FactoryDistrictStructures_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: District Cooling Tank Battery
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 523
+        width: 720
+        height: 470
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cb1fa1a4393c4d54e83861d3d33c36fb
+      internalID: -1677945788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: District Copper Smelter
+      rect:
+        serializedVersion: 2
+        x: 815
+        y: 523
+        width: 692
+        height: 494
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 021f3c0353b176c479e362ba33c59762
+      internalID: 1759977981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: District Feedwater Gantry
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 27
+        width: 759
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1676fc9096e6b36478a4d2a4bcdd6fbc
+      internalID: -68472484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: District Ventilation Tower
+      rect:
+        serializedVersion: 2
+        x: 836
+        y: 27
+        width: 682
+        height: 472
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2277edfe3cfc92143be6317ec3aabf20
+      internalID: -2005776094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 138c60025a50c0d4a8ab1858c3ddd952
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      District Cooling Tank Battery: -1677945788
+      District Copper Smelter: 1759977981
+      District Feedwater Gantry: -68472484
+      District Ventilation Tower: -2005776094
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

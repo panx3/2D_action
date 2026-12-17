@@ -17,7 +17,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
         [HideInInspector] _SV_Fog ("Opacity, variation, speedX, speedY", Vector) = (0,0,0,0)
         [HideInInspector] _SV_Atmosphere ("Atmosphere", Color) = (0.7,0.83,0.96,1)
         [HideInInspector] _SV_FogColor ("Fog", Color) = (0.7,0.83,0.96,1)
-        [HideInInspector] _SV_Sunset ("Sunset strength, sky mask, contrast", Vector) = (0,0,0,0)
+        [HideInInspector] _SV_Sunset ("Sunset strength, sky mask, contrast, direct light", Vector) = (0,0,0,0)
         [HideInInspector] _SV_Sun ("Sun position, radius, opening", Vector) = (0,0,0,0)
         [HideInInspector] _SV_PaintedSmoke ("Painted smoke count and brightness threshold", Vector) = (0,0,0,0)
         [HideInInspector] _SV_Layer ("Layer", Float) = 0
@@ -26,6 +26,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
         [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
         [PerRendererData] _AlphaTex ("External Alpha", 2D) = "white" {}
         [PerRendererData] _EnableExternalAlpha ("Enable External Alpha", Float) = 0
+        [HideInInspector] _SolidSilhouette ("Solid silhouette", Float) = 0
     }
     SubShader
     {
@@ -103,6 +104,10 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 color += (1 - color) * orange * (horizonFill + litEdge) * strength;
                 if (_SV_Sun.w <= 0) return saturate(color);
 
+                float cloud = smoothstep(0.012, 0.145, below - sourceLuminance);
+                if (_SV_Sunset.w > 0.001)
+                    return saturate(Stage2LuminousSun(color, ray, _SV_Sun.w * _SV_Sunset.w, cloud));
+
                 float distanceToSun = length(ray);
                 float halo = exp2(-distanceToSun * distanceToSun * 0.26);
                 float wideRay = 1 - smoothstep(0.14, 1.56, abs(ray.x - ray.y * 0.45));
@@ -119,7 +124,6 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 float3 core = SunsetColor(float3(1.0, 0.963, 0.80));
                 float3 sun = lerp(edge, core, 1 - smoothstep(0.43, 1, diskDistance));
                 // Underlit cloud rows can cut a soft band into the outer disk.
-                float cloud = smoothstep(0.012, 0.145, below - sourceLuminance);
                 float sunExposure = _SV_Sun.w * strength;
                 color = lerp(color, glowingSky, sunExposure);
                 return saturate(lerp(color, sun, disk * sunExposure * (1 - 0.27 * cloud)));
@@ -127,6 +131,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
             fixed4 _AtmosphereColor;
             half _AtmosphereStrength;
             half _Saturation;
+            half _SolidSilhouette;
             fixed4 AtmosphereFrag(VisualOutput input) : SV_Target
             {
                 fixed4 c = SampleSpriteTexture(input.uv);
@@ -139,6 +144,8 @@ Shader "IronBallGirl/Background Aerial Perspective"
                         if (all(input.uv >= smoke.xy) && all(input.uv <= smoke.zw)) return 0;
                     }
                 }
+                // Keep the original coverage when the depth blur is only for color.
+                half coverage = c.a;
                 if (_SV_DepthBlur > 0.001)
                 {
                     float4 soft;
@@ -179,6 +186,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
                     if (_SV_Sunset.x > 0.001) c.rgb = ApplySunset(c.rgb, input.uv, input.world, n, sourceLuminance);
                     c.rgb*=ScreenVisualLight(input.world,_SV_Layer,_SV_Tone.w);
                 }
+                if (_SolidSilhouette > 0.5) c.a = step(0.42, coverage);
                 c.rgb *= c.a;
                 return c;
             }

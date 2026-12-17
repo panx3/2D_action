@@ -8,8 +8,10 @@ public sealed class IndustrialLadder : MonoBehaviour
 
     [SerializeField, Min(2), Tooltip("段数。下の床面を原点、上の床面を段数×1 Unity単位に合わせます。")]
     private int rungCount = 8;
-    [SerializeField, Tooltip("上端で乗り移る足場の向き。はしごの中心を足場の縁から横に約1 Unity単位離して配置します。")]
+    [SerializeField, Tooltip("はしごをつかめる範囲を横に広げる向き。")]
     private PlatformSide platformSide = PlatformSide.Right;
+    [SerializeField, Tooltip("上り切ったときに真下に着地する一方通行の足場。")]
+    private OneWayPlatform landingPlatform;
     [SerializeField] private SpriteRenderer railAndRungs;
     [SerializeField] private SpriteRenderer topFittings;
 
@@ -21,9 +23,10 @@ public sealed class IndustrialLadder : MonoBehaviour
 
     public float CenterX => transform.position.x;
     public float BottomY => transform.position.y;
-    public float TopY => BottomY + Mathf.Max(2, rungCount) * RungSpacing;
-    public float ExitDirection => platformSide == PlatformSide.Left ? -1f : 1f;
-    public float ExitX => CenterX + ExitDirection * SideReach;
+    public float TopY => landingPlatform != null
+        ? landingPlatform.SurfaceY
+        : BottomY + Mathf.Max(2, rungCount) * RungSpacing;
+    internal bool HasLandingPlatform => landingPlatform != null;
 
     private void Awake() => RefreshGeometry();
 
@@ -36,7 +39,8 @@ public sealed class IndustrialLadder : MonoBehaviour
         climbTrigger = GetComponent<BoxCollider2D>();
         climbTrigger.isTrigger = true;
         climbTrigger.size = new Vector2(SideReach + OppositeReach, height + HandrailHeight);
-        climbTrigger.offset = new Vector2((SideReach - OppositeReach) * 0.5f * ExitDirection,
+        float side = platformSide == PlatformSide.Left ? -1f : 1f;
+        climbTrigger.offset = new Vector2((SideReach - OppositeReach) * 0.5f * side,
             climbTrigger.size.y * 0.5f);
 
         if (railAndRungs != null && railAndRungs.sprite != null)
@@ -63,6 +67,7 @@ public sealed class IndustrialLadder : MonoBehaviour
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = new Color(0.9f, 0.72f, 0.26f);
-        Gizmos.DrawLine(new Vector3(CenterX, TopY, transform.position.z), new Vector3(ExitX, TopY, transform.position.z));
+        var top = new Vector3(CenterX, TopY, transform.position.z);
+        Gizmos.DrawLine(top + Vector3.left * OppositeReach, top + Vector3.right * OppositeReach);
     }
 }

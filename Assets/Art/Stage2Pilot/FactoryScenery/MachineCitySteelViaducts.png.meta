@@ -1,0 +1,213 @@
+fileFormatVersion: 2
+guid: e2da1554ebb1ebe4f834115c9d31b81d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8636948125051474715
+    second: MachineCitySteelViaducts_0
+  - first:
+      213: 4992044528543406043
+    second: MachineCitySteelViaducts_1
+  - first:
+      213: 6795606857350303821
+    second: MachineCitySteelViaducts_2
+  - first:
+      213: 726352246171273610
+    second: MachineCitySteelViaducts_3
+  - first:
+      213: -2865704155796964505
+    second: MachineCitySteelViaducts_4
+  - first:
+      213: 8547752934302883513
+    second: MachineCitySteelViaducts_5
+  - first:
+      213: -529086912714811912
+    second: MachineCitySteelViaducts_6
+  - first:
+      213: 6779327807221457041
+    second: MachineCitySteelViaducts_7
+  - first:
+      213: -1661406159780145850
+    second: MachineCitySteelViaducts_8
+  - first:
+      213: 2565056469212784977
+    second: MachineCitySteelViaducts_9
+  - first:
+      213: -8318020982548048655
+    second: MachineCitySteelViaducts_10
+  - first:
+      213: 2175940827946881213
+    second: MachineCitySteelViaducts_11
+  - first:
+      213: -3154735462329019522
+    second: MachineCitySteelViaducts_12
+  - first:
+      213: 4138351387507579011
+    second: MachineCitySteelViaducts_13
+  - first:
+      213: -2782044772047187640
+    second: MachineCitySteelViaducts_14
+  - first:
+      213: -8355714302578541509
+    second: MachineCitySteelViaducts_15
+  - first:
+      213: -8905362218120353710
+    second: MachineCitySteelViaducts_16
+  - first:
+      213: 5713403029392204172
+    second: MachineCitySteelViaducts_17
+  - first:
+      213: 5465974267298579268
+    second: MachineCitySteelViaducts_18
+  - first:
+      213: 4156152714948338557
+    second: MachineCitySteelViaducts_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: MachineCitySteelViaducts
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1536
+        height: 872
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 46507f8c8df3b2644a497da3138f6d27
+      internalID: 348099497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 92931a6d19f08364091ac5b0a05a2ffd
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      MachineCitySteelViaducts: 348099497
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

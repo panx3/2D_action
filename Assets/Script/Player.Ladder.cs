@@ -15,7 +15,6 @@ public partial class Player
     private IndustrialLadder ladderAwaitingNeutral;
     private IndustrialLadder ladderReleasedForThrow;
     private bool ladderAttached;
-    private bool leavingLadderTop;
     private float ladderGravityBefore;
 
     public bool IsLadderClimbing => ladderAttached;
@@ -71,22 +70,14 @@ public partial class Player
 
         float footY = GetLadderFootY();
         float top = activeLadder.TopY + LadderClearance;
-        bool atTop = footY >= activeLadder.TopY - LadderPositionTolerance;
-        if (atTop && _moveInput.x * activeLadder.ExitDirection >= LadderInputThreshold)
-            leavingLadderTop = true;
-        if (leavingLadderTop && vertical <= -LadderInputThreshold
-            && _moveInput.x * activeLadder.ExitDirection < LadderInputThreshold)
-            leavingLadderTop = false;
-
-        float targetX = leavingLadderTop ? activeLadder.ExitX : activeLadder.CenterX;
-        float dx = targetX - _rigid.position.x;
-        if (leavingLadderTop && Mathf.Abs(dx) <= LadderPositionTolerance)
+        float dx = activeLadder.CenterX - _rigid.position.x;
+        if (activeLadder.HasLandingPlatform && footY >= top - LadderPositionTolerance
+            && Mathf.Abs(dx) <= LadderPositionTolerance)
         {
             EndLadderClimb();
-            return false;
+            return true;
         }
-        if (!leavingLadderTop && footY <= activeLadder.BottomY + LadderPositionTolerance
-            && vertical <= -LadderInputThreshold)
+        if (footY <= activeLadder.BottomY + LadderPositionTolerance && vertical <= -LadderInputThreshold)
         {
             EndLadderClimb();
             return false;
@@ -94,11 +85,7 @@ public partial class Player
 
         float step = LadderSpeed * Time.fixedDeltaTime;
         Vector2 displacement;
-        // At the upper landing, keep the feet clear of the platform until horizontally past its edge.
-        if ((leavingLadderTop || (atTop && Mathf.Abs(dx) > LadderPositionTolerance))
-            && footY < top - LadderPositionTolerance)
-            displacement = Vector2.up * Mathf.Min(step, top - footY);
-        else if (Mathf.Abs(dx) > LadderPositionTolerance)
+        if (Mathf.Abs(dx) > LadderPositionTolerance)
             displacement = Vector2.right * Mathf.Clamp(dx, -step, step);
         else if (Mathf.Abs(vertical) >= LadderInputThreshold)
             displacement = Vector2.up * (Mathf.MoveTowards(footY,
@@ -138,6 +125,7 @@ public partial class Player
             if (ladder == ladderAwaitingNeutral || (transferringFromChain && ladder == ladderReleasedForThrow)) return;
             if (!ladder.Contains(_groundCheckCollider) || footY > ladder.TopY + LadderTopEntryHeight
                 || (vertical < 0f && footY <= ladder.BottomY + LadderPositionTolerance)) return;
+            if (ladder.HasLandingPlatform && footY >= ladder.TopY - LadderPositionTolerance) return;
             float dx = Mathf.Abs(_rigid.position.x - ladder.CenterX);
             if (vertical > 0f && (dx > 1.15f || footY >= ladder.TopY - LadderPositionTolerance)) return;
             if (vertical < 0f && footY < ladder.TopY - LadderTopEntryHeight && dx > 1.15f) return;
@@ -171,7 +159,6 @@ public partial class Player
         activeLadder = ladder;
         ladderAttached = true;
         ladderReleasedForThrow = null;
-        leavingLadderTop = false;
         ladderGravityBefore = _rigid.gravityScale;
         _rigid.gravityScale = 0f;
         _bjump = _jumpHeld = false;
@@ -195,7 +182,6 @@ public partial class Player
         ladderAttached = false;
         ladderAwaitingNeutral = activeLadder;
         activeLadder = null;
-        leavingLadderTop = false;
         if (_rigid != null)
         {
             _rigid.gravityScale = ladderGravityBefore;

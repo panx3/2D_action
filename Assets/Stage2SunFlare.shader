@@ -42,6 +42,14 @@ Shader "IronBallGirl/Stage2 Sun Flare"
             {
                 float2 aspect = float2(_Source.w, 1);
                 float2 ray = (i.view - _Source.xy) * aspect;
+                if (_Band.z > 0)
+                {
+                    float radiusSquared = dot(ray, ray);
+                    float fade = 1 - smoothstep(0.14, 0.26, abs(ray.y));
+                    float3 warmVeil = SunsetColor(float3(1, 0.60, 0.33)) * (0.75 * exp2(-radiusSquared * 53));
+                    float3 paleGlare = SunsetColor(float3(1, 0.88, 0.70)) * (0.70 * exp2(-radiusSquared * 185));
+                    return float4((warmVeil + paleGlare) * (fade * _Band.z * _Source.z), 0);
+                }
                 float streak = (1 - smoothstep(0.017, 0.205, abs(ray.x))) * (1 - smoothstep(0.001, 0.010, abs(ray.y)));
                 float glow = 1 - smoothstep(0.018, 0.115, length(ray));
                 float2 first = lerp(_Source.xy, float2(0.5, 0.5), 0.53);
