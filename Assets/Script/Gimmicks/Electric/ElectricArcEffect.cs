@@ -185,6 +185,57 @@ public sealed class ElectricArcEffect : MonoBehaviour
         End();
     }
 
+    internal void DrawPlayerShock(SpriteRenderer bones, int pulse, float cycle, float intensity)
+    {
+        float fade = 1f - Mathf.SmoothStep(0f, 1f, cycle / 2f);
+        if (!Begin(intensity * fade)) return;
+        opacity = Mathf.Clamp01(intensity) * fade;
+        // Anchors on the 128px skeleton artwork, relative to its centre.
+        Transform pose = bones.transform;
+        float unit = 1f / bones.sprite.pixelsPerUnit;
+        float reach = pulse == 0 ? 1f : pulse == 1 ? 0.76f : 0.53f;
+        Color core = new Color(1f, 0.99f, 0.84f);
+        Color rim = new Color(1f, 0.53f, 0.09f, 0.65f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            int seed = pulse * 139 + side * 47 + (int)(cycle * 2f);
+            float span = reach * (16f + 14f * Noise(seed));
+            Vector2 Point(float x, float y) => pose.TransformPoint(new Vector3(side * x, y) * unit);
+            bool high = (pulse % 2 == 0) == (side < 0);
+            float y = high ? 11f : -8f;
+            Vector2 a = Point(high ? 36f : 27f, high ? 26f : 4f);
+            Vector2 b = Point(32f + span, y + 17f + 10f * Noise(seed + 1));
+            Vector2 c = Point(31f + span * 0.29f, y - 6f);
+            Vector2 d = Point(32f + span * 0.82f, y - 3f - 5f * Noise(seed + 2));
+            bool rodSide = (side > 0) == bones.flipX;
+            Vector2 e = rodSide ? Point(42.5f, -19.5f) : Point(22f, -44f);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color tint = pass == 0 ? rim : core;
+                float width = (pass == 0 ? 3.6f : 1.55f) * Mathf.Lerp(0.7f, 1f, reach);
+                PlaceSegment(a, b, width, tint);
+                PlaceSegment(b, c, width, tint);
+                PlaceSegment(c, d, width, tint);
+                PlaceSegment(d, e, width, tint);
+            }
+            if (pulse == 0)
+            {
+                Vector2 fork = Point(33f + span, y + 7f);
+                PlaceSegment(d, fork, 1.1f, core);
+                PlaceSegment(fork, Point(41f + span, y + 3f), 0.9f, core);
+            }
+            // Detached sparks fly beyond the main bolt and taper as the body reappears.
+            for (int i = 0; i < (pulse == 0 ? 4 : 2); i++)
+            {
+                float angle = (i * 1.1f - 1.5f) + Noise(pulse * 31 + i + side) * 0.4f;
+                Vector2 ray = new Vector2(side * Mathf.Cos(angle), Mathf.Sin(angle));
+                Vector2 start = Point(24f, -6f) + ray * ((32f + cycle * 19f) * unit * Mathf.Abs(pose.lossyScale.y));
+                PlaceSegment(start, start + ray * (0.16f * fade), 1.4f, core);
+            }
+        }
+        End();
+    }
+
     // Compatibility for existing callers. No expanding rings or radial star textures.
     public void DrawBurst(Vector2 center, float radius, float intensity)
     {

@@ -8,6 +8,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
     [SerializeField] private ElectricDoor door;
     [SerializeField] private Player player;
     [SerializeField] private Sprite skeletonSprite;
+    [SerializeField] private Sprite shockPoseSprite;
     [SerializeField] private Sprite receiverClampSprite;
     [SerializeField] private Material receiverClampMaterial;
     [SerializeField, Min(0.02f)] private float blinkInterval = 0.08f;
@@ -29,7 +30,8 @@ public sealed class ElectricActivationSequence : MonoBehaviour
     private GoalMenuController timer;
     private GameOverMenuController gameOver;
     private PlayerHealth health;
-    private SpriteRenderer body, skeleton;
+    private SpriteRenderer body, shockVisual;
+    private ElectricArcEffect shockArc;
     private bool active, committed, previousForceRenderingOff;
     private float elapsed;
     public bool IsPresenting => active;
@@ -37,7 +39,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
     internal bool UsesConnectionLeadIn => showDoorReveal && door != null && door.IsGrandGate;
     private bool MechanismAvailable => door != null && door.isActiveAndEnabled;
     private bool MechanismOpen => door != null && door.IsFullyOpen;
-    public SpriteRenderer EffectSprite => skeleton != null && skeleton.enabled ? skeleton : player != null ? player.BodySprite : null;
+    public SpriteRenderer EffectSprite => shockVisual != null && shockVisual.enabled ? shockVisual : player != null ? player.BodySprite : null;
 
     private bool CanShowSkeleton => !UsesConnectionLeadIn
         || (receiver != null && receiver.ChargeProgress >= ElectricReceiverCable.ChainArrivalProgress);
@@ -80,15 +82,17 @@ public sealed class ElectricActivationSequence : MonoBehaviour
             || MechanismOpen || player == null || skeletonSprite == null || !player.TryBeginElectricStun(this)) return;
         body = player.BodySprite;
         if (body == null) { player.EndElectricStun(this); return; }
-        if (skeleton == null)
+        if (shockVisual == null)
         {
-            var visual = new GameObject("ElectricShockSkeleton");
+            var visual = new GameObject("ElectricShockPose");
             // The body owns the stage filter; this runtime copy follows its material directly.
             visual.hideFlags = HideFlags.DontSave;
             visual.layer = body.gameObject.layer;
             visual.transform.SetParent(body.transform, false);
-            skeleton = visual.AddComponent<SpriteRenderer>();
-            skeleton.sprite = skeletonSprite;
+            shockVisual = visual.AddComponent<SpriteRenderer>();
+            shockVisual.sprite = skeletonSprite;
+            shockVisual.enabled = false;
+            shockArc = gameObject.AddComponent<ElectricArcEffect>();
         }
         previousForceRenderingOff = body.forceRenderingOff;
         elapsed = 0f;
@@ -125,20 +129,46 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         else if (committed && MechanismOpen) Finish();
     }
 
+    internal bool TryGetShockAnchor(out Vector2 anchor)
+    {
+        anchor = default;
+        if (!active || shockVisual == null || !shockVisual.enabled || shockPoseSprite == null) return false;
+        // Both 128px frames put the chain eyelet at (21.5, 44.5) from bottom left.
+        anchor = shockVisual.transform.TransformPoint(new Vector3(shockVisual.flipX ? 42.5f : -42.5f,
+            shockVisual.flipY ? 19.5f : -19.5f) / shockVisual.sprite.pixelsPerUnit);
+        return true;
+    }
+
     private void LateUpdate()
     {
-        if (!active || body == null || skeleton == null) return;
-        bool showBones = CanShowSkeleton && ((int)(elapsed / blinkInterval) & 1) == 0;
-        body.forceRenderingOff = previousForceRenderingOff || showBones;
-        skeleton.enabled = showBones && !previousForceRenderingOff;
-        skeleton.flipX = body.flipX;
-        skeleton.flipY = body.flipY;
-        skeleton.sharedMaterial = body.sharedMaterial;
-        skeleton.sortingLayerID = body.sortingLayerID;
-        skeleton.sortingOrder = body.sortingOrder + 2;
-        skeleton.color = body.color;
+        if (!active || body == null || shockVisual == null) return;
+        // Two quick jolts on contact, then leave room for the gate reveal.
+        float beat = elapsed / Mathf.Max(0.02f, blinkInterval);
+        float cycle = beat < 4f ? beat % 2f : (beat - 4f) % 5f;
+        const float boneStart = 0.6f;
+        bool showBones = cycle >= boneStart && cycle < 2.15f;
+        shockVisual.sprite = showBones ? skeletonSprite : shockPoseSprite;
+        bool visible = CanShowSkeleton && shockVisual.sprite != null;
+        body.forceRenderingOff = previousForceRenderingOff || visible;
+        shockVisual.enabled = visible && !previousForceRenderingOff;
+        var ball = receiver.Launcher != null ? receiver.Launcher.BallBody : null;
+        shockVisual.flipX = ball != null && shockPoseSprite != null
+            ? body.transform.InverseTransformPoint(ball.transform.position).x > 0f : body.flipX;
+        shockVisual.flipY = body.flipY;
+        shockVisual.sharedMaterial = body.sharedMaterial;
+        shockVisual.sortingLayerID = body.sortingLayerID;
+        shockVisual.sortingOrder = body.sortingOrder + 2;
+        shockVisual.color = body.color;
         float pixel = 1f / skeletonSprite.pixelsPerUnit;
-        skeleton.transform.localPosition = new Vector3(((int)(elapsed / blinkInterval) & 2) == 0 ? -pixel : pixel, 0f, -0.01f);
+        int pulse = beat < 4f ? (int)(beat / 2f) : 2 + (int)((beat - 4f) / 5f);
+        float kick = beat < 2f ? 3f : 1f;
+        float jolt = cycle < boneStart ? 1f : showBones ? -0.5f : 0f;
+        shockVisual.transform.localPosition = new Vector3(Mathf.Round((pulse % 2 == 0 ? -1 : 1) * kick * jolt) * pixel,
+            Mathf.Round(kick * Mathf.Max(0f, 1f - cycle / 2f)) * pixel, -0.01f);
+        if (shockVisual.enabled)
+            shockArc.DrawPlayerShock(shockVisual, pulse, cycle, receiver.EffectIntensity);
+        else
+            shockArc.Hide();
     }
 
     private void OnPowerStarted()
@@ -269,7 +299,8 @@ public sealed class ElectricActivationSequence : MonoBehaviour
             EndDoorReveal();
             active = false;
             if (body != null) body.forceRenderingOff = previousForceRenderingOff;
-            if (skeleton != null) skeleton.enabled = false;
+            if (shockVisual != null) shockVisual.enabled = false;
+            if (shockArc != null) shockArc.Hide();
             if (player != null) player.EndElectricStun(this);
         }
         finally { finishing = false; }
@@ -289,5 +320,5 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         if (health != null) health.OnDead -= Finish;
     }
 
-    private void OnDestroy() { if (skeleton != null) Destroy(skeleton.gameObject); }
+    private void OnDestroy() { if (shockVisual != null) Destroy(shockVisual.gameObject); }
 }
