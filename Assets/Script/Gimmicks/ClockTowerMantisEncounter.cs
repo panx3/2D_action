@@ -274,6 +274,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     private void BeginFight()
     {
         state = EncounterState.Fighting;
+        gearSocket.GetComponentInParent<ClockTower>()?.SuppressApproach();
         FinishPresentation(restoreCamera: true);
         mantis.transform.position = transform.position;
         mantis.gameObject.SetActive(true);

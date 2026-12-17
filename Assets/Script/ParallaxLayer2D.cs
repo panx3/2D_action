@@ -14,6 +14,8 @@ public class ParallaxLayer2D : MonoBehaviour
     private Transform _cameraTransform;
     private Vector3 _startLocalPosition;
     private Vector3 _cameraStartPosition;
+    private CameraFollow _backdropFollow;
+    private Camera _lens;
 
     public float ParallaxX
     {
@@ -30,6 +32,11 @@ public class ParallaxLayer2D : MonoBehaviour
     public void Initialize(Transform cameraTransform)
     {
         _cameraTransform = cameraTransform;
+        if (cameraTransform != null && TryGetComponent<BackgroundScreenSize>(out _))
+        {
+            _backdropFollow = cameraTransform.GetComponent<CameraFollow>();
+            _lens = cameraTransform.GetComponent<Camera>();
+        }
         _startLocalPosition = transform.localPosition;
         _cameraStartPosition = _cameraTransform != null ? _cameraTransform.position : Vector3.zero;
     }
@@ -40,6 +47,8 @@ public class ParallaxLayer2D : MonoBehaviour
             return;
 
         Vector3 cameraDelta = _cameraTransform.position - _cameraStartPosition;
+        bool backdrop = _backdropFollow != null && _backdropFollow.HasIndustrialBackdrop && _lens != null;
+        if (backdrop) cameraDelta = _backdropFollow.BackdropPosition - _cameraStartPosition;
         Vector3 offset = new Vector3(
             cameraDelta.x * _parallaxX,
             cameraDelta.y * _parallaxY,
@@ -47,5 +56,11 @@ public class ParallaxLayer2D : MonoBehaviour
         // Prefabの親を拡大・回転しても視差のワールド移動量を維持する。
         transform.localPosition = _startLocalPosition +
             (transform.parent != null ? transform.parent.InverseTransformVector(offset) : offset);
+        if (backdrop && _backdropFollow.BaseOrthographicSize > 0f)
+        {
+            Vector2 relative = transform.position - _backdropFollow.BackdropPosition;
+            Vector2 screen = (Vector2)_cameraTransform.position + relative * (_lens.orthographicSize / _backdropFollow.BaseOrthographicSize);
+            transform.position = new Vector3(screen.x, screen.y, transform.position.z);
+        }
     }
 }

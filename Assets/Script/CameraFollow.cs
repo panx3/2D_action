@@ -201,6 +201,10 @@ public class CameraFollow : MonoBehaviour
     public float UpperViewOffset => _upperViewOffset;
     public float NormalViewExpansion => _normalViewExpansion;
     public bool IsEventControlled => _eventControlled;
+    internal bool HasIndustrialBackdrop { get; private set; }
+    internal Vector3 BackdropPosition => _eventControlled && _freezeBackdrop ? _backdropOrigin : transform.position;
+    private bool _freezeBackdrop;
+    private Vector3 _backdropOrigin;
     public Player FollowPlayer => _targetPlayer;
     public Vector2 CurrentMagnetFramingOffset => _magnetFramingOffset;
     public Vector2 CurrentGoalFramingOffset => _goalFramingOffset;
@@ -208,6 +212,7 @@ public class CameraFollow : MonoBehaviour
 
     private void Awake()
     {
+        HasIndustrialBackdrop = gameObject.scene.name is "Stage2" or "Stage2 Comp";
         _camera = GetComponent<Camera>();
         _shake = GetComponent<CameraShake2D>();
         _pixelPerfect = GetComponent<PixelPerfectCamera>();
@@ -874,6 +879,12 @@ public class CameraFollow : MonoBehaviour
             return false;
         if (_shake != null) _shake.ResetShake();
         ResetGoalFraming();
+        if (!_eventControlled)
+        {
+            _freezeBackdrop = HasIndustrialBackdrop && owner is ClockTowerOverview or ClockTower
+                or ElectricActivationSequence or WeightSwitch or ClockTowerMantisEncounter;
+            _backdropOrigin = transform.position;
+        }
         _eventOwner = owner;
         _eventControlled = true;
         return true;

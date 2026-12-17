@@ -49,8 +49,14 @@ public sealed class ClockTowerOverview : MonoBehaviour
 
     private void OnDisable() => EndShot();
 
+    internal void CancelApproach()
+    {
+        if (shot == Shot.Approach) EndShot();
+    }
+
     private void Update()
     {
+        if (tower.ApproachSuppressed && shot == Shot.None) return;
         Player player = stageCamera.FollowPlayer;
         Vector2 position = player != null ? player.transform.position : Vector2.zero;
         if (player != followedPlayer)
