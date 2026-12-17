@@ -54,6 +54,7 @@ namespace BossRobotHand
         public const string CaptureLayer = "BossHandCapture";
         private static readonly HashSet<int> Slots = new HashSet<int>();
         private static readonly int SignalColor = Shader.PropertyToID("_SignalColor");
+        private static readonly int CoreSignalColor = Shader.PropertyToID("_CoreSignalColor");
         private static readonly int Strength = Shader.PropertyToID("_Strength");
         private static readonly int HandPart = Shader.PropertyToID("_HandPart");
         private static readonly int SilhouetteInk = Shader.PropertyToID("_SilhouetteInk");
@@ -95,6 +96,8 @@ namespace BossRobotHand
         private MaterialPropertyBlock signalBlock;
         private Vector3 lastSignalRgb = new Vector3(-1, -1, -1);
         private Vector3 lastPower = new Vector3(-1, -1, -1);
+        private Color? lastCoreColor;
+        public Color? CoreColorOverride { get; set; }
         private MeshRenderer cardRenderer;
         private int slot = -1;
 
@@ -206,6 +209,7 @@ namespace BossRobotHand
             }
 
             lastSignalRgb = lastPower = new Vector3(-1, -1, -1);
+            lastCoreColor = null;
             Rig.Sample(Rig.openClip, 0);
         }
 
@@ -236,13 +240,28 @@ namespace BossRobotHand
         public void RenderFrame(float time)
         {
             if (!capture) return;
+            ApplyCapturePose();
+            card.transform.localScale = Vector3.one * displaySize;
+            cardRenderer.sortingLayerName = sortingLayer;
+            cardRenderer.sortingOrder = orderInLayer;
+            RenderCapture(time);
+        }
+
+        public void ApplyCapturePose()
+        {
             Quaternion rotation = Quaternion.Euler(orientation);
             Vector3 scale = new Vector3(mirrored ? -1 : 1, 1, 1);
             Rig.transform.SetLocalPositionAndRotation(-(rotation * Vector3.Scale(Center, scale)), rotation);
             Rig.transform.localScale = scale;
-            card.transform.localScale = Vector3.one * displaySize;
-            cardRenderer.sortingLayerName = sortingLayer;
-            cardRenderer.sortingOrder = orderInLayer;
+        }
+
+        // X/Y are on the display card in local units. Z is depth from the capture camera.
+        public Matrix4x4 CaptureProjection(Transform part) =>
+            Matrix4x4.Scale(new Vector3(displaySize / (2 * CameraRadius), displaySize / (2 * CameraRadius), 1))
+            * capture.transform.worldToLocalMatrix * part.localToWorldMatrix;
+
+        private void RenderCapture(float time)
+        {
             int size = Mathf.Clamp((int)style.resolution, 64, 1024);
             if (!raw || raw.width != size)
             {
@@ -342,15 +361,20 @@ namespace BossRobotHand
             if (QualitySettings.activeColorSpace == ColorSpace.Linear) color = color.linear;
             var rgb = new Vector3(color.r, color.g, color.b);
             var groupPower = new Vector3(wristEmission, palmEmission, fingerEmission) * power;
-            if (rgb == lastSignalRgb && groupPower == lastPower) return;
+            if (rgb == lastSignalRgb && groupPower == lastPower && lastCoreColor == CoreColorOverride) return;
             lastSignalRgb = rgb;
             lastPower = groupPower;
+            lastCoreColor = CoreColorOverride;
+            Color coreColor = CoreColorOverride ?? Color.clear;
+            coreColor.a = CoreColorOverride.HasValue ? 1 : 0;
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) coreColor = coreColor.linear;
             signalBlock.SetVector(SignalColor, (Vector4)color);
             foreach (Emitter emitter in emitters)
             {
                 // Per-material blocks override the renderer block on emissive submeshes.
                 signalBlock.SetFloat(HandPart, emitter.part);
                 signalBlock.SetFloat(Strength, groupPower[emitter.group]);
+                signalBlock.SetVector(CoreSignalColor, emitter.group == 1 ? (Vector4)coreColor : Vector4.zero);
                 emitter.renderer.SetPropertyBlock(signalBlock, emitter.material);
             }
         }

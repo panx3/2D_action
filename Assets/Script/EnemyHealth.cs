@@ -9,6 +9,10 @@ using UnityEngine;
 public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
 {
     [SerializeField, Min(1)] private int maxHp = 3;
+    [SerializeField, Min(0), Tooltip("0 starts at full HP.")] private int startingHp;
+    [SerializeField] private bool morningStarOnly;
+    [SerializeField, Tooltip("Leave the defeated object active after disabling its physics and sprites.")]
+    private bool keepActiveOnDeath;
     [SerializeField, Min(0), Tooltip("0は従来どおり。1なら強い鉄球でも確定被弾1回につきHPを1だけ減らす。")]
     private int maxDamagePerHit;
     [SerializeField, Min(0.01f)] private float knockbackResistance = 1f;
@@ -81,7 +85,7 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
 
     private void Awake()
     {
-        _currentHp = maxHp;
+        _currentHp = startingHp > 0 ? Mathf.Min(startingHp, maxHp) : maxHp;
         _rigidbody2D = GetComponent<Rigidbody2D>();
         _deathGuard = GetComponent<IEnemyDeathGuard>();
         _morningStarHitGuard = GetComponent<IEnemyMorningStarHitGuard>();
@@ -160,7 +164,7 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
         bool newThrow = throwSequence != 0 && _lastDamageThrowSequence != 0
             && source == _lastDamageThrowSource && throwSequence != _lastDamageThrowSequence;
         bool bypassInvincibility = lethalExplosion || (crushing && !guardDeath) || newThrow;
-        if (_currentHp <= 0 || IsDeathPending || context.Damage <= 0
+        if ((morningStarOnly && !morningStar) || _currentHp <= 0 || IsDeathPending || context.Damage <= 0
             || (!bypassInvincibility && Time.time - _lastDamageTime < HitInvincibleDuration))
             return;
 
@@ -305,7 +309,8 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
             return;
         }
 
-        gameObject.SetActive(false);
+        if (!keepActiveOnDeath)
+            gameObject.SetActive(false);
     }
 
     private void DisableAfterDeath()
