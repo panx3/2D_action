@@ -9126,6 +9126,10 @@ PrefabInstance:
       propertyPath: launcher
       value: 
       objectReference: {fileID: 625955978}
+    - target: {fileID: 2268861577872738531, guid: e617b2095280196499466fd32ebb369c, type: 3}
+      propertyPath: activationSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 66ff6510553e9774280624d924bee6ac, type: 3}
     - target: {fileID: 4194173630053262717, guid: e617b2095280196499466fd32ebb369c, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -53559,6 +53563,10 @@ PrefabInstance:
       propertyPath: receiver
       value: 
       objectReference: {fileID: 770790803}
+    - target: {fileID: 1164272567003932556, guid: 494f69c8da57cba4e856efedf3225cea, type: 3}
+      propertyPath: lockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 0f11f94e236560b46a1d8c21e20ab0d0, type: 3}
     - target: {fileID: 5631479763203711302, guid: 494f69c8da57cba4e856efedf3225cea, type: 3}
       propertyPath: m_LocalPosition.x
       value: 16.163097
@@ -53607,6 +53615,10 @@ PrefabInstance:
       propertyPath: receiver
       value: 
       objectReference: {fileID: 770790803}
+    - target: {fileID: 7096822798955555833, guid: 494f69c8da57cba4e856efedf3225cea, type: 3}
+      propertyPath: openSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 832d80ee23154aa49877810d646bddf2, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -55366,6 +55378,14 @@ PrefabInstance:
     - target: {fileID: 1194873597111222999, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
       propertyPath: m_Name
       value: TeslaCoil
+      objectReference: {fileID: 0}
+    - target: {fileID: 5448160266397608763, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
+      propertyPath: dischargeSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fa81b79bc0641b74fbf1f151cc19076b, type: 3}
+    - target: {fileID: 5448160266397608763, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
+      propertyPath: dischargeVolume
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 6456053804977546625, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
       propertyPath: m_LocalScale.x
