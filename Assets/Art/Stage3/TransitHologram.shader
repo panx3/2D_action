@@ -20,6 +20,7 @@ Shader "IronBallGirl/Stage3 Transit Hologram"
 
             fixed4 _SignalColor;
             float _Brightness;
+            float _SV_Backlight;
 
             struct Varyings
             {
@@ -93,7 +94,7 @@ Shader "IronBallGirl/Stage3 Transit Hologram"
                     + 0.34 * ring + 0.37 * bars + 0.35 * relayProgress);
                 float alpha = saturate(_Brightness * (beam * 0.24 + panel * scan * (1 - 0.78 * dropout)));
                 float3 color = lerp(_SignalColor.rgb, float3(0.77, 0.98, 1), saturate(0.45 * relayProgress + 0.38 * stations));
-                return fixed4(color * alpha, alpha);
+                return fixed4(color * alpha * (1 - _SV_Backlight), alpha);
             }
             ENDCG
         }

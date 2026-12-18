@@ -3969,9 +3969,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d019a55ddebbd974788ae12a2adaddd0, type: 3}
   _landingClip: {fileID: 8300000, guid: 4ac3ad05768088949b054e3260d5299d, type: 3}
   _jumpVolume: 1
-  _footstepVolume: 0.39
+  _footstepVolume: 0.82
   _jumpVoiceVolume: 1
-  _landingVolume: 0.55
+  _landingVolume: 0.84
   _footstepMinHorizontalSpeed: 0.1
   _playerHealth: {fileID: 625955975}
 --- !u!70 &625955977
@@ -4157,10 +4157,10 @@ MonoBehaviour:
   shakeCooldown: 0.1
   groundImpactAudioSource: {fileID: 0}
   groundImpactClip: {fileID: 8300000, guid: 5423a6a881679504fb9984e7cf6b0276, type: 3}
-  groundImpactVolume: 0.56
+  groundImpactVolume: 0.8
   sfxAudioSource: {fileID: 844245848}
   morningStarLaunchClip: {fileID: 8300000, guid: 00d2ceb8b3a5b8948b49fbaa0097125b, type: 3}
-  morningStarLaunchVolume: 0.55
+  morningStarLaunchVolume: 0.76
   chainFullStretchClip: {fileID: 0}
   chainFullStretchVolume: 0.7
   showAimGuide: 1
@@ -9292,6 +9292,7 @@ GameObject:
   - component: {fileID: 1360393369}
   - component: {fileID: 1360393368}
   - component: {fileID: 1360393373}
+  - component: {fileID: 1360393374}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -9470,6 +9471,26 @@ MonoBehaviour:
   _maximumDuration: 0.18
   _decayPower: 2
   _mergeInterval: 0.05
+--- !u!114 &1360393374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1360393367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc4076ddedc89c548b5a4b18ccf02bc2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Stage3Storm
+  ground: {fileID: 1427623958}
+  rainMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  rain: {fileID: 8300000, guid: de2eee179e79ecb49bae34471196bbe5, type: 3}
+  thunder: {fileID: 8300000, guid: 837efa614c6805647acf9cd2d2809262, type: 3}
+  rainVolume: 0.16
+  thunderVolume: 0.49
+  minimumInterval: 10
+  maximumInterval: 19
 --- !u!1001 &1401857386
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15415,7 +15436,7 @@ AudioSource:
   m_Volume: 0.15
   m_Pitch: 1
   Loop: 1
-  Mute: 0
+  Mute: 1
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
@@ -15525,7 +15546,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameBgmController
   bgmSource: {fileID: 2113063731}
-  initialState: 2
+  initialState: 0
   stageStartDoor: {fileID: 0}
   titleClip: {fileID: 0}
   stageClip: {fileID: 8300000, guid: 7853699dbee321a4b8f72acca9176cf0, type: 3}

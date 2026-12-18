@@ -21,17 +21,25 @@ MonoBehaviour:
     foregroundBlur: 0.85
     farBackgroundSaturation: 0.98
     farBackgroundContrast: 0.99
+    farBackgroundExposure: 1
     foregroundDarkening: 0.12
     shadowStrength: 0.26
+    daylightSurfaceStrength: 0
     godRaysEnabled: 0
     godRayShader: {fileID: 0}
     lightColor: {r: 1, g: 0.89, b: 0.67, a: 1}
     intensity: 1
     direction: 28
+    daylightOpening: -0.5
+    daylightCanopyInset: 0
     opacity: 0.23
     bloomEnabled: 1
     bloomIntensity: 0.85
     bloomThreshold: 0.12
+    frameLensShader: {fileID: 0}
+    frameLensEnabled: 0
+    frameSoftness: 0.35
+    frameFalloff: 0.19
     farPetals:
       enabled: 0
       count: 10
@@ -63,7 +71,7 @@ MonoBehaviour:
     fogOpacity: 0.054
     fogScrollSpeed: {x: 0.018, y: 0.005}
     fogVariation: 0.67
-    particleEnabled: 1
+    particleEnabled: 0
     particleDensity: 5.8
     particleSpeed: 0.094
     particleOpacity: 0.59
@@ -74,6 +82,9 @@ MonoBehaviour:
     driftMaterial: {fileID: 0}
     sunsetStrength: 0.8
     sunsetContrast: 0
+    directSunlight: 0
+    playerSunsetTint: 0
+    sunlightShelters: []
     lensFlare: 0
     lensFlareMaterial: {fileID: 0}
     steamOpacity: 0.37
@@ -99,12 +110,12 @@ MonoBehaviour:
   lighting:
     enabled: 1
     localLightsEnabled: 1
-    ambientColor: {r: 1, g: 1, b: 1, a: 1}
+    ambientColor: {r: 0.87, g: 0.95, b: 1, a: 1}
     ambientIntensity: 1
     worldToneColor: {r: 0.54, g: 0.79, b: 1, a: 1}
-    worldToneStrength: 0.28
-    worldSaturation: 0.93
-    worldToneActorsOnly: 1
+    worldToneStrength: 0.2
+    worldSaturation: 0.89
+    worldToneActorsOnly: 0
   parallaxEnabled: 1
   layers:
   - layerName: Ruined Skyline
