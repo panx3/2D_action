@@ -9,8 +9,11 @@ public sealed class TeslaCoil : MonoBehaviour
     [SerializeField, Min(0f)] private float effectIntensity = 1f;
     [SerializeField] private SpriteRenderer body;
     [SerializeField] private ElectricEquipmentVisuals equipment;
+    [Header("コイルの放電音")]
     [SerializeField] private AudioClip dischargeSound;
-    [SerializeField, Range(0f, 1f)] private float dischargeVolume = 0.5f;
+    [SerializeField, Range(0f, 10f)] private float dischargeVolume = 0.5f;
+    [SerializeField, Range(0f, 10f), Tooltip("放電音の増幅倍率。1で元の音量、2で振幅が2倍。上げすぎると音割れします。")]
+    private float dischargeGain = 2f;
     [SerializeField, Min(0.1f)] private float dischargeMaxDistance = 15f;
     [Header("鉄球の弱い保持（力の適用はMorningStarLauncherが所有）")]
     [SerializeField] private bool holdEnabled = true;
@@ -62,7 +65,9 @@ public sealed class TeslaCoil : MonoBehaviour
             dischargeAudio.playOnAwake = false;
             dischargeAudio.clip = dischargeSound;
             dischargeAudio.loop = true;
-            dischargeAudio.volume = dischargeVolume;
+            dischargeAudio.volume = Mathf.Clamp01(dischargeVolume);
+            // 放電音の増幅は AudioSource.volume の上限とは別に処理する。
+            gameObject.AddComponent<TeslaCoilAudioGain>().Gain = dischargeGain;
             dischargeAudio.spatialBlend = 1f;
             dischargeAudio.maxDistance = dischargeMaxDistance;
         }
@@ -103,3 +108,15 @@ public sealed class TeslaCoil : MonoBehaviour
     private void OnDrawGizmosSelected() { Gizmos.color = Color.yellow; Gizmos.matrix = transform.localToWorldMatrix; Gizmos.DrawWireSphere(center, radius); }
 }
 
+
+internal sealed class TeslaCoilAudioGain : MonoBehaviour
+{
+    public volatile float Gain = 1f;
+
+    private void OnAudioFilterRead(float[] data, int channels)
+    {
+        float gain = Gain;
+        for (int i = 0; i < data.Length; i++)
+            data[i] *= gain;
+    }
+}
