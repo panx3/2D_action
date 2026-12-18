@@ -117,6 +117,8 @@ public sealed class ScreenVisualProfile : ScriptableObject
         public float sunsetContrast;
         [InspectorName("夕日の直射と反射"), Range(0, 1)]
         public float directSunlight;
+        [InspectorName("主人公の夕焼け色"), Range(0, 1), Tooltip("主人公に夕日の暖色を重ねます。建物の日陰では弱まります。")]
+        public float playerSunsetTint;
         [InspectorName("建物の日陰"), Tooltip("ワールド座標の左下 XY、右上 ZW。先頭6区画まで夕日の直射を遮ります。")]
         public Vector4[] sunlightShelters = Array.Empty<Vector4>();
         [InspectorName("レンズフレア"), Range(0, 1), Tooltip("太陽が見えるときの反射光の強さ。0で反射光を消します。")]

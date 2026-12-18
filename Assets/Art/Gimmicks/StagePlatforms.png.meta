@@ -1,0 +1,384 @@
+fileFormatVersion: 2
+guid: f2814be5359d1c44e8fb894780e89995
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -881974756398477037
+    second: StagePlatforms_0
+  - first:
+      213: -7186212501838023194
+    second: StagePlatforms_1
+  - first:
+      213: 6301772263382759237
+    second: StagePlatforms_2
+  - first:
+      213: 7707080402462752473
+    second: StagePlatforms_3
+  - first:
+      213: 8196534724647730500
+    second: StagePlatforms_4
+  - first:
+      213: 481362287252926806
+    second: StagePlatforms_5
+  - first:
+      213: 5844915501421283904
+    second: StagePlatforms_6
+  - first:
+      213: -6704877790098143081
+    second: StagePlatforms_7
+  - first:
+      213: -3010110646046556031
+    second: StagePlatforms_8
+  - first:
+      213: 8139172626798909787
+    second: StagePlatforms_9
+  - first:
+      213: -1547001687910320671
+    second: StagePlatforms_10
+  - first:
+      213: 3883417380661634377
+    second: StagePlatforms_11
+  - first:
+      213: 1272454914617606314
+    second: StagePlatforms_12
+  - first:
+      213: -7438545749318556924
+    second: StagePlatforms_13
+  - first:
+      213: 7785465580853923668
+    second: StagePlatforms_14
+  - first:
+      213: 5601281225685536255
+    second: StagePlatforms_15
+  - first:
+      213: -3795308527772923543
+    second: StagePlatforms_16
+  - first:
+      213: 3641476216901116484
+    second: StagePlatforms_17
+  - first:
+      213: -6935646643827990578
+    second: StagePlatforms_18
+  - first:
+      213: 4458375264134032129
+    second: StagePlatforms_19
+  - first:
+      213: 9118006835993242115
+    second: StagePlatforms_20
+  - first:
+      213: 8536484070274855193
+    second: StagePlatforms_21
+  - first:
+      213: -897494135362373752
+    second: StagePlatforms_22
+  - first:
+      213: 5111609724361366372
+    second: StagePlatforms_23
+  - first:
+      213: -4195333950622932815
+    second: StagePlatforms_24
+  - first:
+      213: -266365306648380781
+    second: StagePlatforms_25
+  - first:
+      213: -2241880707871294090
+    second: StagePlatforms_26
+  - first:
+      213: 3223143413998475248
+    second: StagePlatforms_27
+  - first:
+      213: 413837192221439592
+    second: StagePlatforms_28
+  - first:
+      213: -1996898941752288914
+    second: StagePlatforms_29
+  - first:
+      213: 9050695748862077580
+    second: StagePlatforms_30
+  - first:
+      213: -1035115729399036008
+    second: StagePlatforms_31
+  - first:
+      213: -8282479993579786703
+    second: StagePlatforms_32
+  - first:
+      213: -8032564731608541665
+    second: StagePlatforms_33
+  - first:
+      213: -2042059831665776808
+    second: StagePlatforms_34
+  - first:
+      213: -5218793515327560726
+    second: StagePlatforms_35
+  - first:
+      213: 46424006442642446
+    second: StagePlatforms_36
+  - first:
+      213: -7554049015839008795
+    second: StagePlatforms_37
+  - first:
+      213: -4398486780938426757
+    second: StagePlatforms_38
+  - first:
+      213: 3757483729456339918
+    second: StagePlatforms_39
+  - first:
+      213: 2278735333304601516
+    second: StagePlatforms_40
+  - first:
+      213: -8574104197767296005
+    second: StagePlatforms_41
+  - first:
+      213: 5186131060191505920
+    second: StagePlatforms_42
+  - first:
+      213: 5692023414006424069
+    second: StagePlatforms_43
+  - first:
+      213: -2975667866729249277
+    second: StagePlatforms_44
+  - first:
+      213: 6299255308245750259
+    second: StagePlatforms_45
+  - first:
+      213: -6125291157672450381
+    second: StagePlatforms_46
+  - first:
+      213: 4863657326554143453
+    second: StagePlatforms_47
+  - first:
+      213: 8807677617719590277
+    second: StagePlatforms_48
+  - first:
+      213: 1420123727313485926
+    second: StagePlatforms_49
+  - first:
+      213: -143269568044521486
+    second: StagePlatforms_50
+  - first:
+      213: -4026058017223119093
+    second: StagePlatforms_51
+  - first:
+      213: 6622888405563591982
+    second: StagePlatforms_52
+  - first:
+      213: -7222959993963912622
+    second: StagePlatforms_53
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 600
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 256
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: S1_FracturedTerrace
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1128
+        width: 1024
+        height: 264
+      alignment: 9
+      pivot: {x: 0.4924943, y: 0.48096633}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 59d3a570b2abbfc429c4c56c5abc0b59
+      internalID: 1144759365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S1_WingedLift
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 1024
+        height: 264
+      alignment: 9
+      pivot: {x: 0.4924943, y: 0.6353792}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37cc9912e7204ab4a97e009f10c7190d
+      internalID: -624140478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S2_BreakawayDeck
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 408
+        width: 1024
+        height: 264
+      alignment: 9
+      pivot: {x: 0.49246064, y: 0.4658148}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8fc935f4b6096d649909de41be6dea39
+      internalID: 251718173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S2_TransferDeck
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 48
+        width: 1024
+        height: 264
+      alignment: 9
+      pivot: {x: 0.49246064, y: 0.6353792}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e814b2db69eb484a83482b79f7ca0d2
+      internalID: 1957069970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 8ab3797b3a0bf784e8c07d1449272b22
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      S1_FracturedTerrace: 1144759365
+      S1_WingedLift: -624140478
+      S2_BreakawayDeck: 251718173
+      S2_TransferDeck: 1957069970
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

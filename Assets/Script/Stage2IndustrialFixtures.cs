@@ -8,6 +8,9 @@ public sealed class Stage2IndustrialFixtures : MonoBehaviour
 {
     public enum Kind { Lamp, Furnace, Cooling, Vent }
 
+    // IndustrialLamp の電球中心。台座を原点に左右反転しても SourcePoint が追従する。
+    private static readonly Vector2 LampBulbUV = new Vector2(0.714f, 0.79f);
+
     [Serializable]
     private sealed class Fixture
     {
@@ -109,7 +112,7 @@ public sealed class Stage2IndustrialFixtures : MonoBehaviour
     {
         bool cooling = fixture.kind == Kind.Cooling;
         bool furnace = fixture.kind == Kind.Furnace;
-        var uv = new Vector2(cooling ? 0.52f : 0.48f, furnace ? 0.39f : cooling ? 0.52f : 0.75f);
+        Vector2 uv = cooling ? new Vector2(0.52f, 0.52f) : furnace ? new Vector2(0.48f, 0.39f) : LampBulbUV;
         var light = MakeEffect(fixture.source, "Industrial Light", SourcePoint(fixture.source, uv))
             .AddComponent<ScreenLocalLight2D>();
         light.lightEnabled = false;
@@ -136,7 +139,7 @@ public sealed class Stage2IndustrialFixtures : MonoBehaviour
         bool sparks = fixture.kind == Kind.Furnace;
         bool steam = vent || cooling;
         Vector2 uv = vent ? new Vector2(0.48f, 21 / 67f) : cooling ? new Vector2(0.59f, 0.2f)
-            : sparks ? new Vector2(0.34f, 0.96f) : new Vector2(0.61f, 0.72f);
+            : sparks ? new Vector2(0.34f, 0.96f) : LampBulbUV;
         var host = MakeEffect(fixture.source, "Industrial " + (vent ? "Exhaust" : cooling ? "Coolant Mist" : sparks ? "Sparks" : "Ash"),
             SourcePoint(fixture.source, uv));
         host.SetActive(false);
@@ -197,7 +200,7 @@ public sealed class Stage2IndustrialFixtures : MonoBehaviour
         return particles;
     }
 
-    private Material ParticleMaterial(Material atlasMaterial, int cell)
+    internal Material ParticleMaterial(Material atlasMaterial, int cell)
     {
         if (particleMaterials.TryGetValue(cell, out Material material)) return material;
         material = new Material(atlasMaterial) { hideFlags = HideFlags.HideAndDontSave };
@@ -210,9 +213,9 @@ public sealed class Stage2IndustrialFixtures : MonoBehaviour
     private SpriteRenderer CreateContact(Fixture fixture, bool shade)
     {
         float width = fixture.contactWidth * (shade ? 0.84f : 1);
-        Vector3 position = fixture.source.bounds.center;
+        Vector3 position = fixture.kind == Kind.Lamp ? fixture.source.transform.position : fixture.source.bounds.center;
         position.x += width * (shade ? 0.07f : -0.10f);
-        position.y = fixture.contactY - (shade ? 0.045f : 0.13f);
+        position.y = (fixture.kind == Kind.Lamp ? position.y : fixture.contactY) - (shade ? 0.045f : 0.13f);
         var host = MakeEffect(fixture.source, shade ? "Industrial Contact Shade" : "Industrial Floor Reflection", position);
         host.transform.localScale = Vector3.Scale(host.transform.localScale, new Vector3(width, shade ? 0.37f : 0.56f, 1));
         var renderer = host.AddComponent<SpriteRenderer>();

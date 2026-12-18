@@ -39,7 +39,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         public bool foreground;
     }
     private readonly List<Binding> bindings = new List<Binding>();
-    private readonly Dictionary<(Material original, int layer, bool environmentReceiver, bool actor), Material> litMaterials = new();
+    private readonly Dictionary<(Material original, int layer, bool environmentReceiver, bool actor, bool playerBody), Material> litMaterials = new();
     private readonly HashSet<Renderer> registered = new HashSet<Renderer>();
     private readonly List<Renderer> scanBuffer = new List<Renderer>();
     private readonly List<GameObject> roots = new List<GameObject>();
@@ -68,8 +68,15 @@ public sealed class ScreenVisualController : MonoBehaviour
     private ScreenVisualDaylight daylight;
     private IndustrialAtmosphereField industrialField;
     private Stage2SunFlare sunFlare;
+    private Stage2SunShadows sunShadows;
+    private float shipCover;
     private float surfaceSunsetContrast;
+    private Stage2FactorySequence factory;
+    private Color districtTone = Color.white;
+    private static readonly int DistrictId = Shader.PropertyToID("_SV_District");
+    private static readonly int PowerId = Shader.PropertyToID("_SV_WindowPower");
     private float surfaceDirectSunlight;
+    private float playerSunsetTint;
     private int sunlightShelterCount;
     private readonly Vector4[] sunlightShelters = new Vector4[6];
 
@@ -108,6 +115,9 @@ public sealed class ScreenVisualController : MonoBehaviour
 
     private void Start()
     {
+        factory = GetComponent<Stage2FactorySequence>();
+        if (factory != null)
+            sunShadows = Stage2SunShadows.Create(this, environmentLightReceivers);
         RefreshBindings();
         CreateVignette();
         CreateParticles();
@@ -196,14 +206,15 @@ public sealed class ScreenVisualController : MonoBehaviour
                     int layer = r.gameObject.layer;
                     bool actor = r is SpriteRenderer && (layer == playerLayer || layer == enemyLayer ||
                         r.GetComponentInParent<Player>(true) != null || r.GetComponentInParent<EnemyHealth>(true) != null);
-                    var key = (original, layer, environmentReceiver, actor);
+                    bool playerBody = actor && r.TryGetComponent<Player>(out var player) && r == player.BodySprite;
+                    var key = (original, layer, environmentReceiver, actor, playerBody);
                     if (!litMaterials.TryGetValue(key, out visual))
                     {
                         visual = new Material(original) { shader = spriteLightingShader, hideFlags = HideFlags.HideAndDontSave, name = original.name + " (Screen Light)" };
                         visual.SetFloat("_SV_Layer", layer);
                         visual.SetFloat("_SV_ActorToneReceiver", actor ? 1 : 0);
                         visual.SetFloat("_SV_EnvironmentReceiver", environmentReceiver ? 1 : 0);
-                        if (environmentReceiver) ApplySurfaceSunset(visual);
+                        if (environmentReceiver || playerBody) ApplySurfaceSunset(visual, playerBody);
                         litMaterials.Add(key, visual);
                     }
                 }
@@ -231,9 +242,15 @@ public sealed class ScreenVisualController : MonoBehaviour
         bool industrial = active && air != null && air.enabled;
         Vector4 sun = industrial ? Stage2SunFlare.SunPosition(targetCamera) : Vector4.zero;
         float sunsetContrast = industrial ? Mathf.Clamp01(air.sunsetContrast) * Mathf.Clamp01(air.sunsetStrength) : 0;
-        SetSurfaceSunset(sunsetContrast, industrial ? air : null);
         bool useDrift = industrial && air.driftMaterial != null && air.driftMaterial.shader.isSupported;
         if (industrialFixtures != null) industrialFixtures.Apply(useDrift, useDrift ? air.driftMaterial : null);
+        bool running = industrial && factory != null && factory.isActiveAndEnabled;
+        if (running) factory.Present(targetCamera, industrialFixtures, useDrift ? air.driftMaterial : null);
+        else if (factory != null) factory.Hide();
+        float cover = running && sunFlare != null ? sunFlare.AirshipCover : 0;
+        SetSurfaceSunset(sunsetContrast, industrial ? air : null, running ? factory.Tone : Color.white, cover);
+        if (sunShadows != null)
+            sunShadows.SetSun(targetCamera, running ? sun.w * surfaceDirectSunlight * (1 - cover) : 0);
         bool background = active && (diorama || p.atmosphere.atmosphereEnabled || p.atmosphere.fogEnabled ||
             p.blur.backgroundBlurEnabled || p.blur.peripheralBlurEnabled || p.lighting.enabled || p.parallaxEnabled || industrial);
         for (int i = bindings.Count - 1; i >= 0; i--)
@@ -256,8 +273,9 @@ public sealed class ScreenVisualController : MonoBehaviour
             else if (b.parallax != null)
             {
                 if (b.chimneySmoke != null)
-                    b.chimneySmoke.SetDrawing(industrial && b.renderer.sharedMaterial == b.visual, b.visual);
+                    b.chimneySmoke.SetDrawing(industrial && b.renderer.sharedMaterial == b.visual, b.visual, running ? factory.Smoke : 1);
                 var layer = FindLayer(p, b.parallax.name);
+                b.visual.SetVector(PowerId, running && layer != null && !layer.sunsetSky ? factory.WindowPower : Vector4.zero);
                 b.parallax.SetVisualScrollFactor(active && p.parallaxEnabled && layer != null && layer.overrideScrollFactor ? (float?)layer.scrollFactor : null);
                 ConfigureBackground(b, p, layer, active, industrial, sunsetContrast, sun, diorama, master * depthQuality);
             }
@@ -276,7 +294,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         if (useDrift && industrialField == null) industrialField = new IndustrialAtmosphereField(transform);
         if (industrialField != null)
         {
-            if (useDrift) industrialField.Tick(targetCamera, air, p.quality, sunsetContrast);
+            if (useDrift) industrialField.Tick(targetCamera, air, p.quality, sunsetContrast, running ? factory : null);
             else industrialField.Hide();
         }
         if (petalField != null) petalField.Tick(targetCamera, p.petals, p.quality, active, Time.deltaTime);
@@ -302,12 +320,15 @@ public sealed class ScreenVisualController : MonoBehaviour
         return null;
     }
 
-    private void SetSurfaceSunset(float contrast, ScreenVisualProfile.IndustrialAirSettings air)
+    private void SetSurfaceSunset(float contrast, ScreenVisualProfile.IndustrialAirSettings air, Color tone, float cover)
     {
         float direct = air != null ? Mathf.Clamp01(air.directSunlight) : 0;
+        float tint = air != null ? Mathf.Clamp01(air.playerSunsetTint) * direct : 0;
         var shelters = air?.sunlightShelters;
         int count = direct > 0 && shelters != null ? Mathf.Min(shelters.Length, sunlightShelters.Length) : 0;
-        bool changed = surfaceSunsetContrast != contrast || surfaceDirectSunlight != direct || sunlightShelterCount != count;
+        bool changed = surfaceSunsetContrast != contrast || surfaceDirectSunlight != direct ||
+            playerSunsetTint != tint || sunlightShelterCount != count || districtTone != tone || shipCover != cover;
+        shipCover = cover;
         for (int i = 0; i < count; i++)
         {
             if (sunlightShelters[i] == shelters[i]) continue;
@@ -316,16 +337,20 @@ public sealed class ScreenVisualController : MonoBehaviour
         }
         if (!changed) return;
         surfaceSunsetContrast = contrast;
+        districtTone = tone;
         surfaceDirectSunlight = direct;
+        playerSunsetTint = tint;
         sunlightShelterCount = count;
         foreach (var binding in litMaterials)
-            if (binding.Key.environmentReceiver) ApplySurfaceSunset(binding.Value);
+            if (binding.Key.environmentReceiver || binding.Key.playerBody)
+                ApplySurfaceSunset(binding.Value, binding.Key.playerBody);
     }
 
-    private void ApplySurfaceSunset(Material visual)
+    private void ApplySurfaceSunset(Material visual, bool playerBody)
     {
         visual.SetFloat(SunsetContrastId, surfaceSunsetContrast);
-        visual.SetVector(DirectSunlightId, new Vector4(surfaceDirectSunlight, sunlightShelterCount, 0, 0));
+        visual.SetVector(DistrictId, districtTone);
+        visual.SetVector(DirectSunlightId, new Vector4(surfaceDirectSunlight, sunlightShelterCount, playerBody ? playerSunsetTint : 0, shipCover));
         if (sunlightShelterCount > 0) visual.SetVectorArray(SunlightSheltersId, sunlightShelters);
     }
 
@@ -343,7 +368,8 @@ public sealed class ScreenVisualController : MonoBehaviour
         float grade = diorama ? p.diorama.masterStrength * far : 0;
         m.SetFloat("_SV_Active", active ? 1 : 0);
         m.SetFloat("_SV_Layer", b.renderer.gameObject.layer);
-        m.SetColor("_SV_Tint", tone ? l.colorTint : Color.white);
+        Color tint = tone ? l.colorTint : Color.white;
+        m.SetColor("_SV_Tint", known && !l.sunsetSky ? tint * districtTone : tint);
         m.SetFloat("_SV_FarExposure", Mathf.Lerp(1, p.diorama.farBackgroundExposure, grade));
         m.SetVector("_SV_Tone", new Vector4((tone ? l.contrast : 1) * Mathf.Lerp(1, p.diorama.farBackgroundContrast, grade),
             (tone ? l.saturation : 1) * Mathf.Lerp(1, p.diorama.farBackgroundSaturation, grade),
@@ -556,6 +582,7 @@ public sealed class ScreenVisualController : MonoBehaviour
     {
         if (!ownsScene) return;
         if (industrialFixtures != null) industrialFixtures.Apply(false, null);
+        if (factory != null) factory.Hide();
         RestoreBindings();
         Shader.SetGlobalFloat("_SV_LightingEnabled", 0);
         Shader.SetGlobalFloat("_SV_ShadowStrength", 0);
@@ -570,6 +597,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         daylight?.Hide();
         if (industrialField != null) industrialField.Hide();
         if (sunFlare != null) sunFlare.Hide();
+        if (sunShadows != null) sunShadows.SetSun(null, 0);
     }
 
     private void RestoreBindings()
@@ -599,6 +627,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         daylight?.Dispose();
         if (industrialField != null) industrialField.Dispose();
         if (sunFlare != null) DestroyOwned(sunFlare.gameObject);
+        if (sunShadows != null) DestroyOwned(sunShadows.gameObject);
     }
     private static void DestroyOwned(Object value)
     {

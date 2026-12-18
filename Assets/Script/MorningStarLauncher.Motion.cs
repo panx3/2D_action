@@ -81,6 +81,16 @@ public partial class MorningStarLauncher
             ? enemyMagnetBallVisualOffset
             : Vector3.zero);
 
+    internal void ApplyPressVibration(Vector2 offset)
+    {
+        if (EnemyMagnetEscapeProgress > 0 || motionBallRenderer == null || morningStarRb == null ||
+            motionBallRenderer.transform == morningStarRb.transform || !isActiveAndEnabled) return;
+        Transform visual = motionBallRenderer.transform;
+        if (enemyMagnetBallVisualOffset == Vector3.zero) enemyMagnetBallRestLocalPosition = visual.localPosition;
+        enemyMagnetBallVisualOffset = offset;
+        visual.localPosition = enemyMagnetBallRestLocalPosition + visual.parent.InverseTransformVector(offset);
+    }
+
     private void UpdateEnemyMagnetBallVisual()
     {
         float strain = EnemyMagnetEscapeProgress;

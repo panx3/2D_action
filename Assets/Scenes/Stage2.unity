@@ -151,7 +151,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CRTFilterController
   crtEnabled: 1
   masterStrength: 1
-  scanlineStrength: 0.81
+  scanlineStrength: 0.93
+  phosphorStrength: 1
   noiseStrength: 0.31
   vignetteStrength: 0.7
   chromaticStrength: 0.6
@@ -19248,6 +19249,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameBgmController
   bgmSource: {fileID: 2113063731}
   initialState: 2
+  stageStartDoor: {fileID: 1096839484}
   titleClip: {fileID: 0}
   stageClip: {fileID: 8300000, guid: 1e42e8fbdc4248bbaf8c207216ce0099, type: 3}
   goalClip: {fileID: 8300000, guid: 05acc61ae75301b4b9a960abb7a8252c, type: 3}

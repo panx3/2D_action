@@ -44,6 +44,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
     public bool IsPowered => powered;
     public float ChargeProgress => powered ? 1f : activationDelay <= 0f ? (conducting ? 1f : 0f) : Mathf.Clamp01(heldTime / activationDelay);
     internal bool UsesConnectionLeadIn => sequence != null && sequence.UsesConnectionLeadIn;
+    internal float VisualDeltaTime => UsesConnectionLeadIn && sequence.IsRevealingDoor ? Time.unscaledDeltaTime : Time.deltaTime;
     public MorningStarLauncher Launcher => launcher;
     public Vector2 TipWorld => transform.TransformPoint(tip);
 
@@ -186,7 +187,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
     private void LateUpdate()
     {
         bool useLeadIn = UsesConnectionLeadIn;
-        float deltaTime = useLeadIn && sequence.IsRevealingDoor ? Time.unscaledDeltaTime : Time.deltaTime;
+        float deltaTime = VisualDeltaTime;
         flashRemaining = Mathf.Max(0f, flashRemaining - deltaTime);
         bool actorsAvailable = !useLeadIn || (actor != null && actor.isActiveAndEnabled
             && launcher != null && launcher.isActiveAndEnabled && launcher.BallBody != null
@@ -197,7 +198,7 @@ public sealed class ElectricReceiverCable : MonoBehaviour
         {
             bool pathLive = actorsAvailable && conducting;
             equipment.DrawReceiver(tipArc, chainArc, contactArc, playerArc, launcher, TipWorld,
-                pathLive, powered, reverseCircuit, deltaTime, effectIntensity);
+                pathLive, powered, reverseCircuit, deltaTime, effectIntensity, charge);
             ballArc.Tint = equipment.ArcColor;
             ballArc.DrawOutline(ballVisual, charged ? effectIntensity * (pathLive ? 1.05f : 0.7f) : 0f);
             return;

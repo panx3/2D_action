@@ -20,6 +20,8 @@ public sealed class GameBgmController : MonoBehaviour
     [Header("Source")]
     [SerializeField] private AudioSource bgmSource;
     [SerializeField] private BgmState initialState = BgmState.Stage;
+    [SerializeField, Tooltip("指定した扉が初めて全開になった時にステージBGMを開始します。未指定なら通常どおり開始します。")]
+    private ElectricDoor stageStartDoor;
 
     [Header("Clips")]
     [SerializeField] private AudioClip titleClip;
@@ -74,11 +76,26 @@ public sealed class GameBgmController : MonoBehaviour
 
         bgmSource.playOnAwake = false;
         bgmSource.loop = true;
+        if (initialState == BgmState.Stage && stageStartDoor != null && !stageStartDoor.IsFullyOpen)
+        {
+            bgmSource.Stop();
+            stageStartDoor.FullyOpened += OnStageDoorOpened;
+            return;
+        }
         Play(initialState, true);
+    }
+
+    private void OnStageDoorOpened()
+    {
+        stageStartDoor.FullyOpened -= OnStageDoorOpened;
+        if (CurrentState == BgmState.None)
+            PlayStage();
     }
 
     private void OnDestroy()
     {
+        if (stageStartDoor != null)
+            stageStartDoor.FullyOpened -= OnStageDoorOpened;
         if (Instance == this)
             Instance = null;
     }

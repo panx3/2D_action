@@ -156,6 +156,15 @@ public sealed class ElectricArcEffect : MonoBehaviour
     private void PlaceSegment(Vector2 from, Vector2 to, float width, Color tint)
     {
         Vector2 delta = to - from;
+        if (UseFilaments)
+        {
+            // Equipment arcs use square steps on the same 32 PPU grid as the artwork.
+            int size = Mathf.Max(2, Mathf.RoundToInt(width));
+            int steps = Mathf.CeilToInt(Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y)) * 32f / size);
+            for (int i = 0; i < steps && used < 128; i++)
+                Place(SparkPixel, from + delta * ((i + 0.5f) / steps), Vector2.one * size, 0, tint);
+            return;
+        }
         float length = delta.magnitude;
         if (length < 0.004f) return;
         float twist = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
@@ -493,7 +502,7 @@ public sealed class ElectricArcEffect : MonoBehaviour
     }
 
     internal void DrawChainPulse(MorningStarLauncher launcher, float progress, float intensity, float reach = 0.65f,
-        bool towardBall = false)
+        bool towardBall = false, bool trace = false)
     {
         if (!Begin(launcher != null && launcher.BallBody != null ? intensity : 0f)) return;
         float length = BuildChainPath(launcher);
@@ -506,6 +515,20 @@ public sealed class ElectricArcEffect : MonoBehaviour
         if (UseFilaments)
         {
             opacity = Mathf.Clamp01(intensity);
+            if (trace)
+            {
+                // Light only the links the current has reached, including on a reverse connection.
+                Vector2 head = PathPoint(towardBall ? upper : lower);
+                Place(SparkPixel, head, new Vector2(6, 3), 0, Tint);
+                Place(SparkPixel, head, new Vector2(2, 7), 0, Tint);
+                // Reserve room in the pool for the bright leading edge even on long chains.
+                float spacing = Mathf.Max(3f / 32f, length / 64f);
+                for (float d = 0; d < traveled; d += spacing)
+                {
+                    Place(SparkPixel, PathPoint(towardBall ? d : length - d), Vector2.one * 3, 0,
+                        progress >= 1f ? Tint : new Color(1f, 0.62f, 0.16f));
+                }
+            }
             DrawChainFilament(lower, upper, frame, 0.028f, 0.88f, towardBall);
             End();
             return;
@@ -549,6 +572,35 @@ public sealed class ElectricArcEffect : MonoBehaviour
         if (!Begin(intensity)) return;
         opacity = Mathf.Clamp01(intensity);
         Stroke(hand, Vector2.Lerp(hand, tip, progress), Mathf.FloorToInt(progress * 9f), 0.8f);
+        End();
+    }
+
+    // A short contact flash, then separate copper sparks with a falling tail.
+    internal void DrawCircuitStrike(Vector2 tip, float age, float intensity)
+    {
+        if (!Begin(age < 1f ? intensity : 0f)) return;
+        age = Mathf.Floor(age * 9f) / 9f;
+        opacity = Mathf.Clamp01(intensity);
+        float flash = Mathf.Clamp01(1f - age * 3.5f);
+        if (flash > 0f)
+        {
+            Place(SparkPixel, tip, new Vector2(Mathf.Round(54f * flash), 4), 0, Tint);
+            Place(SparkPixel, tip, new Vector2(4, Mathf.Round(32f * flash)), 0, Tint);
+            Place(SparkPixel, tip, Vector2.one * Mathf.Round(14f * flash), 0, Tint);
+        }
+        for (int i = 0; i < 14; i++)
+        {
+            float angle = (i + Noise(i + 13) * 0.6f) * (Mathf.PI * 2f / 14);
+            Vector2 ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            float reach = 0.52f + 0.72f * Noise(i + 9);
+            Vector2 point = tip + ray * (reach * (0.12f + age * (1.5f - age * 0.6f)))
+                + Vector2.down * (age * age * 0.55f);
+            Vector2 tail = ray - Vector2.up * age;
+            PlaceSegment(point - tail * (0.18f * (1f - age)), point, 2f - age,
+                Color.Lerp(Tint, new Color(1f, 0.47f, 0.08f), age));
+            if (age < 0.6f && i % 2 == 0)
+                Place(SparkPixel, tip + ray * (0.3f + age * 1.6f), Vector2.one * 3, 0, new Color(0.3f, 1f, 0.77f));
+        }
         End();
     }
 

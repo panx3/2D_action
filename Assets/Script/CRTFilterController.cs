@@ -25,6 +25,9 @@ public sealed class CRTFilterController : MonoBehaviour
     [SerializeField, Range(0f, 1f)]
     private float scanlineStrength = 0.45f;
 
+    [SerializeField, Range(0f, 1f), Tooltip("暗部でも見える走査線とRGB蛍光体の縞を加えます。0で従来の表示。")]
+    private float phosphorStrength;
+
     [Header("Noise")]
     [SerializeField, Range(0f, 1f)]
     private float noiseStrength = 0.18f;
@@ -131,6 +134,7 @@ public sealed class CRTFilterController : MonoBehaviour
     {
         masterStrength = Mathf.Clamp01(masterStrength);
         scanlineStrength = Mathf.Clamp01(scanlineStrength);
+        phosphorStrength = Mathf.Clamp01(phosphorStrength);
         noiseStrength = Mathf.Clamp01(noiseStrength);
         vignetteStrength = Mathf.Clamp01(vignetteStrength);
         chromaticStrength = Mathf.Clamp01(chromaticStrength);
@@ -263,6 +267,7 @@ public sealed class CRTFilterController : MonoBehaviour
         filterRenderer.SetSettings(
             masterStrength,
             scanlineStrength,
+            phosphorStrength,
             noiseStrength,
             vignetteStrength,
             chromaticStrength,
@@ -350,6 +355,7 @@ internal sealed class CRTFilterRenderer : MonoBehaviour
 {
     private static readonly int MasterStrengthId = Shader.PropertyToID("_MasterStrength");
     private static readonly int ScanlineStrengthId = Shader.PropertyToID("_ScanlineStrength");
+    private static readonly int PhosphorStrengthId = Shader.PropertyToID("_PhosphorStrength");
     private static readonly int NoiseStrengthId = Shader.PropertyToID("_NoiseStrength");
     private static readonly int VignetteStrengthId = Shader.PropertyToID("_VignetteStrength");
     private static readonly int ChromaticStrengthId = Shader.PropertyToID("_ChromaticStrength");
@@ -359,6 +365,7 @@ internal sealed class CRTFilterRenderer : MonoBehaviour
     private Material material;
     private float masterStrength;
     private float scanlineStrength;
+    private float phosphorStrength;
     private float noiseStrength;
     private float vignetteStrength;
     private float chromaticStrength;
@@ -439,6 +446,7 @@ internal sealed class CRTFilterRenderer : MonoBehaviour
     public void SetSettings(
         float master,
         float scanline,
+        float phosphor,
         float noise,
         float vignette,
         float chromatic,
@@ -446,6 +454,7 @@ internal sealed class CRTFilterRenderer : MonoBehaviour
     {
         masterStrength = Mathf.Clamp01(master);
         scanlineStrength = Mathf.Clamp01(scanline);
+        phosphorStrength = Mathf.Clamp01(phosphor);
         noiseStrength = Mathf.Clamp01(noise);
         vignetteStrength = Mathf.Clamp01(vignette);
         chromaticStrength = Mathf.Clamp01(chromatic);
@@ -475,6 +484,7 @@ internal sealed class CRTFilterRenderer : MonoBehaviour
 
         material.SetFloat(MasterStrengthId, masterStrength);
         material.SetFloat(ScanlineStrengthId, scanlineStrength);
+        material.SetFloat(PhosphorStrengthId, phosphorStrength);
         material.SetFloat(NoiseStrengthId, noiseStrength);
         material.SetFloat(VignetteStrengthId, vignetteStrength);
         material.SetFloat(ChromaticStrengthId, chromaticStrength);

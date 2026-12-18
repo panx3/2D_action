@@ -120,9 +120,8 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         var ghost = _ghosts[0];
         if (pressBody != null)
         {
-            if (ghost.sortingLayerID != pressBody.sortingLayerID) ghost.sortingOrder = pressBody.sortingOrder;
             ghost.sortingLayerID = pressBody.sortingLayerID;
-            ghost.sortingOrder = Mathf.Max(ghost.sortingOrder, pressBody.sortingOrder + 1);
+            ghost.sortingOrder = pressBody.sortingOrder - 1;
             _pixelRenderer.sortingLayerID = ghost.sortingLayerID;
             _pixelRenderer.sortingOrder = ghost.sortingOrder + 1;
         }
@@ -132,6 +131,14 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         _crushFootWorld = ghost.transform.TransformPoint(_crushFoot);
         _crushBaseScale = ghost.transform.localScale;
         _crushSpriteHeight = Mathf.Max(.01f, bounds.size.y * Mathf.Abs(_crushBaseScale.y));
+        // The animation frames include transparent padding. Pin the compression to the
+        // same foot and head planes that triggered the pinch, before physics is suspended.
+        if (player.TryGetComponent<Collider2D>(out var hitbox) && hitbox.bounds.size.y > 0f)
+        {
+            _crushFootWorld.y = hitbox.bounds.min.y;
+            _crushFoot = ghost.transform.InverseTransformPoint(_crushFootWorld);
+            _crushSpriteHeight = hitbox.bounds.size.y;
+        }
         UpdatePresentation();
     }
 
@@ -301,7 +308,7 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         {
             Transform ghost = _ghosts[0].transform;
             float clearance = _crushPressBody != null
-                ? (_crushPressBody.bounds.min.y - _crushFootWorld.y) / _crushSpriteHeight
+                ? (_crushPressBody.transform.position.y - _crushFootWorld.y) / _crushSpriteHeight
                 : Mathf.Lerp(1f, _crushScale.y, Mathf.Clamp01(_clock / _crushBeat));
             // 下降する板に頂点を合わせ、上昇しても分解中のシルエットは膨らませない。
             _crushHeightScale = Mathf.Clamp(clearance, _crushScale.y, _crushHeightScale);
@@ -322,7 +329,7 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
             _block.SetVector("_Pixels", new Vector4(rect.width, rect.height, 0f, 0f));
             _block.SetFloat("_Progress", _rebuilding ? 1f - t : Mathf.InverseLerp(.12f, .9f, t));
             _block.SetFloat("_Phase", _clock);
-            float flash = _crushBeat > 0f ? Mathf.Clamp01(1f - _clock / .055f) : 1f - Mathf.Clamp01(t * 5f);
+            float flash = _crushBeat > 0f ? 0.35f * Mathf.Clamp01(1f - _clock / .055f) : 1f - Mathf.Clamp01(t * 5f);
             _block.SetFloat("_Flash", _rebuilding ? Mathf.Max(0f, 1f - Mathf.Abs(t - .75f) / .25f) * .3f : flash);
             _block.SetFloat("_Rebuild", _rebuilding ? Mathf.Sin(t * Mathf.PI) : 0f);
             _block.SetFloat("_Fall", _falling && !_rebuilding ? 1f : 0f);

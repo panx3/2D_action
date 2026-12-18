@@ -26,42 +26,72 @@ public sealed class ElectricEquipmentVisuals : MonoBehaviour
     [SerializeField, Min(0.01f)] private float connectionDuration = 0.8f;
     [SerializeField, Min(0f)] private float releaseDuration = 0.18f;
 
-    private bool wasConducting;
+    private bool wasConducting, wasPowered;
+    private ElectricArcEffect contactFlash;
+    private float strikeAge = 1f, sourceClock;
     private float connectionAge, tubeAge, copperLevel;
     private float releaseAge = float.PositiveInfinity;
     internal Color ArcColor => arcColor;
 
+    // The second broken end answers the first. Leave a clear rest between pairs.
+    private static float StandbyAge(float delay) => Mathf.Clamp01(Mathf.Repeat(Time.time - delay, 2.1f) / 0.24f);
+
+    private void DrawContactFlash(Vector2 tip, bool powered, float dt, float intensity)
+    {
+        bool started = powered && !wasPowered;
+        wasPowered = powered;
+        if (started)
+        {
+            if (contactFlash == null) contactFlash = gameObject.AddComponent<ElectricArcEffect>();
+            contactFlash.UseFilaments = true;
+            contactFlash.Tint = arcColor;
+            strikeAge = 0f;
+        }
+        else
+        {
+            if (strikeAge >= 1f) return;
+            strikeAge = powered ? Mathf.Min(1f, strikeAge + dt / 0.38f) : 1f;
+        }
+        contactFlash.DrawCircuitStrike(tip, strikeAge, intensity);
+    }
+
     internal void DrawSource(ElectricArcEffect ambient, ElectricArcEffect terminal, Vector2 center,
-        SpriteRenderer contact, bool conducting, bool powered, float intensity)
+        SpriteRenderer contact, bool conducting, bool powered, float intensity, float dt)
     {
         AlignCable(center);
+        DrawContactFlash(center, powered, dt, intensity);
+        float call = !conducting && !powered ? StandbyAge(0f) : 1f;
         ambient.Tint = terminal.Tint = arcColor;
-        ReadPulse(Time.time, arcFrequency * (conducting ? 1.3f : 1f), 0.145f, out float arcAge, out int arcSeed);
-        ReadPulse(Time.time + 0.21f, sparkFrequency, 0.155f, out float sparkAge, out int sparkSeed);
+        sourceClock += dt;
+        ReadPulse(sourceClock, arcFrequency * (conducting ? 1.3f : 1f), 0.145f, out float arcAge, out int arcSeed);
+        ReadPulse(sourceClock + 0.21f, sparkFrequency, 0.155f, out float sparkAge, out int sparkSeed);
         float sphereRadius = sphereDischargeRadius * sphere.TransformVector(Vector3.right).magnitude;
         ambient.DrawCoilDischarge(sphere.position, winding.position, CableDirection, arcAge, arcSeed,
             arcRange * (conducting ? 0.96f : 0.68f), sphereRadius, intensity * (conducting ? 1f : 0.83f), conducting);
         if (contact != null)
         {
             Vector2 target = ElectricArcEffect.ClosestOutlinePoint(contact, center);
-            terminal.DrawConnectionPulse(center, target, 1f, intensity * (1f - arcAge * arcAge));
+            if (powered) terminal.Tint = new Color(0.55f, 1f, 0.85f);
+            terminal.DrawConnectionPulse(center, target, 1f, intensity * (conducting ? 1f : 1f - arcAge * arcAge));
         }
         else
         {
-            terminal.DrawCableDischarge(center, CableDirection, sparkAge, sparkSeed, sparkSize, intensity);
+            terminal.DrawCableDischarge(center, CableDirection, Mathf.Min(call, sparkAge), sparkSeed,
+                sparkSize * (call < 1f ? 1.55f : 1f), intensity);
         }
         float charge = Mathf.Clamp01(intensity);
         float flicker = 1f - arcAge;
-        float idleGlow = 0.18f + 0.08f * Mathf.Sin(Time.time * 6f);
+        float idleGlow = 0.18f + 0.08f * Mathf.Sin(sourceClock * 6f);
         SetLight(coilGlow, charge * Mathf.Clamp01(idleGlow + 0.64f * flicker + (contact != null ? 0.18f : 0f)));
         SetLight(poweredGlow, powered ? charge * (0.86f + 0.14f * flicker) : 0f);
-        SetLight(copperGlow, charge * (conducting ? 0.8f + 0.2f * flicker : 0.1f + 0.65f * (1f - sparkAge)));
+        SetLight(copperGlow, charge * (conducting ? 0.8f + 0.2f * flicker : Mathf.Max(1f - call, 0.1f + 0.65f * (1f - sparkAge))));
     }
 
     internal void DrawReceiver(ElectricArcEffect terminal, ElectricArcEffect chain, ElectricArcEffect bridge, ElectricArcEffect insulatorArc,
-        MorningStarLauncher launcher, Vector2 tip, bool conducting, bool powered, bool towardBall, float dt, float intensity)
+        MorningStarLauncher launcher, Vector2 tip, bool conducting, bool powered, bool towardBall, float dt, float intensity, float charge)
     {
         AlignCable(tip);
+        DrawContactFlash(tip, powered, dt, intensity);
         terminal.Tint = chain.Tint = bridge.Tint = arcColor;
         if (conducting)
         {
@@ -74,14 +104,15 @@ public sealed class ElectricEquipmentVisuals : MonoBehaviour
         }
         wasConducting = conducting;
 
-        float startProgress = Mathf.Clamp01(connectionAge / Mathf.Max(0.01f, connectionDuration));
+        float startProgress = powered ? 1f : Mathf.Max(charge, Mathf.Clamp01(connectionAge / Mathf.Max(0.01f, connectionDuration)));
         bool reachedReceiver = conducting && startProgress >= 0.72f;
         bool standby = !powered && !conducting && releaseAge >= releaseDuration;
+        float response = standby ? StandbyAge(0.34f) : 1f;
         // The standby marker is a reflected light on the break and a small pilot lamp.
         // The glass tubes light up as current reaches the unit.
         float standbyPulse = standby ? 0.5f + 0.5f * Mathf.Sin(Time.time * 5f) : 0f;
-        SetLight(standbyGlow, standby ? 0.62f + 0.35f * standbyPulse : 0f);
-        UpdateLights(powered || reachedReceiver, reachedReceiver, standby ? 0.48f + 0.34f * standbyPulse : 0f, dt);
+        SetLight(standbyGlow, standby ? Mathf.Max(1f - response, 0.62f + 0.35f * standbyPulse) : 0f);
+        UpdateLights(powered || reachedReceiver, reachedReceiver, standby ? Mathf.Max(1f - response, 0.48f + 0.34f * standbyPulse) : 0f, dt);
 
         if (powered && conducting && firstInsulator != null && secondInsulator != null)
         {
@@ -100,6 +131,11 @@ public sealed class ElectricEquipmentVisuals : MonoBehaviour
             ? Mathf.Clamp01(connectionAge / contactSparkDuration)
             : releaseDuration > 0f ? Mathf.Clamp01(releaseAge / releaseDuration) : 1f;
         float sparkReach = sparkSize * (conducting ? 1.55f : 0.55f);
+        if (response < 1f)
+        {
+            sparkAge = response;
+            sparkReach = sparkSize * 1.55f;
+        }
         ReadPulse(connectionAge, arcFrequency, 0.21f, out float flowAge, out int seed);
         if (conducting && startProgress >= 1f)
         {
@@ -110,24 +146,21 @@ public sealed class ElectricEquipmentVisuals : MonoBehaviour
             ? startProgress < 1f ? Mathf.InverseLerp(0.72f, 1f, startProgress) : flowAge
             : 1f;
         terminal.DrawCableDischarge(tip, CableDirection, sparkAge, seed, sparkReach,
-            intensity * (conducting ? 1f : 0.45f), cableProgress, arcRange, receiverFeedRoute, connectionBurst);
+            intensity * (conducting || response < 1f ? 1f : 0.45f), cableProgress, arcRange, receiverFeedRoute, connectionBurst);
 
         if (!conducting || launcher == null || arcFrequency <= 0f || arcRange <= 0f || intensity <= 0f)
         {
             chain.Hide();
             bridge.Hide();
         }
-        else if (startProgress < 0.5f)
+        else if (!powered || strikeAge < 0.75f)
         {
-            chain.DrawChainPulse(launcher, 2f * startProgress, intensity, arcRange, towardBall);
-            bridge.Hide();
-        }
-        else if (startProgress < 0.72f)
-        {
-            chain.Hide();
+            float strength = intensity * (powered ? 1f - Mathf.InverseLerp(0.35f, 0.75f, strikeAge) : 1f);
+            if (powered) chain.Tint = bridge.Tint = new Color(0.55f, 1f, 0.85f);
+            chain.DrawChainPulse(launcher, Mathf.Min(1f, 2f * startProgress), strength, arcRange, towardBall, trace: true);
             Vector2 origin = towardBall ? launcher.BallBody.position : launcher.VisualRopeAnchorWorld;
             bridge.DrawConnectionPulse(origin, tip,
-                Mathf.InverseLerp(0.5f, 0.72f, startProgress), intensity);
+                Mathf.InverseLerp(0.5f, 0.72f, startProgress), strength);
         }
         else
         {
@@ -139,6 +172,9 @@ public sealed class ElectricEquipmentVisuals : MonoBehaviour
     internal void ResetLights()
     {
         wasConducting = false;
+        wasPowered = false;
+        strikeAge = 1f;
+        if (contactFlash != null) contactFlash.Hide();
         connectionAge = tubeAge = copperLevel = 0f;
         releaseAge = float.PositiveInfinity;
         SetLight(copperGlow, 0f);

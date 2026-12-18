@@ -26,6 +26,7 @@ internal sealed class Stage2SunFlare : MonoBehaviour
     private Vector4 sun;
     private float intensity;
     private float directSunlight;
+    internal float AirshipCover { get; private set; }
 
     internal static Vector4 SunPosition(Camera camera)
     {
@@ -72,6 +73,7 @@ internal sealed class Stage2SunFlare : MonoBehaviour
 
     private void LateUpdate()
     {
+        AirshipCover = 0;
         if (targetCamera == null || !targetCamera.isActiveAndEnabled)
         {
             flareRenderer.enabled = false;
@@ -91,11 +93,14 @@ internal sealed class Stage2SunFlare : MonoBehaviour
         var ship = new Silhouette(airship, targetCamera, true);
         float coreVisible = Transmission(position, stone, ship);
         float visibility = coreVisible;
+        float covered = ship.Coverage(position);
         for (int i = 1; i < Samples.Length; i++)
         {
             Vector2 point = (Vector2)position + Samples[i] * sun.z;
             visibility += Transmission(point, stone, ship);
+            covered += ship.Coverage(point);
         }
+        AirshipCover = covered / Samples.Length * sun.w;
         strength *= visibility / Samples.Length * Mathf.Lerp(0.16f, 1, coreVisible);
         if (strength <= 0.001f)
         {
@@ -122,6 +127,7 @@ internal sealed class Stage2SunFlare : MonoBehaviour
 
     internal void Hide()
     {
+        AirshipCover = 0;
         enabled = false;
         flareRenderer.enabled = false;
     }

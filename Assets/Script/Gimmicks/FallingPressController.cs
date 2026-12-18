@@ -91,6 +91,32 @@ public sealed class FallingPressController : MonoBehaviour
     public float CurrentClearance => UndersideY - transform.position.y;
     public bool HasSafeClearance => (IsBallBlocked || IsStandBlocked) && CurrentClearance >= requiredPlayerClearance;
     public PressBallStandController BallStand => ballStand;
+    internal float HeadWidth => width;
+    internal float Stroke => travelDistance;
+    internal LayerMask SupportLayers => floorLayers;
+    internal float WarningProgress => State == CycleState.Warning ? Mathf.Clamp01(elapsed / warningTime) : 0;
+    internal Vector2? BallContact { get; private set; }
+    internal event System.Action<FallingPressController> Landed;
+
+    internal Transform HeadVisual => body.transform.parent;
+    internal Transform PistonVisual => pistons[0].parent;
+    internal void VibrateBall(Vector2 offset)
+    {
+        if (launcher != null) launcher.ApplyPressVibration(offset);
+    }
+
+    internal void PlayPressureSound(AudioClip clip, float volume)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip, volume);
+    }
+
+    internal void Strain(int count)
+    {
+        if (!BallContact.HasValue) return;
+        var emitter = impactSparks != null ? impactSparks : launcher != null && launcher.BallBody != null
+            ? launcher.BallBody.GetComponent<MorningStarImpactSparks>() : null;
+        if (emitter != null) emitter.PlayPressCrush(BallContact.Value, Mathf.Min(count, impactSparkCount));
+    }
 
     private void Awake()
     {
@@ -201,6 +227,8 @@ public sealed class FallingPressController : MonoBehaviour
     private void FixedUpdate()
     {
         if (head == null || (registeredLeader != null && registeredLeader.isActiveAndEnabled && registeredLeader.head != null)) return;
+        BallContact = null;
+        foreach (var linked in linkedHeads) linked.BallContact = null;
         float dt = Time.fixedDeltaTime;
         float bottom = transform.position.y + contactSkin, top = bottom + travelDistance;
         float y = head.position.y, next = y;
@@ -224,6 +252,7 @@ public sealed class FallingPressController : MonoBehaviour
                 {
                     next = y - allowed;
                     CycleState blocked = onBall ? CycleState.BallBlocked : onFloor ? (next <= bottom + Physics2D.defaultContactOffset ? CycleState.BottomWait : CycleState.FloorBlocked) : CycleState.StandBlocked;
+                    if (onBall) BallContact = point;
                     if (State != blocked) { Enter(blocked); Impact(onBall, point); }
                     if (elapsed >= bottomWait) Enter(CycleState.Rising);
                 }
@@ -273,6 +302,7 @@ public sealed class FallingPressController : MonoBehaviour
                 phase = stop.onBall ? CycleState.BallBlocked : stop.onFloor
                     ? (next <= bottom + Physics2D.defaultContactOffset ? CycleState.BottomWait : CycleState.FloorBlocked)
                     : CycleState.StandBlocked;
+                if (stop.onBall) stop.source.BallContact = stop.point;
                 if (State != phase) stop.source.Impact(stop.onBall, stop.point);
             }
             else if (next <= bottom)
@@ -459,6 +489,7 @@ public sealed class FallingPressController : MonoBehaviour
 
     private void Impact(bool onBall, Vector2 point)
     {
+        if (!onBall && point.y <= transform.position.y + contactSkin + 0.1f) Landed?.Invoke(this);
         AudioClip clip = onBall ? ballImpact : floorImpact;
         if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
         var ballSparks = impactSparks != null ? impactSparks : launcher != null && launcher.BallBody != null

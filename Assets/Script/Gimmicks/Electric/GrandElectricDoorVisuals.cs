@@ -47,6 +47,12 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
     private readonly List<Color32> pulseColors = new List<Color32>(512);
     private readonly List<int> pulseTriangles = new List<int>(768);
     private float pulseClock;
+    private const float InletTime = 0.36f;
+    private const float CircuitTime = 0.96f;
+    private float circuitAge = float.PositiveInfinity;
+    private bool hadPower;
+    private ElectricArcEffect inletStrike;
+    private AudioClip connectionChime;
     private ParticleSystem steam;
     private ParticleSystem mechanicalSparks;
     private System.Random sparkRandom;
@@ -77,6 +83,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
             MakeSteam();
         }
         if (mechanicalSparkMaterial != null) MakeMechanicalSparks();
+        if (mechanismAudio != null) connectionChime = MakeConnectionChime();
     }
 
     private void Start()
@@ -278,8 +285,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         float dt = door.IsPresentationControlled ? Time.unscaledDeltaTime : Time.deltaTime;
         clock += dt;
         impactRemaining = Mathf.Max(0f, impactRemaining - dt);
-        float power = door.ChargeProgress;
-        float flow = AdvancePowerFlow(power, dt);
+        float flow = AdvancePowerFlow(dt, out float power, out float surge);
         float opening = door.OpeningProgress;
         float unlock = door.UnlockProgress;
         bool moving = opening > 0f && opening < 1f;
@@ -300,7 +306,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
                 if (renderer == null) continue;
                 renderer.GetPropertyBlock(block);
                 block.SetFloat(PowerId, power);
-                block.SetFloat(PulseId, power > 0f && !door.IsFullyOpen ? (Mathf.Sin(clock * 15f) * 0.5f + 0.5f) * 0.16f : 0f);
+                block.SetFloat(PulseId, power > 0f && !door.IsFullyOpen ? (Mathf.Sin(clock * 15f) * 0.5f + 0.5f) * 0.16f + surge : 0f);
                 block.SetFloat(FlowId, flow);
                 renderer.SetPropertyBlock(block);
             }
@@ -325,7 +331,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
             float stop = Mathf.Sin((0.22f - impactRemaining) * 68f) * impactRemaining * 0.22f;
             vibrationRoot.localPosition = vibrationRest + Vector3.right * (motor + stop);
         }
-        DrawPowerLead(power, flow);
+        DrawPowerLead(hadPower ? 1f : power, flow);
     }
 
     private void UpdateRotorDrums(float opening)
@@ -340,12 +346,46 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
                 drum.sprite = artwork;
     }
 
-    private float AdvancePowerFlow(float power, float deltaTime)
+    private float AdvancePowerFlow(float deltaTime, out float power, out float surge)
     {
-        if (power <= 0.01f || door.IsFullyOpen || (receiver != null && receiver.UsesConnectionLeadIn && !receiver.IsPowered))
+        bool staged = receiver != null && receiver.UsesConnectionLeadIn;
+        power = staged && !receiver.IsPowered ? 0f : door.ChargeProgress;
+        surge = 0f;
+        if (power <= 0.01f || door.IsFullyOpen)
         {
+            if (!float.IsPositiveInfinity(circuitAge) && inletStrike != null) inletStrike.Hide();
+            hadPower = staged && receiver.IsPowered;
+            circuitAge = float.PositiveInfinity;
             pulseClock = 0f;
             return -1f;
+        }
+
+        if (staged && !hadPower)
+        {
+            hadPower = true;
+            circuitAge = 0f;
+            if (mechanismAudio != null && connectionChime != null) mechanismAudio.PlayOneShot(connectionChime, 0.74f);
+            if (inletStrike == null) inletStrike = gameObject.AddComponent<ElectricArcEffect>();
+        }
+        else if (circuitAge < CircuitTime + 0.30f)
+        {
+            float previous = circuitAge;
+            circuitAge += deltaTime;
+            if (previous < InletTime + 0.38f && circuitAge >= InletTime)
+            {
+                float age = (circuitAge - InletTime) / 0.38f;
+                inletStrike.DrawCircuitStrike(transform.TransformPoint(powerInlet), age, receiver.EffectIntensity);
+            }
+        }
+
+        // Focus takes 0.5s, then the bolts release over 0.55s. Reach the motor just before it turns.
+        if (circuitAge < CircuitTime + 0.20f)
+        {
+            power = Mathf.SmoothStep(0f, 1f, (circuitAge - InletTime) / 0.26f);
+            if (circuitAge < InletTime) return InletFlowPosition * circuitAge / InletTime;
+            float age = circuitAge - InletTime;
+            surge = Mathf.Clamp01(1f - Mathf.Abs(circuitAge - CircuitTime) / 0.20f);
+            return Mathf.LerpUnclamped(InletFlowPosition, 1f, age / (CircuitTime - InletTime));
         }
 
         pulseClock = Mathf.Repeat(pulseClock + deltaTime, 1.2f / 0.9f);
@@ -364,7 +404,10 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         cable.positionCount = 2;
         cable.SetPosition(0, start);
         cable.SetPosition(1, inlet);
-        cable.startColor = cable.endColor = new Color(0.24f, 0.16f, 0.08f, 0.4f);
+        float live = Mathf.SmoothStep(0f, 1f, (circuitAge - InletTime) / 0.08f)
+            * (1f - Mathf.SmoothStep(0f, 1f, (circuitAge - CircuitTime) / 0.30f));
+        cable.startColor = cable.endColor = Color.Lerp(new Color(0.24f, 0.16f, 0.08f, 0.4f),
+            new Color(0.95f, 0.52f, 0.18f, 0.68f), live);
         if (!pulse.enabled) return;
 
         float length = Vector3.Distance(start, inlet);
@@ -389,7 +432,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
 
         byte alpha = (byte)Mathf.RoundToInt(Mathf.Lerp(96f, 230f, power));
         var amber = new Color32(222, 103, 35, 0);
-        var core = new Color32(255, 225, 157, alpha);
+        var core = new Color32(255, 247, 195, alpha);
         Vector3 direction = (inlet - start).normalized;
         int steps = Mathf.CeilToInt((end - tail) / CurrentPixelSize);
         Vector2Int? previous = null;
@@ -415,6 +458,11 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
 
             }
             AddCurrentPixel(pixel, point.z, color);
+            if (hadPower && brightness > 0.35f)
+            {
+                AddCurrentPixel(pixel + Vector2Int.up, point.z, color);
+                AddCurrentPixel(pixel + Vector2Int.down, point.z, color);
+            }
             previous = pixel;
         }
 
@@ -443,6 +491,33 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         pulseTriangles.Add(vertex + 3);
     }
 
+    // Relay clicks and rising resonances, timed to the inlet, bolt bank and motor.
+    private static AudioClip MakeConnectionChime()
+    {
+        const int rate = 24000;
+        var samples = new float[rate * 3 / 2];
+        var noise = new System.Random(81);
+        void Strike(float time, float hz, float gain)
+        {
+            int start = Mathf.RoundToInt(time * rate);
+            for (int i = start; i < samples.Length; i++)
+            {
+                float t = (i - start) / (float)rate;
+                float phase = 2f * Mathf.PI * hz * t;
+                float ring = Mathf.Sin(phase) + 0.28f * Mathf.Sin(phase * 2.012f) + 0.13f * Mathf.Sin(phase * 4.07f);
+                float click = ((float)noise.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 120f);
+                samples[i] += gain * Mathf.Clamp01(500f * t) * (ring * Mathf.Exp(-t * 9f) + click);
+            }
+        }
+        Strike(InletTime, 330f, 0.36f);
+        Strike((InletTime + CircuitTime) * 0.5f, 495f, 0.34f);
+        Strike(CircuitTime, 660f, 0.37f);
+        Strike(CircuitTime, 165f, 0.30f);
+        var clip = AudioClip.Create("Circuit closed", samples.Length, 1, rate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
     public void PlayStopImpact()
     {
         impactRemaining = 0.22f;
@@ -455,6 +530,9 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         if (cable != null) cable.enabled = false;
         if (pulse != null) pulse.enabled = false;
         pulseClock = 0f;
+        hadPower = false;
+        circuitAge = float.PositiveInfinity;
+        if (inletStrike != null) inletStrike.Hide();
         if (steam != null) steam.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         if (mechanicalSparks != null) mechanicalSparks.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
         nextSparkBurst = 0f;
@@ -465,5 +543,9 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         if (cable != null) cable.enabled = true;
         if (door != null) previousSparkOpening = door.OpeningProgress;
     }
-    private void OnDestroy() { if (pulseMesh != null) Destroy(pulseMesh); }
+    private void OnDestroy()
+    {
+        if (pulseMesh != null) Destroy(pulseMesh);
+        if (connectionChime != null) Destroy(connectionChime);
+    }
 }

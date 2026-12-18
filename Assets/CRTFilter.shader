@@ -8,7 +8,7 @@ Shader "Hidden/IronBallGirl/CRTFilter"
         #include "UnityCG.cginc"
         sampler2D _MainTex;
         float4 _MainTex_TexelSize;
-        float _MasterStrength, _ScanlineStrength, _NoiseStrength, _VignetteStrength;
+        float _MasterStrength, _ScanlineStrength, _PhosphorStrength, _NoiseStrength, _VignetteStrength;
         float _ChromaticStrength, _ContrastStrength, _CRTTime;
         float _OverlayActive, _OverlayGlass, _OverlayBlend;
         float4 _OverlayShape; // curvature, vignette, acquisition pulse, screen scale
@@ -68,8 +68,23 @@ Shader "Hidden/IronBallGirl/CRTFilter"
                 float row = uv.y/max(abs(_MainTex_TexelSize.y),0.000001);
                 float scan = 0.5+0.5*sin(row*UNITY_PI);
                 float scanStrength = lerp(0.12*_MasterStrength*_ScanlineStrength,_OverlaySignal.x,blend);
-                color *= 1-scan*scanStrength;
                 float2 cell = floor(uv/max(abs(_MainTex_TexelSize.xy),float2(0.000001,0.000001)));
+                float beam = 1-scan*scanStrength;
+                if (_PhosphorStrength > 0 && _OverlayActive < 0.5)
+                {
+                    // Keep the grille screen-locked and repeat on whole rows at every resolution.
+                    float pitch = max(2.0, round(abs(_MainTex_TexelSize.w) / 360.0));
+                    float wave = cos(2.0 * UNITY_PI * frac(cell.y / pitch));
+                    float luma = saturate(dot(color, float3(0.2126, 0.7152, 0.0722)));
+                    // Modulate around the original brightness so dark scenery retains its detail.
+                    float depth = lerp(0.23, 0.115, sqrt(luma));
+                    float signal = 1 - _MasterStrength * _ScanlineStrength * (0.035 + depth * wave);
+                    beam = lerp(beam, signal, _PhosphorStrength);
+                    float stripe = floor(frac((cell.x + 0.5) / 3.0) * 3.0);
+                    float3 grille = 1 - saturate(abs(stripe - float3(0, 1, 2)));
+                    color *= 1 + (grille - 1.0/3.0) * (0.105 * _MasterStrength * _PhosphorStrength);
+                }
+                color *= beam;
                 float noise = Random(cell+floor(_CRTTime*24)*float2(17,31))-0.5;
                 color += noise*lerp(0.06*_MasterStrength*_NoiseStrength,_OverlaySignal.y,blend);
                 float aspect = abs(_MainTex_TexelSize.y/_MainTex_TexelSize.x);

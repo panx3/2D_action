@@ -8,6 +8,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
         _AtmosphereStrength ("霞の強さ", Range(0,1)) = 0.3
         _Saturation ("彩度", Range(0,1)) = 0.9
         [HideInInspector] _SV_Active ("Visual active", Float) = 0
+        [HideInInspector] _SV_WindowPower ("Factory power", Vector) = (0,0,0,0)
         [HideInInspector] _SV_Tint ("Visual tint", Color) = (1,1,1,1)
         [HideInInspector] _SV_Tone ("Contrast, saturation, distance, lighting", Vector) = (1,1,0,0)
         [HideInInspector] _SV_Blur ("Strength, radius, peripheral, range", Vector) = (0,0,0,0.6)
@@ -50,6 +51,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
             #include "Stage2Sunset.cginc"
             float4 _MainTex_TexelSize;
             float _SV_Active, _SV_Layer, _SV_Time;
+            float4 _SV_WindowPower;
             float _SV_DepthBlur, _SV_FarExposure;
             float4 _SV_SpriteUV;
             float4 _SV_Tint, _SV_Tone, _SV_Blur, _SV_Fog, _SV_Atmosphere, _SV_FogColor, _SV_Sunset;
@@ -135,6 +137,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
             fixed4 AtmosphereFrag(VisualOutput input) : SV_Target
             {
                 fixed4 c = SampleSpriteTexture(input.uv);
+                float windowMask = smoothstep(0.54, 0.91, c.r) * smoothstep(0.16, 0.46, c.r - c.b);
                 // Stage2 cuts out the smoke drawn over the chimneys before drawing its moving plumes.
                 if (_SV_PaintedSmoke.x > 0 && c.a > 0 && c.r >= _SV_PaintedSmoke.y)
                 {
@@ -185,6 +188,15 @@ Shader "IronBallGirl/Background Aerial Perspective"
                     c.rgb=lerp(c.rgb,_SV_FogColor.rgb,fog);
                     if (_SV_Sunset.x > 0.001) c.rgb = ApplySunset(c.rgb, input.uv, input.world, n, sourceLuminance);
                     c.rgb*=ScreenVisualLight(input.world,_SV_Layer,_SV_Tone.w);
+                    if (_SV_WindowPower.x > 0 && windowMask > 0)
+                    {
+                        // Stagger warm window banks in texture space so they stay on the buildings.
+                        float2 bank = floor(input.uv * float2(32, 12));
+                        float delay = frac(dot(bank, float2(0.38197, 0.713))) * 0.83;
+                        float on = smoothstep(delay, delay + 0.12, _SV_WindowPower.y);
+                        float3 lit = c.rgb + (1 - c.rgb) * float3(1, 0.63, 0.21) * (0.35 + 0.28 * _SV_WindowPower.z);
+                        c.rgb = lerp(c.rgb, lerp(c.rgb * 0.43, lit, on), windowMask);
+                    }
                 }
                 if (_SolidSilhouette > 0.5) c.a = step(0.42, coverage);
                 c.rgb *= c.a;

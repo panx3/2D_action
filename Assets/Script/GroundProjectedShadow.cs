@@ -18,6 +18,8 @@ public sealed class GroundProjectedShadow : MonoBehaviour
 
     private readonly RaycastHit2D[] hits = new RaycastHit2D[12];
     private ContactFilter2D filter;
+    internal SpriteRenderer Contact => groundShadow;
+    internal Collider2D Body => body;
 
     private void Awake()
     {

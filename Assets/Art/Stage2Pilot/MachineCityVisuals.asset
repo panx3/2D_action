@@ -32,6 +32,10 @@ MonoBehaviour:
     bloomEnabled: 1
     bloomIntensity: 0.85
     bloomThreshold: 0.12
+    frameLensShader: {fileID: 4800000, guid: a227b6a374972fa47b9c28157102855e, type: 3}
+    frameLensEnabled: 1
+    frameSoftness: 0.58
+    frameFalloff: 0.33
     farPetals:
       enabled: 0
       count: 10

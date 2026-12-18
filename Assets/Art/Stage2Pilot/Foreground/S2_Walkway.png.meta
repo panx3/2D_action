@@ -1,0 +1,589 @@
+fileFormatVersion: 2
+guid: 241dc8e6b046edc4ab2b24a5cf611bec
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8792920916158800842
+    second: S2_Walkway_0
+  - first:
+      213: -1549874581714836719
+    second: S2_Walkway_1
+  - first:
+      213: 8326826040769039417
+    second: S2_Walkway_2
+  - first:
+      213: -5720683132479081632
+    second: S2_Walkway_3
+  - first:
+      213: -4569209259993382228
+    second: S2_Walkway_4
+  - first:
+      213: -8701493101422831924
+    second: S2_Walkway_5
+  - first:
+      213: -5184115819519428752
+    second: S2_Walkway_6
+  - first:
+      213: -8727684917967762693
+    second: S2_Walkway_7
+  - first:
+      213: 1695976151119773632
+    second: S2_Walkway_8
+  - first:
+      213: 2001335569453964718
+    second: S2_Walkway_9
+  - first:
+      213: 8327272012059068942
+    second: S2_Walkway_10
+  - first:
+      213: -867385534449276059
+    second: S2_Walkway_11
+  - first:
+      213: 4098936412058632398
+    second: S2_Walkway_12
+  - first:
+      213: 4892528931496280206
+    second: S2_Walkway_13
+  - first:
+      213: 5481655799394368379
+    second: S2_Walkway_14
+  - first:
+      213: 806081707159683141
+    second: S2_Walkway_15
+  - first:
+      213: 308206047096286119
+    second: S2_Walkway_16
+  - first:
+      213: -4891160923726632829
+    second: S2_Walkway_17
+  - first:
+      213: 8766791804925674728
+    second: S2_Walkway_18
+  - first:
+      213: 6127958297359609869
+    second: S2_Walkway_19
+  - first:
+      213: 6958803553360738746
+    second: S2_Walkway_20
+  - first:
+      213: 213373391519360964
+    second: S2_Walkway_21
+  - first:
+      213: -8729888490744982716
+    second: S2_Walkway_22
+  - first:
+      213: -3019268538417742534
+    second: S2_Walkway_23
+  - first:
+      213: -2964729478120387680
+    second: S2_Walkway_24
+  - first:
+      213: -3389953327595282584
+    second: S2_Walkway_25
+  - first:
+      213: -4693398717068177117
+    second: S2_Walkway_26
+  - first:
+      213: -457990746986194231
+    second: S2_Walkway_27
+  - first:
+      213: 8885059603868472819
+    second: S2_Walkway_28
+  - first:
+      213: -5647696399493560254
+    second: S2_Walkway_29
+  - first:
+      213: 4626321227686138426
+    second: S2_Walkway_30
+  - first:
+      213: 6092285673760883066
+    second: S2_Walkway_31
+  - first:
+      213: 655491326163013754
+    second: S2_Walkway_32
+  - first:
+      213: -452393911182424432
+    second: S2_Walkway_33
+  - first:
+      213: -4292429945123210019
+    second: S2_Walkway_34
+  - first:
+      213: -1260726852813643625
+    second: S2_Walkway_35
+  - first:
+      213: 5849298696948135415
+    second: S2_Walkway_36
+  - first:
+      213: -4019839955712067256
+    second: S2_Walkway_37
+  - first:
+      213: 135285014749142918
+    second: S2_Walkway_38
+  - first:
+      213: 3009840338949780963
+    second: S2_Walkway_39
+  - first:
+      213: -8388568351260152585
+    second: S2_Walkway_40
+  - first:
+      213: -6876347229874723232
+    second: S2_Walkway_41
+  - first:
+      213: 3666467801495256815
+    second: S2_Walkway_42
+  - first:
+      213: 2808453631563473582
+    second: S2_Walkway_43
+  - first:
+      213: 5654588245140365076
+    second: S2_Walkway_44
+  - first:
+      213: -2971314879749613364
+    second: S2_Walkway_45
+  - first:
+      213: -4153683040159164385
+    second: S2_Walkway_46
+  - first:
+      213: 5862142992689038391
+    second: S2_Walkway_47
+  - first:
+      213: 8432760100000234277
+    second: S2_Walkway_48
+  - first:
+      213: 6717588739476703460
+    second: S2_Walkway_49
+  - first:
+      213: -2744482097639941324
+    second: S2_Walkway_50
+  - first:
+      213: 3644251078226826261
+    second: S2_Walkway_51
+  - first:
+      213: -4121736496557840315
+    second: S2_Walkway_52
+  - first:
+      213: 2713271590604284492
+    second: S2_Walkway_53
+  - first:
+      213: -1914479415506148133
+    second: S2_Walkway_54
+  - first:
+      213: -3778132249821226812
+    second: S2_Walkway_55
+  - first:
+      213: 318026759987639691
+    second: S2_Walkway_56
+  - first:
+      213: -8627511953309527788
+    second: S2_Walkway_57
+  - first:
+      213: -5603336971296684110
+    second: S2_Walkway_58
+  - first:
+      213: -6484962264971343884
+    second: S2_Walkway_59
+  - first:
+      213: 3738780694532914948
+    second: S2_Walkway_60
+  - first:
+      213: -2483942992314729967
+    second: S2_Walkway_61
+  - first:
+      213: 5015838226696811871
+    second: S2_Walkway_62
+  - first:
+      213: 7308490716186127706
+    second: S2_Walkway_63
+  - first:
+      213: -593718857116801032
+    second: S2_Walkway_64
+  - first:
+      213: -6094624163215584987
+    second: S2_Walkway_65
+  - first:
+      213: -8417681829371095568
+    second: S2_Walkway_66
+  - first:
+      213: -4462707799675183176
+    second: S2_Walkway_67
+  - first:
+      213: -294637593130523457
+    second: S2_Walkway_68
+  - first:
+      213: 1397303574691514333
+    second: S2_Walkway_69
+  - first:
+      213: -5731237196860137123
+    second: S2_Walkway_70
+  - first:
+      213: 4460592002043844754
+    second: S2_Walkway_71
+  - first:
+      213: 2928418279541230982
+    second: S2_Walkway_72
+  - first:
+      213: -1532175556030147409
+    second: S2_Walkway_73
+  - first:
+      213: 8649362714574477765
+    second: S2_Walkway_74
+  - first:
+      213: -1426330127503021007
+    second: S2_Walkway_75
+  - first:
+      213: -1781836375871276391
+    second: S2_Walkway_76
+  - first:
+      213: 5650563278078878850
+    second: S2_Walkway_77
+  - first:
+      213: 7925854783207670176
+    second: S2_Walkway_78
+  - first:
+      213: -5569396561719431062
+    second: S2_Walkway_79
+  - first:
+      213: -1363128891466589480
+    second: S2_Walkway_80
+  - first:
+      213: 6364301441307033379
+    second: S2_Walkway_81
+  - first:
+      213: 938655167655348714
+    second: S2_Walkway_82
+  - first:
+      213: -6753961697971007465
+    second: S2_Walkway_83
+  - first:
+      213: -3435650023944381853
+    second: S2_Walkway_84
+  - first:
+      213: -5895692727708533977
+    second: S2_Walkway_85
+  - first:
+      213: 6144744542262479235
+    second: S2_Walkway_86
+  - first:
+      213: 3317569267153351183
+    second: S2_Walkway_87
+  - first:
+      213: 2505008553571898543
+    second: S2_Walkway_88
+  - first:
+      213: -7561173077967855543
+    second: S2_Walkway_89
+  - first:
+      213: -8438014066950813912
+    second: S2_Walkway_90
+  - first:
+      213: 29595121834169859
+    second: S2_Walkway_91
+  - first:
+      213: -2156818056259029743
+    second: S2_Walkway_92
+  - first:
+      213: -2111582616832081317
+    second: S2_Walkway_93
+  - first:
+      213: -4547754898523537271
+    second: S2_Walkway_94
+  - first:
+      213: -7027107326432534415
+    second: S2_Walkway_95
+  - first:
+      213: -665562076728806288
+    second: S2_Walkway_96
+  - first:
+      213: 8400104408471726227
+    second: S2_Walkway_97
+  - first:
+      213: -3965222855394459225
+    second: S2_Walkway_98
+  - first:
+      213: -4334566117290830524
+    second: S2_Walkway_99
+  - first:
+      213: -9018812653902618298
+    second: S2_Walkway_100
+  - first:
+      213: -7164939568405625489
+    second: S2_Walkway_101
+  - first:
+      213: 4192982192084337187
+    second: S2_Walkway_102
+  - first:
+      213: 7250864197334468330
+    second: S2_Walkway_103
+  - first:
+      213: -3495812457096232379
+    second: S2_Walkway_104
+  - first:
+      213: 3416897615018673829
+    second: S2_Walkway_105
+  - first:
+      213: -4321888055380050756
+    second: S2_Walkway_106
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 140
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: S2_BypassPipes
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 695
+        width: 674
+        height: 209
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2dc2499947462a348ace8ba741745917
+      internalID: -893205246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S2_MooringChain
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 695
+        width: 730
+        height: 201
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3181d6f21c1e57748a422929283a3c83
+      internalID: 1003067676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S2_PressureFins
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 395
+        width: 658
+        height: 233
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1b6311b825cf47c49bc65836a587cf57
+      internalID: 341060552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S2_CableBox
+      rect:
+        serializedVersion: 2
+        x: 742
+        y: 395
+        width: 782
+        height: 154
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c9905ee9fb930484bbdeab6e608501c9
+      internalID: -573448038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S2_PipeGarden
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 71
+        width: 707
+        height: 238
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6cc5a37f2f2164746912978a13342d4e
+      internalID: -57490781
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: S2_TornRailing
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 71
+        width: 745
+        height: 191
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 624e0fb867fcaf84e9b1c2e096a773df
+      internalID: -412763257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 60da0c1dfcdc3ce449e5b3b6f784b00b
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      S2_BypassPipes: -893205246
+      S2_CableBox: -573448038
+      S2_MooringChain: 1003067676
+      S2_PipeGarden: -57490781
+      S2_PressureFins: 341060552
+      S2_TornRailing: -412763257
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

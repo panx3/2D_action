@@ -70,9 +70,11 @@ Shader "IronBallGirl/Grand Gate Power"
                     #endif
                     s.rgb=lerp(s.rgb,lerp(darkCopper,litCopper,tone),masks.r);
                     float distance=_GateFlow-masks.b;
-                    float pulse=step(0.0,distance)*(1.0-smoothstep(0.018,0.14,distance));
-                    conduit=masks.g*charge*(0.16+0.78*pulse);
-                    spark=lerp(amber,hot,pulse*pulse);
+                    float pulse=step(0.0,distance)*(1.0-smoothstep(0.036,0.19,distance));
+                    // Keep the copper artwork between pulses. The unlock accent lights the whole route once.
+                    float peak=max(pulse,smoothstep(0.16,1.0,_GatePulse));
+                    conduit=masks.g*charge*(0.26+0.74*peak);
+                    spark=lerp(amber,hot,peak);
                 }
                 s.rgb*=lerp(1.0,lerp(0.10,1.0,charge)+_GatePulse*charge,mask);
                 float3 light=ScreenVisualLight(i.world,0,1);

@@ -39,8 +39,10 @@ internal sealed class Stage2ChimneySmoke : MonoBehaviour
         source = GetComponent<SpriteRenderer>();
     }
 
-    internal void SetDrawing(bool value, Material backgroundMaterial = null)
+    private float flow = 1;
+    internal void SetDrawing(bool value, Material backgroundMaterial = null, float strength = 1)
     {
+        flow = strength;
         value = value && backgroundMaterial != null && isActiveAndEnabled && source != null && sourceSprite != null && source.sprite == sourceSprite &&
             smokeMaterial != null && smokeMaterial.shader.isSupported && outlets.Length > 0;
         if (!value) backgroundMaterial = null;
@@ -114,7 +116,7 @@ internal sealed class Stage2ChimneySmoke : MonoBehaviour
             float radiusX = width * Mathf.Lerp(0.59f, 1.95f, age) * size;
             float radiusY = width * Mathf.Lerp(0.39f, 1.18f, age) * size;
             Color tint = Color.Lerp(smokeColor, new Color(0.79f, 0.57f, 0.40f), age * 0.62f);
-            tint.a = opacity * Mathf.SmoothStep(0, 1, age * 9f) * (1 - Mathf.SmoothStep(0.36f, 1, age));
+            tint.a = opacity * flow * Mathf.SmoothStep(0, 1, age * 9f) * (1 - Mathf.SmoothStep(0.36f, 1, age));
             vertices[vertex] = center + new Vector3(-radiusX, -radiusY);
             vertices[vertex + 1] = center + new Vector3(-radiusX, radiusY);
             vertices[vertex + 2] = center + new Vector3(radiusX, radiusY);

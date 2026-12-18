@@ -17,7 +17,7 @@ internal sealed class IndustrialAtmosphereField : System.IDisposable
     }
 
     internal void Tick(Camera camera, ScreenVisualProfile.IndustrialAirSettings settings, ScreenVisualProfile.Quality quality,
-        float sunsetContrast)
+        float sunsetContrast, Stage2FactorySequence factory = null)
     {
         if (camera == null || !camera.isActiveAndEnabled || !camera.orthographic)
         {
@@ -41,7 +41,9 @@ internal sealed class IndustrialAtmosphereField : System.IDisposable
         previousPosition = center;
         if (motionFrame != Time.frameCount)
         {
-            clock += Mathf.Clamp(Time.deltaTime, 0, 0.1f);
+            float dt = Mathf.Clamp(Time.deltaTime, 0, 0.1f);
+            clock += dt;
+            if (factory != null) travel.x -= dt * factory.Wind * 0.24f;
             motionFrame = Time.frameCount;
         }
 
@@ -49,8 +51,8 @@ internal sealed class IndustrialAtmosphereField : System.IDisposable
         if (quality == ScreenVisualProfile.Quality.Low) density *= 0.5f;
         else if (quality == ScreenVisualProfile.Quality.Medium) density *= 0.75f;
         float pixel = height / Mathf.Max(1, camera.pixelHeight);
-        far.Draw(center, size, travel, pixel, clock, settings, density, sunsetContrast);
-        near.Draw(center, size, travel, pixel, clock, settings, density, sunsetContrast);
+        far.Draw(center, size, travel, pixel, clock, settings, density, sunsetContrast, factory);
+        near.Draw(center, size, travel, pixel, clock, settings, density, sunsetContrast, factory);
     }
 
     internal void Hide()
@@ -124,7 +126,7 @@ internal sealed class IndustrialAtmosphereField : System.IDisposable
         }
 
         internal void Draw(Vector2 center, Vector2 view, Vector2 travel, float pixel, double clock,
-            ScreenVisualProfile.IndustrialAirSettings settings, float density, float sunsetContrast)
+            ScreenVisualProfile.IndustrialAirSettings settings, float density, float sunsetContrast, Stage2FactorySequence factory)
         {
             offset.x = Mathf.Repeat(offset.x - travel.x * parallax, HorizontalSpan);
             offset.y = Mathf.Repeat(offset.y - travel.y * parallax, VerticalSpan);
@@ -132,6 +134,11 @@ internal sealed class IndustrialAtmosphereField : System.IDisposable
             float light = Mathf.Clamp01(settings.sunsetStrength);
             Color gold = Color.Lerp(SteamShadow, SteamGold, 0.3f + 0.7f * light);
             Color shade = SteamShadow;
+            if (factory != null)
+            {
+                gold *= factory.Tone;
+                shade *= factory.Tone;
+            }
             for (int i = 0; i < steamCount && settings.steamOpacity > 0; i++)
             {
                 float seed = Mathf.Repeat(i * 0.618034f + parallax, 1);
@@ -141,6 +148,7 @@ internal sealed class IndustrialAtmosphereField : System.IDisposable
                 float wave = Wave(clock, 0.33f, seed * 15);
                 position.y += wave * 0.019f;
                 float alpha = settings.steamOpacity * Mathf.Lerp(0.8f, 1, seed) * EdgeFade(position);
+                if (factory != null) alpha *= (0.5f + factory.Smoke * 0.5f) * (1 + factory.Heat * 0.35f);
                 gold.a = alpha * (0.92f + 0.08f * wave);
                 shade.a = gold.a * 0.66f;
                 var size = new Vector2(view.x * Mathf.Lerp(0.29f, 0.44f, seed),
@@ -148,7 +156,8 @@ internal sealed class IndustrialAtmosphereField : System.IDisposable
                 Quad(position, view, size, -0.11f + wave * 0.06f, (i + (steamCount == 2 ? 2 : 0)) % 4, gold, shade);
             }
             DrawFlecks(Mathf.RoundToInt(sootCount * density), false, view, pixel, clock);
-            DrawFlecks(Mathf.RoundToInt(emberCount * density), true, view, pixel, clock);
+            float heat = factory != null ? factory.Heat : 0;
+            DrawFlecks(Mathf.Min(Capacity - used, Mathf.RoundToInt(emberCount * density * (1 + heat))), true, view, pixel, clock);
             System.Array.Clear(vertices, used * 4, (Capacity - used) * 4);
             renderer.transform.SetPositionAndRotation(new Vector3(center.x, center.y, 0), Quaternion.identity);
             Vector3 parentScale = renderer.transform.parent.lossyScale;

@@ -74,12 +74,14 @@ public sealed class TeslaCoil : MonoBehaviour
         {
             bool conducting = false;
             bool powered = false;
+            float dt = Time.deltaTime;
             foreach (var receiver in receivers)
             {
                 conducting |= receiver.IsConducting;
                 powered |= receiver.IsPowered;
+                if (receiver.IsPowered) dt = receiver.VisualDeltaTime;
             }
-            equipment.DrawSource(arc, contactArc, CenterWorld, contactVisual, conducting, powered, effectIntensity);
+            equipment.DrawSource(arc, contactArc, CenterWorld, contactVisual, conducting, powered, effectIntensity, dt);
             return;
         }
         bool touching = contactVisual != null;

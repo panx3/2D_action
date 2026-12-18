@@ -7546,6 +7546,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: RisingPlatform (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.x
+      value: 1.4074335
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.y
+      value: 0.42952383
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -624140478, guid: f2814be5359d1c44e8fb894780e89995, type: 3}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_DrawMode
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7328855728929180222, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: m_LocalPosition.x
       value: 146.91
@@ -17051,9 +17067,21 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
+      propertyPath: m_Size.x
+      value: 2.24
+      objectReference: {fileID: 0}
+    - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
+      propertyPath: m_Size.y
+      value: 0.88
+      objectReference: {fileID: 0}
+    - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -151565827296376542, guid: 668276c2ea8709a4e92e539aab009d73, type: 3}
+      objectReference: {fileID: 1144759365, guid: f2814be5359d1c44e8fb894780e89995, type: 3}
+    - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
+      propertyPath: m_DrawMode
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3022797861727431700, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
       propertyPath: m_LocalScale.x
       value: 2
@@ -17934,6 +17962,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: RisingPlatform (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.x
+      value: 1.4074335
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.y
+      value: 0.42952383
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -624140478, guid: f2814be5359d1c44e8fb894780e89995, type: 3}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_DrawMode
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7328855728929180222, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: m_LocalPosition.x
       value: 250.98
@@ -18582,6 +18626,22 @@ PrefabInstance:
     - target: {fileID: 1879885787325809070, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: m_Name
       value: RisingPlatform (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.x
+      value: 1.4074335
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.y
+      value: 0.42952383
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -624140478, guid: f2814be5359d1c44e8fb894780e89995, type: 3}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_DrawMode
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7328855728929180222, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: m_LocalPosition.x
@@ -21236,6 +21296,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: RisingPlatform
       objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.x
+      value: 1.4074335
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Size.y
+      value: 0.42952383
+      objectReference: {fileID: 0}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -624140478, guid: f2814be5359d1c44e8fb894780e89995, type: 3}
+    - target: {fileID: 3693343603946001031, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: m_DrawMode
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7328855728929180222, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: m_LocalPosition.x
       value: 64.63
@@ -22090,9 +22166,21 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
+      propertyPath: m_Size.x
+      value: 2.24
+      objectReference: {fileID: 0}
+    - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
+      propertyPath: m_Size.y
+      value: 0.88
+      objectReference: {fileID: 0}
+    - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -151565827296376542, guid: 668276c2ea8709a4e92e539aab009d73, type: 3}
+      objectReference: {fileID: 1144759365, guid: f2814be5359d1c44e8fb894780e89995, type: 3}
+    - target: {fileID: 2605011616327411564, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
+      propertyPath: m_DrawMode
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3022797861727431700, guid: d75bd920d2d05284fb0da16c8189cc34, type: 3}
       propertyPath: m_LocalScale.x
       value: 2
