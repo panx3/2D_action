@@ -1,0 +1,573 @@
+fileFormatVersion: 2
+guid: 694c64ce6cf405f4f9b8ceb9d5406220
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2507587634151559354
+    second: NightRailTrim_0
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 0
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 42
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: NightRail_RiseUpper
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 84
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -5, y: -21}
+        - {x: 21, y: 5}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7dcff8338c8db8d44bfe6a7d9a2be003
+      internalID: 1774883582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_FallUpper
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 84
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 5}
+        - {x: 5, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6de3b9e564de3b44097c09e8bc846d12
+      internalID: -2042083645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleRiseUpperLeft
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 84
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 11, y: -21}
+        - {x: 21, y: -16}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3568142438d92154a8910f43523819f4
+      internalID: 708234867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleRiseUpperRight
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 84
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: -16}
+        - {x: 21, y: 5}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 255e65957673e5e42a7d059886ca2cba
+      internalID: -1464006745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleFallUpperLeft
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 84
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 5}
+        - {x: 21, y: -16}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31b5c8b8cf974b94dab8f3c16ecb763f
+      internalID: -386377892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleFallUpperRight
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 84
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: -16}
+        - {x: -11, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31f54acd81fef0941b271fd3f0320b63
+      internalID: 366897253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_RiseLower
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 42
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 5}
+        - {x: -5, y: 21}
+        - {x: 21, y: 21}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: e46d12c783485974eac564370f7ca60a
+      internalID: 203896840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_FallLower
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 42
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 21}
+        - {x: 5, y: 21}
+        - {x: 21, y: 5}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 489943d93509b264f96cc0f4134e17c3
+      internalID: -601732251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleRiseLowerLeft
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 42
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 5}
+        - {x: 11, y: 21}
+        - {x: 21, y: 21}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a24e1cbc62364043bee7b8085b584f1
+      internalID: 717922125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleRiseLowerRight
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 42
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 21}
+        - {x: 21, y: 21}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 40835547e16f5d8499e9669145b35f0a
+      internalID: -2003716181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleFallLowerLeft
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 42
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 21}
+        - {x: 21, y: 21}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 93e723eebd1369b4ab07c61c4b2bfe79
+      internalID: 245744344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_GentleFallLowerRight
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 42
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 21}
+        - {x: -11, y: 21}
+        - {x: 21, y: 5}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: d95386e19450a8b469a258fff1d770ff
+      internalID: 153477297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_InnerTopLeft
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: -21}
+        - {x: -21, y: 5}
+        - {x: -17, y: 5}
+        - {x: -17, y: 21}
+        - {x: 21, y: 21}
+        - {x: 21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d9effc56d0ac8c479ab2c46b281c6af
+      internalID: -443123081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_InnerTopRight
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 0
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 21, y: -21}
+        - {x: 21, y: 5}
+        - {x: 17, y: 5}
+        - {x: 17, y: 21}
+        - {x: -21, y: 21}
+        - {x: -21, y: -21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24e73aa94c3055347a8bdba69674b118
+      internalID: 2120384196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_InnerBottomLeft
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 0
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: -21, y: 21}
+        - {x: -21, y: -13}
+        - {x: -17, y: -13}
+        - {x: -17, y: -21}
+        - {x: 21, y: -21}
+        - {x: 21, y: 21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1973f71827670d34e8fe4f4a2ab176fd
+      internalID: 349794603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NightRail_InnerBottomRight
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 0
+        width: 42
+        height: 42
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 21, y: 21}
+        - {x: 21, y: -13}
+        - {x: 17, y: -13}
+        - {x: 17, y: -21}
+        - {x: -21, y: -21}
+        - {x: -21, y: 21}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4ae2b909a8d1d9d4a820c0df432fefa0
+      internalID: 47713640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: cf19be3d60205524c8af545afbd52729
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      NightRail_FallLower: -601732251
+      NightRail_FallUpper: -2042083645
+      NightRail_GentleFallLowerLeft: 245744344
+      NightRail_GentleFallLowerRight: 153477297
+      NightRail_GentleFallUpperLeft: -386377892
+      NightRail_GentleFallUpperRight: 366897253
+      NightRail_GentleRiseLowerLeft: 717922125
+      NightRail_GentleRiseLowerRight: -2003716181
+      NightRail_GentleRiseUpperLeft: 708234867
+      NightRail_GentleRiseUpperRight: -1464006745
+      NightRail_InnerBottomLeft: 349794603
+      NightRail_InnerBottomRight: 47713640
+      NightRail_InnerTopLeft: -443123081
+      NightRail_InnerTopRight: 2120384196
+      NightRail_RiseLower: 203896840
+      NightRail_RiseUpper: 1774883582
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
