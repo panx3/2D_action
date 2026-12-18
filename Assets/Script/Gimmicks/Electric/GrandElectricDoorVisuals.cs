@@ -22,6 +22,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
     [SerializeField] private Vector3 powerInlet = new Vector3(-4f, 0.7f, 0f);
     [SerializeField] private Material wireMaterial;
     [SerializeField] private AudioSource mechanismAudio;
+    [SerializeField] private AudioClip connectionChime;
     [SerializeField] private AudioClip lockSound;
     [SerializeField] private AudioClip stopSound;
     [SerializeField] private Vector3[] steamVents = { new Vector3(-4.8f, 4.8f), new Vector3(4.3f, 8.7f) };
@@ -52,7 +53,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
     private float circuitAge = float.PositiveInfinity;
     private bool hadPower;
     private ElectricArcEffect inletStrike;
-    private AudioClip connectionChime;
     private ParticleSystem steam;
     private ParticleSystem mechanicalSparks;
     private System.Random sparkRandom;
@@ -83,7 +83,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
             MakeSteam();
         }
         if (mechanicalSparkMaterial != null) MakeMechanicalSparks();
-        if (mechanismAudio != null) connectionChime = MakeConnectionChime();
     }
 
     private void Start()
@@ -491,33 +490,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         pulseTriangles.Add(vertex + 3);
     }
 
-    // Relay clicks and rising resonances, timed to the inlet, bolt bank and motor.
-    private static AudioClip MakeConnectionChime()
-    {
-        const int rate = 24000;
-        var samples = new float[rate * 3 / 2];
-        var noise = new System.Random(81);
-        void Strike(float time, float hz, float gain)
-        {
-            int start = Mathf.RoundToInt(time * rate);
-            for (int i = start; i < samples.Length; i++)
-            {
-                float t = (i - start) / (float)rate;
-                float phase = 2f * Mathf.PI * hz * t;
-                float ring = Mathf.Sin(phase) + 0.28f * Mathf.Sin(phase * 2.012f) + 0.13f * Mathf.Sin(phase * 4.07f);
-                float click = ((float)noise.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 120f);
-                samples[i] += gain * Mathf.Clamp01(500f * t) * (ring * Mathf.Exp(-t * 9f) + click);
-            }
-        }
-        Strike(InletTime, 330f, 0.36f);
-        Strike((InletTime + CircuitTime) * 0.5f, 495f, 0.34f);
-        Strike(CircuitTime, 660f, 0.37f);
-        Strike(CircuitTime, 165f, 0.30f);
-        var clip = AudioClip.Create("Circuit closed", samples.Length, 1, rate, false);
-        clip.SetData(samples, 0);
-        return clip;
-    }
-
     public void PlayStopImpact()
     {
         impactRemaining = 0.22f;
@@ -546,6 +518,5 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
     private void OnDestroy()
     {
         if (pulseMesh != null) Destroy(pulseMesh);
-        if (connectionChime != null) Destroy(connectionChime);
     }
 }
