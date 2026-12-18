@@ -68,8 +68,11 @@ public sealed class ContainerCart : MonoBehaviour
         Camera mainCamera = Camera.main;
         if (mainCamera != null)
             cameraShake = mainCamera.GetComponent<CameraShake2D>();
-        if (rollingSource != null && impactSource != null)
+        if (rollingSource != null && impactSource != null
+            && rollingSource.outputAudioMixerGroup == null)
+        {
             rollingSource.outputAudioMixerGroup = impactSource.outputAudioMixerGroup;
+        }
     }
 
     private void OnEnable()
@@ -212,7 +215,7 @@ public sealed class ContainerCart : MonoBehaviour
         }
 
         float strength = Mathf.InverseLerp(0.18f, 4f, speed);
-        rollingSource.volume = rollingVolume * proximity * proximity * Mathf.Lerp(0.25f, 1f, strength);
+        rollingSource.volume = rollingVolume * proximity * proximity * Mathf.Lerp(0.5f, 1f, strength);
         rollingSource.pitch = Mathf.Lerp(0.85f, 1.15f, strength);
         if (!rollingSource.isPlaying)
             rollingSource.Play();

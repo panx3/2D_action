@@ -15,6 +15,8 @@ public sealed class TeslaCoil : MonoBehaviour
     [SerializeField, Range(0f, 10f), Tooltip("放電音の増幅倍率。1で元の音量、2で振幅が2倍。上げすぎると音割れします。")]
     private float dischargeGain = 2f;
     [SerializeField, Min(0.1f)] private float dischargeMaxDistance = 15f;
+    [SerializeField, Min(0.01f), Tooltip("コイルの中心軸からプレイヤーの体までの距離。半分まで通常音量、この距離で無音。")]
+    private float dischargeAudibleRange = 0.8f;
     [Header("鉄球の弱い保持（力の適用はMorningStarLauncherが所有）")]
     [SerializeField] private bool holdEnabled = true;
     [SerializeField, Tooltip("コイル下側の保持目標。放電範囲の中心とは独立しています")]
@@ -26,6 +28,7 @@ public sealed class TeslaCoil : MonoBehaviour
     private ElectricArcEffect arc, contactArc;
     private readonly System.Collections.Generic.List<ElectricReceiverCable> receivers = new System.Collections.Generic.List<ElectricReceiverCable>();
     private AudioSource dischargeAudio;
+    private Collider2D playerBody;
     private SpriteRenderer contactVisual;
     public Vector2 CenterWorld => transform.TransformPoint(center);
     internal float ContactRadius => radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
@@ -65,7 +68,7 @@ public sealed class TeslaCoil : MonoBehaviour
             dischargeAudio.playOnAwake = false;
             dischargeAudio.clip = dischargeSound;
             dischargeAudio.loop = true;
-            dischargeAudio.volume = Mathf.Clamp01(dischargeVolume);
+            dischargeAudio.volume = 0f;
             // 放電音の増幅は AudioSource.volume の上限とは別に処理する。
             gameObject.AddComponent<TeslaCoilAudioGain>().Gain = dischargeGain;
             dischargeAudio.spatialBlend = 1f;
@@ -87,14 +90,44 @@ public sealed class TeslaCoil : MonoBehaviour
                 if (receiver.IsPowered) dt = receiver.VisualDeltaTime;
             }
             equipment.DrawSource(arc, contactArc, CenterWorld, contactVisual, conducting, powered, effectIntensity, dt);
+            if (dischargeAudio != null) UpdateDischargeVolume();
             return;
         }
+        if (dischargeAudio != null) UpdateDischargeVolume();
         bool touching = contactVisual != null;
         if (body != null) body.color = touching ? new Color(1f, 0.95f, 0.73f) : Color.white;
         arc.DrawOutline(body, effectIntensity * (touching ? 1.5f : 1f), CenterWorld,
             touching ? (Vector2?)HoldPointWorld : null, 0.6f);
         contactArc.DrawBetweenOutlines(body, contactVisual, touching ? effectIntensity : 0f);
     }
+    private void UpdateDischargeVolume()
+    {
+        if (playerBody == null)
+            playerBody = FindAnyObjectByType<Player>()?.GetComponent<Collider2D>();
+        if (playerBody == null || !playerBody.isActiveAndEnabled)
+        {
+            dischargeAudio.volume = 0f;
+            return;
+        }
+
+        // CenterWorld はケーブルの接点。放電音は見た目の球の真下から球までを基準にする。
+        Vector2 start = transform.position;
+        Vector2 top = CenterWorld;
+        if (equipment != null && equipment.CoilSphere != null)
+        {
+            top = equipment.CoilSphere.position;
+            Vector2 up = transform.up;
+            start = top - up * Vector2.Dot(top - start, up);
+        }
+        Vector2 axis = top - start;
+        Vector2 offset = (Vector2)playerBody.bounds.center - start;
+        float t = Mathf.Clamp01(Vector2.Dot(offset, axis) / Mathf.Max(axis.sqrMagnitude, 0.0001f));
+        Vector2 point = start + axis * t;
+        float distance = Vector2.Distance(point, playerBody.ClosestPoint(point));
+        float proximity = Mathf.InverseLerp(dischargeAudibleRange, dischargeAudibleRange * 0.5f, distance);
+        dischargeAudio.volume = Mathf.Clamp01(dischargeVolume) * proximity;
+    }
+
     private void OnDisable()
     {
         ActiveSources.Remove(this);

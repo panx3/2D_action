@@ -152,6 +152,7 @@ MonoBehaviour:
   crtEnabled: 1
   masterStrength: 1
   scanlineStrength: 0.81
+  phosphorStrength: 0
   noiseStrength: 0.31
   vignetteStrength: 0.7
   chromaticStrength: 0.6
@@ -17011,7 +17012,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 877424080864085507, guid: 2dc967f41c7bd0d488d5e8f118a82b49, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 289.42
+      value: 295.17
       objectReference: {fileID: 0}
     - target: {fileID: 877424080864085507, guid: 2dc967f41c7bd0d488d5e8f118a82b49, type: 3}
       propertyPath: m_LocalPosition.y
@@ -19660,7 +19661,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3973944860723204380, guid: ce9db381c339f5349ad8ec9e585c2c21, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 285.86002
+      value: 292.51
       objectReference: {fileID: 0}
     - target: {fileID: 3973944860723204380, guid: ce9db381c339f5349ad8ec9e585c2c21, type: 3}
       propertyPath: m_LocalPosition.y
@@ -22111,6 +22112,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameBgmController
   bgmSource: {fileID: 2113063731}
   initialState: 2
+  stageStartDoor: {fileID: 0}
   titleClip: {fileID: 0}
   stageClip: {fileID: 8300000, guid: 7853699dbee321a4b8f72acca9176cf0, type: 3}
   goalClip: {fileID: 8300000, guid: 05acc61ae75301b4b9a960abb7a8252c, type: 3}

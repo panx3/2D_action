@@ -55117,7 +55117,11 @@ PrefabInstance:
     - target: {fileID: 1164272567003932556, guid: 494f69c8da57cba4e856efedf3225cea, type: 3}
       propertyPath: lockSound
       value: 
-      objectReference: {fileID: 8300000, guid: 0f11f94e236560b46a1d8c21e20ab0d0, type: 3}
+      objectReference: {fileID: 8300000, guid: 35b0c0fffcc1afa47a549edd4d84bdc7, type: 3}
+    - target: {fileID: 1164272567003932556, guid: 494f69c8da57cba4e856efedf3225cea, type: 3}
+      propertyPath: connectionChime
+      value: 
+      objectReference: {fileID: 8300000, guid: f64556b36cf4ee7428dfaeafa0dc91c8, type: 3}
     - target: {fileID: 5631479763203711302, guid: 494f69c8da57cba4e856efedf3225cea, type: 3}
       propertyPath: m_LocalPosition.x
       value: 16.163097
@@ -57291,7 +57295,15 @@ PrefabInstance:
       objectReference: {fileID: 8300000, guid: fa81b79bc0641b74fbf1f151cc19076b, type: 3}
     - target: {fileID: 5448160266397608763, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
       propertyPath: dischargeVolume
-      value: 10
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 5448160266397608763, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
+      propertyPath: dischargeMaxDistance
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5448160266397608763, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
+      propertyPath: dischargeAudibleRange
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6456053804977546625, guid: bbac1e032536f7a47b1ae3c45ad1c302, type: 3}
       propertyPath: m_LocalScale.x
@@ -57348,7 +57360,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1240373647650210422, guid: 1119bcf1f8939df4192c56c93e4d8286, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 7.61
+      value: 4.53
       objectReference: {fileID: 0}
     - target: {fileID: 1240373647650210422, guid: 1119bcf1f8939df4192c56c93e4d8286, type: 3}
       propertyPath: m_LocalPosition.y
@@ -64862,6 +64874,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -77.5825
       objectReference: {fileID: 0}
+    - target: {fileID: 2275158572827099402, guid: a914cb6b25110d94897f7cafe91f057b, type: 3}
+      propertyPath: rollingVolume
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3426758433461636883, guid: a914cb6b25110d94897f7cafe91f057b, type: 3}
       propertyPath: m_LocalScale.x
       value: 2
@@ -64922,6 +64938,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: S2_ContainerCartPuzzle
       objectReference: {fileID: 0}
+    - target: {fileID: 5140067619406431209, guid: a914cb6b25110d94897f7cafe91f057b, type: 3}
+      propertyPath: m_Resource
+      value: 
+      objectReference: {fileID: 8300000, guid: 234e76e11cc07104c910a7dfc5f91531, type: 3}
+    - target: {fileID: 5140067619406431209, guid: a914cb6b25110d94897f7cafe91f057b, type: 3}
+      propertyPath: OutputAudioMixerGroup
+      value: 
+      objectReference: {fileID: 24300002, guid: 6fbbf594ba425b746b458873307c3901, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -65056,7 +65080,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 6823745965672897524, guid: 2c5ee439591fdfa4098c6c78e8834fc7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 285.53
+      value: 277.55
       objectReference: {fileID: 0}
     - target: {fileID: 6823745965672897524, guid: 2c5ee439591fdfa4098c6c78e8834fc7, type: 3}
       propertyPath: m_LocalPosition.y
@@ -66453,11 +66477,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2847380254828281850, guid: 72d7397b68d47b64ea7d6321b4538af9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 84.78
+      value: 10.97
       objectReference: {fileID: 0}
     - target: {fileID: 2847380254828281850, guid: 72d7397b68d47b64ea7d6321b4538af9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 11.91
+      value: 1.74
       objectReference: {fileID: 0}
     - target: {fileID: 2847380254828281850, guid: 72d7397b68d47b64ea7d6321b4538af9, type: 3}
       propertyPath: m_LocalPosition.z

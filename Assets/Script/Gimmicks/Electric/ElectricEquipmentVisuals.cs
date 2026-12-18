@@ -32,6 +32,7 @@ public sealed class ElectricEquipmentVisuals : MonoBehaviour
     private float connectionAge, tubeAge, copperLevel;
     private float releaseAge = float.PositiveInfinity;
     internal Color ArcColor => arcColor;
+    internal Transform CoilSphere => sphere;
 
     // The second broken end answers the first. Leave a clear rest between pairs.
     private static float StandbyAge(float delay) => Mathf.Clamp01(Mathf.Repeat(Time.time - delay, 2.1f) / 0.24f);
