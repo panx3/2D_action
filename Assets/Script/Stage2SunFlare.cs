@@ -108,9 +108,9 @@ internal sealed class Stage2SunFlare : MonoBehaviour
             return;
         }
 
-        // Soft glare crosses the distant skyline, while the legacy flare stays behind it.
+        // Sample the finished world silhouettes before drawing lens reflections under the HUD.
         float bandHeight = directSunlight > 0 ? SoftGlareBandHeight : FlareBandHeight;
-        flareRenderer.sortingOrder = directSunlight > 0 ? -850 : -980;
+        flareRenderer.sortingOrder = directSunlight > 0 ? 900 : -980;
         float bandY = source.y - bandHeight * 0.5f;
         Vector3 bottom = targetCamera.ViewportToWorldPoint(new Vector3(0, bandY, source.z));
         Vector3 top = targetCamera.ViewportToWorldPoint(new Vector3(1, bandY + bandHeight, source.z));
@@ -120,7 +120,7 @@ internal sealed class Stage2SunFlare : MonoBehaviour
         transform.localScale = new Vector3(height * targetCamera.aspect / Mathf.Max(0.001f, Mathf.Abs(parentScale.x)),
             height * bandHeight / Mathf.Max(0.001f, Mathf.Abs(parentScale.y)), 1);
         properties.SetVector(SourceId, new Vector4(source.x, source.y, strength, targetCamera.aspect));
-        properties.SetVector(BandId, new Vector4(bandY, bandHeight, directSunlight, 0));
+        properties.SetVector(BandId, new Vector4(bandY, bandHeight, directSunlight, sun.z / height));
         flareRenderer.SetPropertyBlock(properties);
         flareRenderer.enabled = true;
     }
