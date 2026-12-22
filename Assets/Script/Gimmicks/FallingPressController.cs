@@ -81,6 +81,7 @@ public sealed class FallingPressController : MonoBehaviour
     private DeathRespawnManager respawnManager;
     private float elapsed;
     private CameraShake2D cameraShake;
+    private AudioSource liftLoop;
     public CycleState State { get; private set; }
     public bool IsBallBlocked => State == CycleState.BallBlocked;
     public bool IsStandBlocked => State == CycleState.StandBlocked;
@@ -147,6 +148,11 @@ public sealed class FallingPressController : MonoBehaviour
 
     private void OnDisable()
     {
+        if (liftLoop != null)
+        {
+            liftLoop.Stop();
+            liftLoop.volume = 0f;
+        }
         if (registeredLeader != null) registeredLeader.linkedHeads.Remove(this);
         registeredLeader = null;
         if (head != null) head.linearVelocity = Vector2.zero;
@@ -490,18 +496,31 @@ public sealed class FallingPressController : MonoBehaviour
     private void Impact(bool onBall, Vector2 point)
     {
         if (!onBall && point.y <= transform.position.y + contactSkin + 0.1f) Landed?.Invoke(this);
-        AudioClip clip = onBall ? ballImpact : floorImpact;
-        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+        AudioClip clip = onBall ? GameplaySfx.Clip("PressBallHit") : floorImpact;
+        if (onBall && clip == null) clip = ballImpact;
+        if (audioSource != null && clip != null)
+            audioSource.PlayOneShot(clip, EnemySfx.Gain(point, 16f));
         var ballSparks = impactSparks != null ? impactSparks : launcher != null && launcher.BallBody != null
             ? launcher.BallBody.GetComponent<MorningStarImpactSparks>() : null;
         if (ballSparks != null) ballSparks.PlayPressImpact(point, impactSparkCount);
-        if (cameraShake != null && Camera.main != null &&
-            Mathf.Abs(Camera.main.transform.position.x - point.x) < 18f)
-            cameraShake.Shake(0.12f, onBall ? 0.05f : 0.09f);
+        if (cameraShake != null)
+            cameraShake.Shake(0.18f, (onBall ? 0.11f : 0.18f) * EnemySfx.Gain(point, 14f));
     }
 
     private void LateUpdate()
     {
+        // Linked heads share one motor. Stop at the top even if the cycle still says Rising.
+        float liftVolume = 0f;
+        if (head != null && State == CycleState.Rising && CurrentClearance < travelDistance + contactSkin - 0.001f &&
+            (registeredLeader == null || !registeredLeader.isActiveAndEnabled || registeredLeader.head == null))
+        {
+            float proximity = EnemySfx.Gain(head.position, 12f);
+            foreach (var linked in linkedHeads)
+                if (linked.head != null) proximity = Mathf.Max(proximity, EnemySfx.Gain(linked.head.position, 12f));
+            liftVolume = 0.22f * proximity;
+        }
+        GameplaySfx.UpdateLoop(ref liftLoop, gameObject, "PressLift", liftVolume, 1f);
+
         if (warningLight != null)
             warningLight.color = State == CycleState.Warning
                 ? Color.Lerp(new Color(1f, 0.15f, 0.08f), Color.yellow, Mathf.PingPong(elapsed * 10f, 1f))

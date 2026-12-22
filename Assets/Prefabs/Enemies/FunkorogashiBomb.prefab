@@ -193,7 +193,7 @@ MonoBehaviour:
   maxFlightTime: 15
   visualRoot: {fileID: 6008387704514122688}
   explosionEffectPrefab: {fileID: 3497979597425276456, guid: 1bd54f51213b98342af40de30ea7c406, type: 3}
-  explosionClip: {fileID: 8300000, guid: e7405afb62b86594f802e23a00fd9487, type: 3}
+  explosionClip: {fileID: 8300000, guid: fdde020ba45f51745a18b09f34946906, type: 3}
   bombSpriteRenderer: {fileID: 3655114907720885688}
   fuseSprites:
   - {fileID: 1360907402, guid: f3e923eb1dab7d64c826de8c89f5ad60, type: 3}

@@ -6,6 +6,8 @@ using UnityEngine;
 public sealed class FunkorogashiBomb : MonoBehaviour
 {
     private enum BombState { Held, Launched, Exploded }
+    private float lastRollTime = float.NegativeInfinity;
+    private float rollSpeed;
 
     [SerializeField, Min(0f)] private float explosionRadius = 1.5f;
     [SerializeField, Min(0)] private int explosionDamage = 1;
@@ -85,6 +87,8 @@ public sealed class FunkorogashiBomb : MonoBehaviour
     internal void Roll(float velocityX, float deltaTime)
     {
         if (visualRoot == null || Mathf.Abs(velocityX) < 0.001f) return;
+        rollSpeed = Mathf.Abs(velocityX);
+        lastRollTime = Time.time;
         float radius = WorldRadius;
         if (radius > 0.001f)
             visualRoot.Rotate(0f, 0f, -velocityX / radius * Mathf.Rad2Deg * deltaTime);
@@ -120,6 +124,10 @@ public sealed class FunkorogashiBomb : MonoBehaviour
 
     private void Update()
     {
+        if (state == BombState.Exploded) return;
+        if (Time.time - lastRollTime < 0.06f &&
+            (IsHeld || (body.IsTouchingLayers(groundLayers) && Mathf.Abs(body.linearVelocity.y) < 0.8f)))
+            EnemySfx.Loop("BombRoll", Center, 0.045f * Mathf.Clamp01(rollSpeed), Mathf.Lerp(0.82f, 1.24f, rollSpeed / 6f));
         if (state == BombState.Launched) UpdateFuseVisual(Time.time - launchedAt);
     }
 
@@ -129,6 +137,7 @@ public sealed class FunkorogashiBomb : MonoBehaviour
         float ignition = 1f - Mathf.Clamp01(elapsed / 0.1f);
         float urgency = Mathf.Clamp01(1f - remaining * 4f);
         float warningPulse = urgency * (0.5f + 0.5f * Mathf.Sin(elapsed * 28f));
+        EnemySfx.Loop("Fuse", Center, 0.048f + urgency * 0.038f + warningPulse * 0.06f, 0.88f + urgency * 0.48f);
         if (fuseRoot != null)
             fuseRoot.localScale = new Vector3(fuseInitialScale.x, fuseInitialScale.y * remaining, fuseInitialScale.z);
 
@@ -217,6 +226,7 @@ public sealed class FunkorogashiBomb : MonoBehaviour
         if (!TryGetIronBall(collision.collider, out Rigidbody2D ball)) return;
         float impactSpeed = collision.relativeVelocity.magnitude;
         if (impactSpeed < 0.5f) return;
+        EnemySfx.Play("BombDeflect", Center, Mathf.Lerp(0.09f, 0.28f, impactSpeed / 10f));
 
         Vector2 away = Center - ball.worldCenterOfMass;
         if (collision.contactCount > 0)
@@ -274,7 +284,7 @@ public sealed class FunkorogashiBomb : MonoBehaviour
         }
 
         if (explosionEffectPrefab != null) Instantiate(explosionEffectPrefab, origin, Quaternion.identity);
-        OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), explosionClip, 0.46f, origin);
+        EnemySfx.PlayClip(explosionClip, origin, 0.32f);
         var sparks = FindAnyObjectByType<MorningStarImpactSparks>();
         if (sparks != null) sparks.PlayPressImpact(origin, 32);
         var camera = Camera.main;

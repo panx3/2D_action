@@ -56,6 +56,7 @@ public sealed class Funkorogashi : MonoBehaviour, IEnemyMorningStarDamageModifie
     private float stateElapsed;
     private int facing;
     private int moveDirection;
+    private EnemySfx.Stride footsteps;
     private Vector2 throwTarget;
     private Vector3 visualBaseScale;
     private Vector3 visualBasePosition;
@@ -192,6 +193,7 @@ public sealed class Funkorogashi : MonoBehaviour, IEnemyMorningStarDamageModifie
         if (!IsAlive) return;
         SetHorizontalSpeed(speed);
         if (heldBomb != null) heldBomb.Roll(speed, Time.fixedDeltaTime);
+        else footsteps.Walk(body.position, speed);
         SetVisual(speed);
     }
 
@@ -263,7 +265,8 @@ public sealed class Funkorogashi : MonoBehaviour, IEnemyMorningStarDamageModifie
         bomb.LaunchAt(throwTarget, bombThrowSpeed, bodyCollider);
         moveDirection = facing;
         SetState(State.KickRecovery);
-        OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), kickClip, 0.34f, bomb.transform.position);
+        OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), kickClip,
+            0.34f * EnemySfx.Gain(bomb.transform.position), bomb.transform.position);
     }
 
     private float UpdateFlee(bool targetAvailable, Vector2 target)

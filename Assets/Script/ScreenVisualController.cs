@@ -386,7 +386,7 @@ public sealed class ScreenVisualController : MonoBehaviour
             ? new Vector4(p.industrialAir.sunsetStrength * l.sunsetInfluence, l.sunsetSky ? 1 : 0, sunsetContrast,
                 Mathf.Clamp01(p.industrialAir.directSunlight))
             : Vector4.zero);
-        if (known && l.sunsetSky) m.SetVector(SunId, sun);
+        if (industrial && known) m.SetVector(SunId, sun);
     }
 
     private static void SetSpriteUv(Material material, Sprite sprite)
@@ -430,9 +430,13 @@ public sealed class ScreenVisualController : MonoBehaviour
             for (int j = last; j > slot; j--) { selectedLights[j] = selectedLights[j - 1]; lightDistances[j] = lightDistances[j - 1]; }
             selectedLights[slot] = light; lightDistances[slot] = d; count = Mathf.Min(count + 1, max);
         }
+        // Background sprites never receive environment-only lights. Keep the same indices
+        // for mixed sets, but skip the entire loop when all selected lamps are scenery-only.
+        int backgroundLightCount = 0;
         for (int i = 0; i < count; i++)
         {
             var light = selectedLights[i];
+            if (!light.environmentOnly) backgroundLightCount = i + 1;
             Vector3 pos = light.transform.position;
             lightPositions[i] = new Vector4(pos.x, pos.y, Mathf.Max(0.01f, light.radius), Mathf.Max(0.25f, light.falloff));
             Color c = light.color * light.Strength;
@@ -451,6 +455,7 @@ public sealed class ScreenVisualController : MonoBehaviour
             if (!selected) light.SetGlowVisible(false);
         }
         Shader.SetGlobalInt("_SV_LightCount", ActiveLightCount);
+        Shader.SetGlobalInt("_SV_BackgroundLightCount", localLights ? backgroundLightCount : 0);
         Shader.SetGlobalVectorArray("_SV_LightPositions", lightPositions);
         Shader.SetGlobalVectorArray("_SV_LightColors", lightColors);
         Shader.SetGlobalVectorArray("_SV_LightMasks", lightMasks);
@@ -587,6 +592,7 @@ public sealed class ScreenVisualController : MonoBehaviour
         Shader.SetGlobalFloat("_SV_LightingEnabled", 0);
         Shader.SetGlobalFloat("_SV_ShadowStrength", 0);
         Shader.SetGlobalInt("_SV_LightCount", 0);
+        Shader.SetGlobalInt("_SV_BackgroundLightCount", 0);
         foreach (ScreenLocalLight2D light in ScreenLocalLight2D.Active)
             if (light != null && light.gameObject.scene == gameObject.scene) light.SetGlowVisible(false);
         if (vignetteCanvas != null) vignetteCanvas.enabled = false;

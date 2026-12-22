@@ -153,7 +153,7 @@ public sealed class WrenchCrabFeedback : MonoBehaviour
         EnsureParticles();
         Emit(_sparks, 9, true);
         Emit(_dust, 6, false);
-        OneShotAudioUtility.Play2D(_audio, _slamClip, _slamVolume, transform.position);
+        OneShotAudioUtility.Play2D(_audio, _slamClip, _slamVolume * EnemySfx.Gain(transform.position), transform.position);
     }
 
     private void OnHitConfirmed(MorningStarHitContext context, bool lethal)

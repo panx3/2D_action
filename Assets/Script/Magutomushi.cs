@@ -70,6 +70,7 @@ public sealed class Magutomushi : MonoBehaviour
     private ContactFilter2D terrainFilter;
     private ActionState state;
     private float stateElapsed;
+    private EnemySfx.Stride footsteps;
     private int direction;
     private float patrolCenterX;
     private Vector3 attractionOffset;
@@ -197,6 +198,7 @@ public sealed class Magutomushi : MonoBehaviour
         }
         if (state != ActionState.Attract)
             body.linearVelocity = new Vector2(speed, body.linearVelocity.y);
+        footsteps.Walk(body.position, speed, true);
         if (state == ActionState.Patrol && visualAnimator != null)
             visualAnimator.speed = Mathf.Abs(speed) > 0.001f ? 1f : 0f;
     }
@@ -235,6 +237,8 @@ public sealed class Magutomushi : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (state == ActionState.Attract && health.CurrentHp > 0)
+            EnemySfx.Loop("MagnetField", body.position, ballCaptured ? 0.034f : 0.059f);
         UpdateSpritePalette();
         UpdateMagneticField();
     }
@@ -334,8 +338,10 @@ public sealed class Magutomushi : MonoBehaviour
 
     private void SetState(ActionState next)
     {
+        if (next == ActionState.Charge) EnemySfx.Play("MagnetCharge", transform.position, 0.17f, duration: chargeDuration);
         if (state == ActionState.Attract && next != ActionState.Attract)
         {
+            if (next == ActionState.Cooldown) EnemySfx.Play("MagnetOff", transform.position, 0.13f);
             StopMagnet();
             UnlockAttractionPosition();
         }

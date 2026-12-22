@@ -181,7 +181,11 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
                 : context.HitStopSeconds;
             context.Source.PlayEnemyHitStop(hitStop, _currentHp <= 0);
         }
-        if ((morningStar || crushing) && OneShotAudioUtility.Play2D(hitAudioSource, morningStarHitClip, morningStarHitVolume, transform.position))
+        // Leave room for the shattering sound when the same strike kills the enemy.
+        float hitGain = Mathf.Clamp01(morningStarHitVolume * 1.45f);
+        if (_currentHp <= 0 && !IsDeathPending && defeatClip != null) hitGain *= 0.65f;
+        if ((morningStar || crushing) && OneShotAudioUtility.Play2D(hitAudioSource, morningStarHitClip,
+            hitGain * EnemySfx.Gain(transform.position), transform.position))
             HitSoundPlayCount++;
 
         if (debugLog)
@@ -279,7 +283,7 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
         StopHitFlash();
 
         if (defeatClip != null)
-            OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), defeatClip, defeatVolume, transform.position);
+            EnemySfx.PlayClip(defeatClip, transform.position, Mathf.Clamp01(defeatVolume * 1.55f));
 
         if (debugLog)
             Debug.Log($"[EnemyHealth] HandleDeath on {name}", this);
@@ -297,7 +301,7 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
             minFragmentForce * fragmentScatterScale,
             maxFragmentForce * fragmentScatterScale,
             fragmentLifeTime,
-            fragmentDirectionSpread);
+            fragmentDirectionSpread, playDebrisSound: true);
 
         if (destroyOnDeath)
         {

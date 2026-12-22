@@ -8,6 +8,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
         _AtmosphereStrength ("霞の強さ", Range(0,1)) = 0.3
         _Saturation ("彩度", Range(0,1)) = 0.9
         [HideInInspector] _SV_Active ("Visual active", Float) = 0
+        [PerRendererData] _SV_PixelOffset ("Backdrop pixel alignment", Vector) = (0,0,0,0)
         [HideInInspector] _SV_WindowPower ("Factory power", Vector) = (0,0,0,0)
         [HideInInspector] _SV_Tint ("Visual tint", Color) = (1,1,1,1)
         [HideInInspector] _SV_Tone ("Contrast, saturation, distance, lighting", Vector) = (1,1,0,0)
@@ -50,6 +51,8 @@ Shader "IronBallGirl/Background Aerial Perspective"
             #include "ScreenVisualLighting.cginc"
             #include "Stage2Sunset.cginc"
             float4 _MainTex_TexelSize;
+            float2 _SV_PixelOffset;
+            int _SV_BackgroundLightCount;
             float _SV_Active, _SV_Layer, _SV_Time;
             float4 _SV_WindowPower;
             float _SV_DepthBlur, _SV_FarExposure;
@@ -64,7 +67,8 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 v2f b=SpriteVert(v);
                 VisualOutput o; UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.vertex=b.vertex; o.color=b.color; o.uv=b.texcoord;
-                o.world=mul(unity_ObjectToWorld,UnityFlipSprite(v.vertex,_Flip)).xy;
+                o.vertex.xy += mul(UNITY_MATRIX_VP, float4(_SV_PixelOffset, 0, 0)).xy;
+                o.world=mul(unity_ObjectToWorld,UnityFlipSprite(v.vertex,_Flip)).xy + _SV_PixelOffset;
                 o.screen=ComputeScreenPos(o.vertex); return o;
             }
             float FogNoise(float2 p)
@@ -72,7 +76,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 // Smooth periodic waves: no texture edges or repeating sprite seams.
                 return saturate(0.5+0.23*sin(p.x+sin(p.y*0.7))+0.17*sin(p.x*0.63-p.y*1.4));
             }
-            float3 ApplySunset(float3 color, float2 uv, float2 world, float2 view, float noise, float sourceLuminance)
+            float3 ApplySunset(float3 color, float2 uv, float2 world, float2 view, float noise, float sourceLuminance, float roofEdge)
             {
                 float strength = _SV_Sunset.x;
                 float contrast = _SV_Sunset.z;
@@ -87,7 +91,10 @@ Shader "IronBallGirl/Background Aerial Perspective"
                     float scatter = lerp(0.20, 1, litCloud) * lerp(0.49, 1, horizon) * lerp(0.76, 1, noise);
                     float3 shadow = color * float3(0.60, 0.57, 0.50);
                     float3 glow = color + (1 - color) * SunsetColor(float3(0.89, 0.58, 0.23)) * scatter * 0.33;
-                    return lerp(color, lerp(shadow, glow, sunlight), contrast * lerp(0.62, 1, saturate(strength * 1.8)));
+                    color = lerp(color, lerp(shadow, glow, sunlight), contrast * lerp(0.62, 1, saturate(strength * 1.8)));
+                    // Only the upper lip of a roof catches the last light through the openings.
+                    float rimLight = roofEdge * sunlight * strength * _SV_Sunset.w * _SV_Sun.w;
+                    return color + saturate(1 - color) * SunsetColor(float3(1, 0.69, 0.31)) * (rimLight * 0.48);
                 }
 
                 float3 copper = SunsetColor(float3(0.55, 0.234, 0.112));
@@ -135,9 +142,19 @@ Shader "IronBallGirl/Background Aerial Perspective"
             half _AtmosphereStrength;
             half _Saturation;
             half _SolidSilhouette;
+            // The factory uses a 1:2:1 kernel. Reuse the centre and the upper row for the rim.
+            float4 BlurRow(float2 uv)
+            {
+                float2 dx = float2(_MainTex_TexelSize.x, 0);
+                return VisualPremultiply(SampleSpriteTexture(clamp(uv - dx, _SV_SpriteUV.xy, _SV_SpriteUV.zw)))
+                     + VisualPremultiply(SampleSpriteTexture(clamp(uv, _SV_SpriteUV.xy, _SV_SpriteUV.zw))) * 2
+                     + VisualPremultiply(SampleSpriteTexture(clamp(uv + dx, _SV_SpriteUV.xy, _SV_SpriteUV.zw)));
+            }
             fixed4 AtmosphereFrag(VisualOutput input) : SV_Target
             {
                 fixed4 c = SampleSpriteTexture(input.uv);
+                // The silhouette's final alpha depends only on the centre texel.
+                UNITY_BRANCH if (_SolidSilhouette > 0.5 && c.a < 0.42) return 0;
                 float windowMask = smoothstep(0.54, 0.91, c.r) * smoothstep(0.16, 0.46, c.r - c.b);
                 // Stage2 cuts out the smoke drawn over the chimneys before drawing its moving plumes.
                 if (_SV_PaintedSmoke.x > 0 && c.a > 0 && c.r >= _SV_PaintedSmoke.y)
@@ -150,13 +167,23 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 }
                 // Keep the original coverage when the depth blur is only for color.
                 half coverage = c.a;
+                float roofEdge = 0;
                 if (_SV_DepthBlur > 0.001)
                 {
                     float4 soft;
                     UNITY_BRANCH if (_SV_DepthBlur >= 0.70)
                         soft = VisualGaussian(input.uv, _MainTex_TexelSize.xy, _SV_SpriteUV, 2);
                     else
-                        soft = VisualGaussian(input.uv, _MainTex_TexelSize.xy, _SV_SpriteUV, 1);
+                    {
+                        float2 dx = float2(_MainTex_TexelSize.x, 0);
+                        float2 dy = float2(0, _MainTex_TexelSize.y);
+                        float4 up = BlurRow(input.uv + dy);
+                        float4 mid = VisualPremultiply(c) * 2
+                            + VisualPremultiply(SampleSpriteTexture(clamp(input.uv - dx, _SV_SpriteUV.xy, _SV_SpriteUV.zw)))
+                            + VisualPremultiply(SampleSpriteTexture(clamp(input.uv + dx, _SV_SpriteUV.xy, _SV_SpriteUV.zw)));
+                        soft = (up + mid * 2 + BlurRow(input.uv - dy)) * (1.0 / 16.0);
+                        roofEdge = saturate((mid.a - up.a) * 0.25) * _SolidSilhouette;
+                    }
                     float4 mixed = lerp(VisualPremultiply(c), soft, _SV_DepthBlur);
                     c = float4(mixed.rgb / max(mixed.a, 0.0001), mixed.a);
                 }
@@ -187,8 +214,8 @@ Shader "IronBallGirl/Background Aerial Perspective"
                     float n=FogNoise(input.world*float2(0.14,0.35)-_SV_Time*_SV_Fog.zw);
                     float fog=_SV_Fog.x*lerp(0.65,n,_SV_Fog.y);
                     c.rgb=lerp(c.rgb,_SV_FogColor.rgb,fog);
-                    if (_SV_Sunset.x > 0.001) c.rgb = ApplySunset(c.rgb, input.uv, input.world, input.screen.xy / input.screen.w, n, sourceLuminance);
-                    c.rgb*=ScreenVisualLight(input.world,_SV_Layer,_SV_Tone.w);
+                    if (_SV_Sunset.x > 0.001) c.rgb = ApplySunset(c.rgb, input.uv, input.world, input.screen.xy / input.screen.w, n, sourceLuminance, roofEdge);
+                    c.rgb*=ScreenVisualLight(input.world,_SV_Layer,_SV_Tone.w,0,_SV_BackgroundLightCount);
                     if (_SV_WindowPower.x > 0 && windowMask > 0)
                     {
                         // Stagger warm window banks in texture space so they stay on the buildings.

@@ -107,6 +107,8 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
     private int patrolDirection = -1;
     private bool actionFired;
     private bool walkingAnimated;
+    private EnemySfx.Stride footsteps;
+    private float airborneTime;
     private bool dashPhysicsActive;
     private bool spriteHidden;
     private PlayerHealth dashVictim;
@@ -233,6 +235,8 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
 
     private void Enter(State next)
     {
+        if (next == State.Dash || next == State.IaiRush) EnemySfx.Play("MantisRush", body.position, 0.13f);
+        if (next != State.Walking) airborneTime = 0f;
         if (!KeepsGuardShield(next)) ClearGuardPresentation();
         if (attacksUntilGuard > 0 && (next is State.Melee or State.Ranged or State.DashWindup or State.IaiWindup or State.GuardSlashWindup))
             attacksUntilGuard--;
@@ -254,10 +258,13 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
         FindPlayer();
         if (!HasGround(bodyCollider.bounds, 0f))
         {
+            airborneTime += Time.fixedDeltaTime;
             SetHorizontalSpeed(0f);
             ShowWalking(false);
             return;
         }
+        if (airborneTime > 0.1f) EnemySfx.Play("MantisLand", body.position, 0.15f);
+        airborneTime = 0f;
 
         if (IsLive(player) && playerBody != null && playerBody.isActiveAndEnabled)
         {
@@ -643,6 +650,7 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
     {
         if (direction != 0) Face(direction);
         float speed = direction != 0 && CanWalk(direction) ? direction * walkSpeed : 0f;
+        footsteps.Walk(body.position, speed, true);
         SetHorizontalSpeed(speed);
         ShowWalking(speed != 0f);
     }

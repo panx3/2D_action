@@ -1,0 +1,103 @@
+鉄球少女　敵の効果音
+下記の CC BY 3.0 表記を除き CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+配布音源から必要区間を切り出し、モノラル化、速度・音量・余韻の調整、ループ用のクロスフェードを適用。
+
+Sci-Fi Explosion 1.wav by Tazy — https://freesound.org/people/Tazy/sounds/369935/
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+  BreakLight / BreakBody / BreakHeavy / BreakScorpion に抜粋、速度・音量変更、他素材とのミックスをして使用。
+
+Funny Boing by se2001 — https://freesound.org/people/se2001/sounds/543641/
+  SpringJump
+
+CLARKS BIG Punches Hits Impacts by cryanrautha — https://freesound.org/people/cryanrautha/sounds/369326/
+  BreakLight / BreakBody / BreakHeavy / BreakScorpion
+
+100 CC0 Metal and Wood SFX by rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  HitLight ← metal_hit_04.ogg
+  HitHeavy ← metal_hit_03.ogg
+  BreakBody / BreakScorpion ← metal_falling_02.ogg
+  SpringJump ← metal_spring_01.ogg
+  StepA ← hammer_02.ogg
+  StepB ← hammer_04.ogg
+  StepHeavy ← metal_slam_01.ogg
+  DrillImpact ← metal_sheet_02.ogg
+  WrenchRaise ← tools_04.ogg
+  Reload ← tools_09.ogg
+  ClawOpen ← tools_02.ogg
+  MantisLand ← tools_05.ogg
+
+Scrap metal dropping / crashing by SamsterBirdies — https://freesound.org/people/SamsterBirdies/sounds/587443/
+  BreakLight
+  BreakBody
+  BreakHeavy
+  BreakScorpion
+
+Loud Bang Crashing Metal Chunk Dropped in Metal Dumpster by qubodup — https://freesound.org/people/qubodup/sounds/859154/
+  BreakBody
+  BreakHeavy
+
+Copper and Metal pieces dropping on hardwood surface by Rvgerxini — https://freesound.org/people/Rvgerxini/sounds/477435/
+  Debris
+
+Mini Quadcopter Flying Loop by simeonradivoev — https://freesound.org/people/simeonradivoev/sounds/383852/
+  Hover
+
+drill 1.wav by Pagey1969 — https://freesound.org/people/Pagey1969/sounds/566044/
+  DrillSpin
+
+woosh.wav by ReadeOnly — https://freesound.org/people/ReadeOnly/sounds/186956/
+  Dive
+  Jet
+
+Metal Slide 9 by LordForklift — https://freesound.org/people/LordForklift/sounds/448408/
+  Extract
+  Brake
+
+MultiWind1.wav by BMacZero — https://freesound.org/people/BMacZero/sounds/96147/
+  Wind
+
+Swing Woosh by Jofae — https://freesound.org/people/Jofae/sounds/389590/
+  Dash
+  WrenchSwing
+
+metalClunk.wav by spukkin — https://freesound.org/people/spukkin/sounds/70887/
+  WrenchSlam
+
+50 CC0 Sci-Fi SFX by rubberduck — https://opengameart.org/content/50-cc0-sci-fi-sfx
+  MagnetCharge ← misc_03.ogg
+  MagnetOff ← rocket_01.ogg
+  ClawSweep ← misc_06.ogg
+  BladeFlight ← misc_09.ogg
+  BladeFade ← misc_10.ogg
+  MantisRush ← misc_01.ogg
+
+30 CC0 SFX Loops by rubberduck — https://opengameart.org/content/30-cc0-sfx-loops
+  MagnetField ← machine_02.ogg
+  BombRoll ← rolling.ogg
+
+S22-09 Fuse burning.wav by craigsmith — https://freesound.org/people/craigsmith/sounds/675769/
+  Fuse
+
+Anvil Hit 1 by michorvath — https://freesound.org/people/michorvath/sounds/270589/
+  BombDeflect
+
+Deep Explosion by Kodack — https://freesound.org/people/Kodack/sounds/258195/
+  BombBlast
+
+toy ratchet.wav by monotraum — https://freesound.org/people/monotraum/sounds/376195/
+  ArmSalvo
+
+Spring_metal_grind_squeak.mp3 by Defaultv — https://freesound.org/people/Defaultv/sounds/534362/
+  SpringLoad
+
+Metal spring bounce by draftcraft — https://freesound.org/people/draftcraft/sounds/434335/
+  SpringLand
+
+Laser Charge Up (Stronger) by magnuswaker — https://freesound.org/people/magnuswaker/sounds/592573/
+  BeamCharge
+
+Scfi_Electric_Hum_01.wav by xixishi — https://freesound.org/people/xixishi/sounds/265210/
+  BeamTone
+
+2 Heavy Metal Clangs Free by AardsReal — https://freesound.org/people/AardsReal/sounds/842169/
+  BeamBlock

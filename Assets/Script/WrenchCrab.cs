@@ -51,6 +51,8 @@ public sealed class WrenchCrab : MonoBehaviour
     private float _lastContactDamageTime = float.NegativeInfinity;
     private float _recoveryLimit;
     private bool _attackHit;
+    private bool swingPlayed;
+    private EnemySfx.Stride footsteps;
     private System.Random _timing;
 
     public ActionState State { get; private set; }
@@ -145,6 +147,11 @@ public sealed class WrenchCrab : MonoBehaviour
                 // 構え開始時の方向を保持。横を抜けたPlayerを追って向き直らない。
                 if (!grounded || !TargetAvailable()) SetState(ActionState.Recovery);
                 else if (StateElapsed >= WindupDuration) SetState(ActionState.Slam);
+                else if (!swingPlayed && StateElapsed >= WindupDuration - 0.13f)
+                {
+                    swingPlayed = true;
+                    EnemySfx.Play("WrenchSwing", _body.position, 0.17f);
+                }
                 break;
             case ActionState.Slam:
                 if (!grounded || !TargetAvailable()) SetState(ActionState.Recovery);
@@ -157,6 +164,7 @@ public sealed class WrenchCrab : MonoBehaviour
                 break;
         }
         _body.linearVelocity = new Vector2(speed, _body.linearVelocity.y);
+        footsteps.Walk(_body.position, speed, true);
         UpdateVisual(Mathf.Abs(speed) > 0.001f);
     }
 
@@ -199,7 +207,11 @@ public sealed class WrenchCrab : MonoBehaviour
         State = state;
         StateElapsed = 0f;
         UpdateVisual(false);
-        if (state == ActionState.Brace) _attackHit = false;
+        if (state == ActionState.Brace)
+        {
+            _attackHit = swingPlayed = false;
+            EnemySfx.Play("WrenchRaise", _body.position, 0.19f);
+        }
         if (state == ActionState.Recovery)
             _recoveryLimit = Mathf.Max(0.1f, _recoveryDuration) + (float)_timing.NextDouble() * 0.15f;
         if (state == ActionState.Slam) Slammed?.Invoke();

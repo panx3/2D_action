@@ -59,7 +59,7 @@ internal sealed class Stage2PressFeedback
         var renderer = clouds.GetComponent<ParticleSystemRenderer>();
         renderer.sharedMaterial = steam;
         renderer.sortingOrder = 4;
-        creak = Resources.Load<AudioClip>("EnemyMagnetChainCreak");
+        creak = GameplaySfx.Clip("PressBallStrain");
         var samples = new float[11025];
         float previous = 0;
         for (int i = 0; i < samples.Length; i++)

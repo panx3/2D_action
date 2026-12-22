@@ -63,6 +63,12 @@ public sealed class RokenezumiMissile : MonoBehaviour
         UpdateRotation();
     }
 
+    private void Update()
+    {
+        if (!exploded && age > 0.15f)
+            EnemySfx.Loop("Jet", transform.position, 0.031f);
+    }
+
     private void FixedUpdate()
     {
         if (exploded) return;
@@ -119,7 +125,7 @@ public sealed class RokenezumiMissile : MonoBehaviour
     {
         if (exploded) return;
         exploded = true;
-        GameplaySfx.Play(null, "RocketExplosion", 0.22f);
+        EnemySfx.PlayClip(GameplaySfx.Clip("RocketExplosion"), transform.position, 0.22f, 0.11f);
         Vector2 origin = transform.position;
         var filter = new ContactFilter2D { useTriggers = true, useLayerMask = false, useDepth = false };
         int count = gameObject.scene.GetPhysicsScene2D().OverlapCircle(origin, blastRadius, filter, contacts);

@@ -12,10 +12,11 @@ float4 VisualPremultiply(float4 color)
 float4 VisualGaussian(float2 uv, float2 texel, float4 bounds, int radius)
 {
     float4 sum = 0;
-    [loop] for (int y = -radius; y <= radius; y++)
+    // Both callers pass a constant radius. Keep texture derivatives outside dynamic loops.
+    [unroll] for (int y = -radius; y <= radius; y++)
     {
         float weightY = radius == 1 ? 2 - abs(y) : (y == 0 ? 6 : (abs(y) == 1 ? 4 : 1));
-        [loop] for (int x = -radius; x <= radius; x++)
+        [unroll] for (int x = -radius; x <= radius; x++)
         {
             float weightX = radius == 1 ? 2 - abs(x) : (x == 0 ? 6 : (abs(x) == 1 ? 4 : 1));
             float2 sampleUV = clamp(uv + float2(x, y) * texel, bounds.xy, bounds.zw);

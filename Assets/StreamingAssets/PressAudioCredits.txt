@@ -1,0 +1,20 @@
+鉄球少女　プレス機の効果音
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+抜粋、モノラル化、速度・音量調整、ミックス、上昇音のループ処理を適用。
+
+PressLift
+Hydraulics Moving by Autobot8299 — https://freesound.org/people/Autobot8299/sounds/835132/
+Machine_Handicap Lift.wav by ravenizer — https://freesound.org/people/ravenizer/sounds/353638/
+
+PressSlam
+Riser Slam Boom | Trailer Effect by deep_ — https://freesound.org/people/deep_/sounds/770200/
+Loud Bang Crashing Metal Chunk Dropped in Metal Dumpster by qubodup — https://freesound.org/people/qubodup/sounds/859154/
+Dull Decompression Punch Impact Explodes 96kHz by qubodup — https://freesound.org/people/qubodup/sounds/71274/
+
+PressBallHit（上記 PressSlam の deep_ と qubodup の金属落下音も使用）
+2 Heavy Metal Clangs Free by AardsReal — https://freesound.org/people/AardsReal/sounds/842169/
+metalClunk.wav by spukkin — https://freesound.org/people/spukkin/sounds/70887/
+
+PressBallStrain（上記 deep_ の素材も使用）
+Metal Scrape by magnuswaker — https://freesound.org/people/magnuswaker/sounds/530075/
+Spring_metal_grind_squeak.mp3 by Defaultv — https://freesound.org/people/Defaultv/sounds/534362/

@@ -87,6 +87,7 @@ public sealed class SlashMantisProjectile : MonoBehaviour
             }
 
             dissipating = true;
+            EnemySfx.Play("BladeFade", transform.position, 0.088f);
             dissolveProperties = new MaterialPropertyBlock();
             bladeRenderer.GetPropertyBlock(dissolveProperties);
         }
@@ -94,7 +95,12 @@ public sealed class SlashMantisProjectile : MonoBehaviour
 
     private void Update()
     {
-        if (!dissipating) return;
+        if (!dissipating)
+        {
+            if (owner != null && owner.ProjectileVersion == ownerVersion)
+                EnemySfx.Loop("BladeFlight", transform.position, 0.042f);
+            return;
+        }
 
         dissipationElapsed += Time.deltaTime;
         float progress = Mathf.Clamp01(dissipationElapsed / Mathf.Max(0.01f, dissipationDuration));
@@ -147,6 +153,7 @@ public sealed class SlashMantisProjectile : MonoBehaviour
     {
         enabled = false;
         Vector2 point = hit.distance > 0f ? hit.point : (Vector2)transform.position;
+        EnemySfx.Play("BladeFade", point, 0.11f);
         SlashMantisEffect.Play(hitSparkSprite, bladeRenderer, gameObject.scene, point,
             direction.x > 0f ? 1 : -1, Vector2.one * 0.7f, 0.2f);
         if (bladeRenderer != null) bladeRenderer.enabled = false;

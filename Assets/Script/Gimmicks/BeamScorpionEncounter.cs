@@ -30,6 +30,7 @@ public sealed class BeamScorpionEncounter : MonoBehaviour
     private float elapsed, titleElapsed;
     private bool armed = true;
     private bool inPresentation;
+    private const float ClawCue = 0.48f;
 
     private void Awake()
     {
@@ -89,6 +90,9 @@ public sealed class BeamScorpionEncounter : MonoBehaviour
         {
             case Phase.Framing:
                 stageCamera.SetEventPosition(this, Vector3.Lerp(cameraStart, cameraFocus, Ease(elapsed, focusDuration)));
+                float cue = focusDuration * ClawCue;
+                if (elapsed - dt < cue && elapsed >= cue)
+                    scorpion.SweepIntroClaw(focusDuration - cue);
                 if (elapsed >= focusDuration)
                 {
                     scorpion.PlayIntroCharge(player.transform.position.x, chargeDuration);
@@ -102,10 +106,12 @@ public sealed class BeamScorpionEncounter : MonoBehaviour
                     scorpion.FireIntroBeam(fireDuration);
                     titleElapsed = 0f;
                     Advance(Phase.Firing);
+                    ApplyRecoil();
                 }
                 break;
             case Phase.Firing:
-                scorpion.UpdateIntroVisuals();
+                ApplyRecoil();
+                scorpion.UpdateIntroVisuals(elapsed / fireDuration);
                 if (elapsed >= fireDuration)
                 {
                     scorpion.ResolveIntroShot(holdDuration);
@@ -143,6 +149,7 @@ public sealed class BeamScorpionEncounter : MonoBehaviour
 
         player.SetGimmickInputBlocked(true);
         if (playerBody != null) playerBody.linearVelocityX = 0f;
+        scorpion.RaiseIntroClaw(player.transform.position.x, focusDuration * ClawCue);
         overlay ??= new BossIntroOverlay(transform, titleSprite, "Scorpion cinematic overlay", "Beam Scorpion nameplate");
         overlay.Root.SetActive(true);
         titleElapsed = -1f;
@@ -152,16 +159,29 @@ public sealed class BeamScorpionEncounter : MonoBehaviour
         UpdateOverlay();
     }
 
+    private void ApplyRecoil()
+    {
+        float t = Mathf.Clamp01(elapsed / Mathf.Min(0.32f, fireDuration));
+        float kick = (1f - t) * (1f - t);
+        float side = Mathf.Sign(transform.position.x - player.transform.position.x);
+        Vector3 offset = new Vector3(side * 0.19f * Mathf.Cos(t * 12f), 0.09f * Mathf.Cos(t * 21f), 0f);
+        stageCamera.SetEventPosition(this, cameraFocus + offset * kick);
+    }
+
     private void UpdateOverlay()
     {
         float opacity = phase == Phase.Framing ? Ease(elapsed, focusDuration) :
             phase == Phase.Returning ? 1f - Ease(elapsed, returnDuration) : 1f;
-        float reveal = titleElapsed < 0f ? 0f : Ease(titleElapsed, 0.24f);
-        overlay.Shade.color = new Color(0.065f, 0.035f, 0.009f, 0.31f * opacity);
+        float reveal = titleElapsed < 0f ? 0f : Ease(titleElapsed, 0.14f);
+        float charge = phase == Phase.Charging ? Ease(elapsed, chargeDuration) : 0f;
+        float flash = titleElapsed < 0f ? 0f : 1f - Ease(titleElapsed, 0.13f);
+        var shade = new Color(0.065f, 0.035f, 0.009f, (0.31f + charge * 0.17f) * opacity);
+        overlay.Shade.color = Color.Lerp(shade, new Color(1f, 0.79f, 0.48f, 0.36f), flash);
         overlay.TopBar.anchorMin = new Vector2(0f, 1f - opacity * 0.105f);
         overlay.BottomBar.anchorMax = new Vector2(1f, opacity * 0.105f);
         overlay.Title.alpha = reveal * opacity;
-        overlay.Title.transform.localScale = Vector3.one * Mathf.Lerp(1.13f, 1f, reveal);
+        float settle = titleElapsed < 0f ? 0f : Ease(titleElapsed - 0.14f, 0.12f);
+        overlay.Title.transform.localScale = Vector3.one * (Mathf.Lerp(1.32f, 0.96f, reveal) + 0.04f * settle);
     }
 
     private void CancelPresentation()

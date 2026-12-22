@@ -24,6 +24,7 @@ public sealed class EnemyFragment : MonoBehaviour
     private BoxCollider2D _collider;
     private Rigidbody2D _body;
     private Coroutine _lifetimeRoutine;
+    internal bool PlayOnLanding { get; set; }
 
     public int FragmentSpriteCount => CountValidSprites();
     public Sprite CurrentSprite => _spriteRenderer != null ? _spriteRenderer.sprite : null;
@@ -83,6 +84,7 @@ public sealed class EnemyFragment : MonoBehaviour
     /// </summary>
     public void Initialize(int spawnIndex, float lifeTime)
     {
+        PlayOnLanding = false;
         if (_spriteRenderer == null)
             _spriteRenderer = GetComponent<SpriteRenderer>();
 
@@ -108,6 +110,14 @@ public sealed class EnemyFragment : MonoBehaviour
         if (_lifetimeRoutine != null)
             StopCoroutine(_lifetimeRoutine);
         _lifetimeRoutine = StartCoroutine(FadeAndExpire(Mathf.Max(0f, lifeTime)));
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (!PlayOnLanding || collision.contactCount == 0 || collision.GetContact(0).normal.y < 0.5f) return;
+        PlayOnLanding = false;
+        if (collision.relativeVelocity.sqrMagnitude > 0.64f)
+            EnemySfx.Play("Debris", transform.position, 0.09f, 0.32f, 8f);
     }
 
     private IEnumerator FadeAndExpire(float lifeTime)

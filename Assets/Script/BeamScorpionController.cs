@@ -64,6 +64,7 @@ public sealed partial class BeamScorpionController : MonoBehaviour, IEnemyDeathG
     private BeamScorpionBurstVfx charge, muzzle;
     private Vector2 beamEnd;
     private bool beamAtContact, moving, clawAvailable;
+    private EnemySfx.Stride footsteps;
     private Vector3 originRest;
     private float patrolCenterX;
     private bool firstBeamCompleted;
@@ -166,6 +167,7 @@ public sealed partial class BeamScorpionController : MonoBehaviour, IEnemyDeathG
         }
         body.linearVelocity = new Vector2(speed, body.linearVelocity.y);
         moving = Mathf.Abs(speed) > 0.001f;
+        footsteps.Walk(body.position, speed, true);
         UpdateVisual();
     }
 
@@ -173,6 +175,8 @@ public sealed partial class BeamScorpionController : MonoBehaviour, IEnemyDeathG
     {
         if (health.CurrentHp <= 0 && !health.IsDeathPending) return;
         UpdateOrigin();
+        if (State == ActionState.Firing && beam != null)
+            EnemySfx.Loop("BeamTone", Origin, 0.064f);
         if (charge != null && beamOrigin != null) charge.transform.position = beamOrigin.position;
         if (muzzle != null) muzzle.transform.position = Origin;
         if (beam != null) beam.SetBeam(Origin, beamEnd, beamThickness, beamColor, beamAtContact);
@@ -232,8 +236,16 @@ public sealed partial class BeamScorpionController : MonoBehaviour, IEnemyDeathG
         UpdateVisual();
         UpdateOrigin();
         if (state == ActionState.Windup)
+        {
+            EnemySfx.Play("BeamCharge", Origin, 0.17f, duration: windupTime);
             charge = SpawnBurst(chargeVfxPrefab, Origin, Vector2.right * direction, Mathf.Max(0.1f, windupTime));
-        if (state == ActionState.ClawSwing) BeginClawSwing();
+        }
+        if (state == ActionState.ClawWindup) EnemySfx.Play("ClawOpen", body.position, 0.2f);
+        if (state == ActionState.ClawSwing)
+        {
+            EnemySfx.Play("ClawSweep", body.position, 0.18f);
+            BeginClawSwing();
+        }
         if (state == ActionState.Firing)
         {
             lastHitCollider = null;
@@ -331,7 +343,7 @@ public sealed partial class BeamScorpionController : MonoBehaviour, IEnemyDeathG
             // 鉄球の物理・状態へは介入せず、現在の一射を終了する。
             Color reflected = Color.Lerp(beamColor, new Color(1f, 0.64f, 0.22f), 0.55f);
             SpawnBurst(environmentHitVfxPrefab, hit.point, hit.normal, tint: reflected, strength: 1.25f);
-            OneShotAudioUtility.Play2D(audioSource, beamHitSE, beamSEVolume * 0.45f, hit.point);
+            EnemySfx.Play("BeamBlock", hit.point, 0.34f);
             StopEffects(false);
             SetState(ActionState.Recovery);
             return;

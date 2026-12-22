@@ -286,8 +286,10 @@ MonoBehaviour:
   - {fileID: 6116554413951923266}
   - {fileID: 6432201702282037167}
   hitAudioSource: {fileID: 0}
-  morningStarHitClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
-  morningStarHitVolume: 0.9
+  morningStarHitClip: {fileID: 8300000, guid: 499c10d66935d514cb8e9a336d1c5ecb, type: 3}
+  morningStarHitVolume: 0.3
+  defeatClip: {fileID: 8300000, guid: 74d1bf9e46c117a41a67092b27def632, type: 3}
+  defeatVolume: 0.36
   fragmentPrefab: {fileID: 308253709908661788, guid: 6c66bdca2958c9e4a9971316dead267a, type: 3}
   fragmentCount: 20
   fragmentSpread: 0.5
@@ -335,8 +337,8 @@ MonoBehaviour:
   _warningTexture: {fileID: 2800000, guid: 5d0d5ff31efdb6e4f88fb7c509476273, type: 3}
   _sparkMaterial: {fileID: 2100000, guid: 814e9571e8c626246b56b88f92dc8cd1, type: 2}
   _dustMaterial: {fileID: 2100000, guid: 97d624887f6633049a88a0e3cb90e6ae, type: 2}
-  _slamClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
-  _slamVolume: 0.4
+  _slamClip: {fileID: 8300000, guid: b7008ed0d2bcb434b9330b150ee943af, type: 3}
+  _slamVolume: 0.31
 --- !u!1 &7174097783455341714
 GameObject:
   m_ObjectHideFlags: 0

@@ -143,8 +143,10 @@ MonoBehaviour:
   disableOnDeath:
   - {fileID: 2496649267288944401}
   hitAudioSource: {fileID: 0}
-  morningStarHitClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
-  morningStarHitVolume: 0.9
+  morningStarHitClip: {fileID: 8300000, guid: a9b265fc67e5b2247b53b3a5b5755336, type: 3}
+  morningStarHitVolume: 0.37
+  defeatClip: {fileID: 8300000, guid: 256ef74de61fbe8428e68beebd33a767, type: 3}
+  defeatVolume: 0.29
   fragmentPrefab: {fileID: 3995165092266263535, guid: 1e71fb6d4622d2b4dba1d6e194e211f7, type: 3}
   fragmentCount: 10
   fragmentSpread: 0.5
@@ -309,9 +311,9 @@ MonoBehaviour:
   _contactKnockback: 5
   _contactCooldown: 0.7
   _audioSource: {fileID: 9174165206758605774}
-  _jumpSE: {fileID: 8300000, guid: 60ae0316ac4b05449b0c5e38fd8023e8, type: 3}
+  _jumpSE: {fileID: 8300000, guid: ff1e0e913371fb344807dae8b859216d, type: 3}
   _jumpSEVolume: 0.3
-  _jumpSEMaxDistance: 6
+  _jumpSEMaxDistance: 10.5
 --- !u!1 &735695105935814061
 GameObject:
   m_ObjectHideFlags: 0

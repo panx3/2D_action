@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(SpriteRenderer))]
-[DefaultExecutionOrder(1000)]
+[DefaultExecutionOrder(1010)] // After camera shake, before chimney smoke.
 public sealed class ParallaxBackgroundLayer : MonoBehaviour
 {
     [SerializeField] private Camera targetCamera;
@@ -23,6 +23,10 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private Vector3 cameraOrigin;
     private CameraFollow follow;
+    private UnityEngine.U2D.PixelPerfectCamera pixelCamera;
+    private static readonly int PixelOffsetId = Shader.PropertyToID("_SV_PixelOffset");
+    private MaterialPropertyBlock pixelProperties;
+    private bool offsetApplied;
     private float depth;
     private bool originalFlipX;
     private SpriteRenderer leftCopy;
@@ -69,6 +73,7 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
         }
 
         follow = targetCamera.GetComponent<CameraFollow>();
+        pixelCamera = targetCamera.GetComponent<UnityEngine.U2D.PixelPerfectCamera>();
         cameraOrigin = targetCamera.transform.position;
         depth = transform.position.z;
         UpdateCoverScale();
@@ -84,6 +89,7 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
             targetCamera = Camera.main;
             if (targetCamera == null) return;
             follow = targetCamera.GetComponent<CameraFollow>();
+            pixelCamera = targetCamera.GetComponent<UnityEngine.U2D.PixelPerfectCamera>();
             cameraOrigin = targetCamera.transform.position - (Vector3)lastCameraTravel;
             depth = transform.position.z;
             lastCoverScale = -1f;
@@ -143,11 +149,36 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
             relativeOffset.x = Mathf.Clamp(relativeOffset.x, -maxX, maxX);
         relativeOffset.y = Mathf.Clamp(relativeOffset.y, -maxY, maxY);
 
+        // Compute travel at full precision, then anchor the layer to the same origin
+        // PixelPerfectCamera will use for rendering. Rounding travel loses slow scroll.
+        if (industrial && pixelCamera != null && pixelCamera.isActiveAndEnabled)
+            cameraPosition = pixelCamera.RoundToPixel(cameraPosition);
         transform.position = new Vector3(
             cameraPosition.x + relativeOffset.x,
             cameraPosition.y + relativeOffset.y,
             depth);
         UpdateLoopCopies(centerTile);
+        // Native rendering can resolve smaller steps than the 32 PPU sprite grid.
+        // Correct each mirrored tile independently, without changing the gameplay camera.
+        bool correct = industrial && pixelCamera != null && pixelCamera.isActiveAndEnabled
+            && pixelCamera.pixelSnapping && !pixelCamera.upscaleRT;
+        if (correct || offsetApplied)
+        {
+            SetPixelOffset(spriteRenderer, correct);
+            if (leftCopy != null) SetPixelOffset(leftCopy, correct);
+            if (rightCopy != null) SetPixelOffset(rightCopy, correct);
+            offsetApplied = correct;
+        }
+    }
+
+    private void SetPixelOffset(SpriteRenderer tile, bool correct)
+    {
+        Vector3 position = tile.transform.position;
+        Vector3 offset = correct ? position - pixelCamera.RoundToPixel(position) : Vector3.zero;
+        pixelProperties ??= new MaterialPropertyBlock();
+        tile.GetPropertyBlock(pixelProperties);
+        pixelProperties.SetVector(PixelOffsetId, offset);
+        tile.SetPropertyBlock(pixelProperties);
     }
 
     private void UpdateLoopCopies(int centerTile)
@@ -198,6 +229,7 @@ public sealed class ParallaxBackgroundLayer : MonoBehaviour
 
     private void OnDisable()
     {
+        if (offsetApplied && spriteRenderer != null) SetPixelOffset(spriteRenderer, false);
         if (leftCopy != null) leftCopy.enabled = false;
         if (rightCopy != null) rightCopy.enabled = false;
         if (spriteRenderer != null) spriteRenderer.flipX = originalFlipX;

@@ -242,17 +242,30 @@ public sealed class HachidrillAttackController : MonoBehaviour
         flight.PatrolPaused = next == ActionState.Windup || next == ActionState.Embedded || next == ActionState.Dead;
         flight.SuppressContactDamage = BodyContactSuppressed;
         flight.AttackVisualOffset = Vector3.zero;
-        if (next == ActionState.Windup) { AimAtPlayer(); ShowDrillFrame(); }
+        if (next == ActionState.Windup)
+        {
+            EnemySfx.Play("DrillSpin", body.position, 0.15f, 0.28f, duration: attackWindup);
+            AimAtPlayer();
+            ShowDrillFrame();
+        }
         else if (next == ActionState.Dive)
         {
             hitThisDive.Clear(); DiveCount++;
             flight.SetFlightVelocity(diveDirection * diveSpeed);
             // 初回の高速移動区間にも判定を置く。
             DamageAlongDive(flight.SweepFlight(diveDirection * (diveSpeed * Time.fixedDeltaTime), out _));
-            OneShotAudioUtility.Play2D(attackAudioSource, attackSE, attackSEVolume, transform.position);
+            OneShotAudioUtility.Play2D(attackAudioSource, attackSE, attackSEVolume * EnemySfx.Gain(body.position), transform.position);
         }
-        else if (next == ActionState.Embedded) flight.AttackPresentation = true;
-        else if (next == ActionState.Extract) flight.SetFlightVelocity(ImpactNormal * extractionSpeed);
+        else if (next == ActionState.Embedded)
+        {
+            EnemySfx.Play("DrillImpact", ImpactPoint, 0.25f);
+            flight.AttackPresentation = true;
+        }
+        else if (next == ActionState.Extract)
+        {
+            EnemySfx.Play("Extract", ImpactPoint, 0.12f);
+            flight.SetFlightVelocity(ImpactNormal * extractionSpeed);
+        }
         else { hitThisDive.Clear(); Hover(); }
     }
 
@@ -279,6 +292,8 @@ public sealed class HachidrillAttackController : MonoBehaviour
     }
     private void LateUpdate()
     {
+        if (health.CurrentHp > 0 && (State == ActionState.Patrol || State == ActionState.Return))
+            EnemySfx.Loop("Hover", body.position, 0.026f, State == ActionState.Return ? 1.08f : 1f);
         if (health.CurrentHp <= 0 || !flight.AttackPresentation) return;
         ShowDrillFrame();
         float wiggle = State == ActionState.Embedded ? Mathf.Sin(StateElapsed * 48f) : 0f;

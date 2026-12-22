@@ -14,7 +14,8 @@ public static class FragmentBurst2D
         float minForce,
         float maxForce,
         float fragmentLifeTime,
-        float directionSpread = 0.8f)
+        float directionSpread = 0.8f,
+        bool playDebrisSound = false)
     {
         if (fragmentPrefab == null || fragmentCount <= 0)
             return 0;
@@ -58,6 +59,8 @@ public static class FragmentBurst2D
             if (enemyFragment != null)
             {
                 enemyFragment.Initialize(i, lifeTime);
+                // One or two audible pieces per enemy, regardless of the visual fragment count.
+                if (playDebrisSound && i < 2) enemyFragment.PlayOnLanding = true;
             }
             else
             {

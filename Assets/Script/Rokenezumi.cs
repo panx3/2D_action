@@ -58,6 +58,7 @@ public sealed class Rokenezumi : MonoBehaviour
     private float elapsed;
     private float nextAttack;
     private int launched;
+    private EnemySfx.Stride footsteps;
     private int facing = -1;
     private bool moving;
     private float walkedDistance;
@@ -156,6 +157,7 @@ public sealed class Rokenezumi : MonoBehaviour
                 break;
         }
         body.linearVelocity = new Vector2(horizontal, body.linearVelocity.y);
+        footsteps.Walk(body.position, horizontal);
     }
 
     private void Update()
@@ -208,7 +210,7 @@ public sealed class Rokenezumi : MonoBehaviour
         missile.AddComponent<RokenezumiMissile>().Initialize(target, direction, missileSprite, flameSprite,
             explosionEffect, missileSpeed, missileTurnDegrees, missileLifetime, missileHitRadius,
             explosionRadius, explosionDamage, explosionKnockback);
-        GameplaySfx.Play(null, "RocketLaunch", 0.15f);
+        EnemySfx.PlayClip(GameplaySfx.Clip("RocketLaunch"), position, 0.15f);
     }
 
     private void ApplyVisualPose()
@@ -246,7 +248,13 @@ public sealed class Rokenezumi : MonoBehaviour
         visual.transform.localScale = scale;
     }
 
-    private void ChangeState(State next) { state = next; elapsed = 0f; }
+    private void ChangeState(State next)
+    {
+        state = next;
+        elapsed = 0f;
+        if (next == State.Windup) EnemySfx.Play("ArmSalvo", body.position, 0.24f);
+        if (next == State.Reload) EnemySfx.Play("Reload", body.position, 0.14f);
+    }
 
     private bool IsGrounded()
     {

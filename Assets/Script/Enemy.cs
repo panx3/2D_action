@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 public class Enemy : MonoBehaviour
 {
     public enum ActionState { Idle, Approach, Windup, Dash, Brake, Retreat, Recovery }
+    private EnemySfx.Stride footsteps;
 
     [SerializeField, Min(0f), Header("Approach Speed")] private float _moveSpeed = 5f;
     [SerializeField, Min(0f), InspectorName("Attack Range"), Tooltip("自分とPlayerのCollider端の水平間隔。既存の停止距離を再利用。")]
@@ -192,12 +193,18 @@ public class Enemy : MonoBehaviour
                 break;
         }
         _rigid.linearVelocity = new Vector2(speed, _rigid.linearVelocity.y);
+        if (State == ActionState.Approach || State == ActionState.Retreat)
+            footsteps.Walk(_rigid.position, speed);
         SetMovingVisual(Mathf.Abs(speed) > 0.01f);
         if (State == ActionState.Dash) TryContactDamageOverlap();
     }
 
     private void SetState(ActionState state)
     {
+        if (state == ActionState.Windup) EnemySfx.Play("Wind", _rigid.position, 0.27f);
+        if (state == ActionState.Dash) EnemySfx.Play("Dash", _rigid.position, 0.2f);
+        if (state == ActionState.Brake && State == ActionState.Dash)
+            EnemySfx.Play("Brake", _rigid.position, _dashHit ? 0.07f : 0.12f);
         State = state;
         StateElapsed = 0f;
         _stateStartX = _rigid.position.x;

@@ -18,6 +18,7 @@ public class ParallaxLayer2D : MonoBehaviour
     private Vector3 _cameraStartPosition;
     private CameraFollow _backdropFollow;
     private Camera _lens;
+    private UnityEngine.U2D.PixelPerfectCamera _pixelCamera;
 
     public float ParallaxX
     {
@@ -38,6 +39,7 @@ public class ParallaxLayer2D : MonoBehaviour
         {
             _backdropFollow = cameraTransform.GetComponent<CameraFollow>();
             _lens = cameraTransform.GetComponent<Camera>();
+            _pixelCamera = cameraTransform.GetComponent<UnityEngine.U2D.PixelPerfectCamera>();
         }
         _startLocalPosition = transform.localPosition;
         _cameraStartPosition = _cameraTransform != null ? _cameraTransform.position : Vector3.zero;
@@ -65,7 +67,10 @@ public class ParallaxLayer2D : MonoBehaviour
         if (backdrop && _backdropFollow.BaseOrthographicSize > 0f)
         {
             Vector2 relative = transform.position - _backdropFollow.BackdropPosition;
-            Vector2 screen = (Vector2)_cameraTransform.position + relative * (_lens.orthographicSize / _backdropFollow.BaseOrthographicSize);
+            Vector3 origin = _cameraTransform.position;
+            if (_pixelCamera != null && _pixelCamera.isActiveAndEnabled)
+                origin = _pixelCamera.RoundToPixel(origin);
+            Vector2 screen = (Vector2)origin + relative * (_lens.orthographicSize / _backdropFollow.BaseOrthographicSize);
             transform.position = new Vector3(screen.x, screen.y, transform.position.z);
         }
     }

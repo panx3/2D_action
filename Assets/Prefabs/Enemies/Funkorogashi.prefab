@@ -140,10 +140,10 @@ MonoBehaviour:
   disableOnDeath:
   - {fileID: 2349149554011474283}
   hitAudioSource: {fileID: 0}
-  morningStarHitClip: {fileID: 0}
-  morningStarHitVolume: 0.9
-  defeatClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
-  defeatVolume: 0.9
+  morningStarHitClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
+  morningStarHitVolume: 0.65
+  defeatClip: {fileID: 8300000, guid: 30e2b72a331b97041836b98e2ce841b4, type: 3}
+  defeatVolume: 0.32
   fragmentPrefab: {fileID: 8541702393080972062, guid: dc2df0e2fa384cb4b991d123e2de88f0, type: 3}
   fragmentCount: 10
   fragmentSpread: 0.3

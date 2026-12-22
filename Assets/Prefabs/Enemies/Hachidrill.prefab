@@ -141,8 +141,10 @@ MonoBehaviour:
   - {fileID: 7482388545095415831}
   - {fileID: 4806094777628985317}
   hitAudioSource: {fileID: 0}
-  morningStarHitClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
-  morningStarHitVolume: 0.9
+  morningStarHitClip: {fileID: 8300000, guid: a9b265fc67e5b2247b53b3a5b5755336, type: 3}
+  morningStarHitVolume: 0.37
+  defeatClip: {fileID: 8300000, guid: 256ef74de61fbe8428e68beebd33a767, type: 3}
+  defeatVolume: 0.29
   fragmentPrefab: {fileID: 308253709908661788, guid: 6c66bdca2958c9e4a9971316dead267a, type: 3}
   fragmentCount: 20
   fragmentSpread: 0.5
@@ -263,8 +265,8 @@ MonoBehaviour:
   - {x: 0.02, y: -0.24}
   - {x: 0.14999998, y: 0.06}
   attackAudioSource: {fileID: 0}
-  attackSE: {fileID: 0}
-  attackSEVolume: 0.6
+  attackSE: {fileID: 8300000, guid: c9e83edbb6702fb4db6dc21d88ba6ae4, type: 3}
+  attackSEVolume: 0.19
 --- !u!114 &533661418573302002
 MonoBehaviour:
   m_ObjectHideFlags: 0

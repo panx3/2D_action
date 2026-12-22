@@ -45,7 +45,7 @@ public sealed class SpringFrog : MonoBehaviour
     [SerializeField] private AudioClip _jumpSE;
     [SerializeField, Range(0f, 1f)] private float _jumpSEVolume = 0.3f;
     [SerializeField, Min(0.1f), Tooltip("Playerとの2D距離。この距離で無音になり、近づくほど大きく聞こえます。")]
-    private float _jumpSEMaxDistance = 6f;
+    private float _jumpSEMaxDistance = 10.5f;
 
     private const float Skin = 0.025f;
     private readonly RaycastHit2D[] _hits = new RaycastHit2D[16];
@@ -61,6 +61,7 @@ public sealed class SpringFrog : MonoBehaviour
     private float _jumpTime;
     private float _landTime;
     private float _nextJumpTime;
+    private bool springLoaded;
     private float _lastContactTime = float.NegativeInfinity;
 
     private void Awake()
@@ -98,6 +99,8 @@ public sealed class SpringFrog : MonoBehaviour
         bool grounded = _body.linearVelocity.y <= 0.05f && IsGrounded(filter);
         if (grounded && !_grounded)
         {
+            if (_jumping) EnemySfx.Play("SpringLand", _body.position, 0.095f, 0.16f, 8f);
+            springLoaded = false;
             _jumping = false;
             _landTime = Time.time;
             _nextJumpTime = Time.time + _jumpInterval;
@@ -107,6 +110,11 @@ public sealed class SpringFrog : MonoBehaviour
         if (grounded)
         {
             _body.linearVelocity = new Vector2(0f, _body.linearVelocity.y);
+            if (!springLoaded && _jumpInterval >= 0.5f && Time.time >= _nextJumpTime - 0.24f)
+            {
+                springLoaded = true;
+                EnemySfx.Play("SpringLoad", _body.position, 0.14f, 0.2f, 7f);
+            }
             if (Time.time >= _nextJumpTime)
             {
                 int hopDirection = GetHopDirection();
@@ -158,9 +166,10 @@ public sealed class SpringFrog : MonoBehaviour
             return;
 
         float distance = Vector2.Distance(_body.position, _player.position);
-        float attenuation = Mathf.Clamp01(1f - distance / Mathf.Max(0.1f, _jumpSEMaxDistance));
+        float attenuation = Mathf.SmoothStep(1f, 0f,
+            Mathf.InverseLerp(_jumpSEMaxDistance * 0.32f, _jumpSEMaxDistance, distance));
         if (attenuation > 0f)
-            _audioSource.PlayOneShot(_jumpSE, _jumpSEVolume * attenuation * attenuation);
+            _audioSource.PlayOneShot(_jumpSE, _jumpSEVolume * attenuation);
     }
 
     private bool IsGrounded(ContactFilter2D filter)
