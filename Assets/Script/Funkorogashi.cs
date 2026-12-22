@@ -25,6 +25,8 @@ public sealed class Funkorogashi : MonoBehaviour, IEnemyMorningStarDamageModifie
     private float groundDetectionDepth = 0.15f;
 
     [Header("Bomb")]
+    [SerializeField, Min(0f), Tooltip("爆弾を持ってプレイヤーに近づき始める距離。")]
+    private float detectionRange = 12f;
     [SerializeField, Min(0f), Tooltip("プレイヤーを狙って爆弾を構える距離。")]
     private float attackRange = 10f;
     [SerializeField, Min(0f)] private float windupDuration = 0.6f;
@@ -174,7 +176,7 @@ public sealed class Funkorogashi : MonoBehaviour, IEnemyMorningStarDamageModifie
         {
             case State.Approach:
                 if (heldBomb == null) SetState(State.Flee);
-                else if (grounded) speed = UpdateApproach(targetAvailable, targetPosition);
+                else if (grounded && targetAvailable) speed = UpdateApproach(targetPosition);
                 break;
             case State.BombWindup:
                 UpdateWindup(targetAvailable && grounded, targetPosition);
@@ -200,25 +202,22 @@ public sealed class Funkorogashi : MonoBehaviour, IEnemyMorningStarDamageModifie
         return bounds.center + Vector3.up * (bounds.extents.y * 0.35f);
     }
 
-    private float UpdateApproach(bool targetAvailable, Vector2 target)
+    private float UpdateApproach(Vector2 target)
     {
-        if (targetAvailable)
+        Vector2 difference = target - (Vector2)bodyCollider.bounds.center;
+        if (difference.sqrMagnitude > detectionRange * detectionRange) return 0f;
+        moveDirection = DirectionFrom(difference.x, moveDirection);
+        if (IsInThrowRange(target) && HasClearPath(target))
         {
-            Vector2 difference = target - (Vector2)bodyCollider.bounds.center;
-            moveDirection = DirectionFrom(difference.x, moveDirection);
-            if (IsInThrowRange(target) && HasClearPath(target))
-            {
-                facing = -moveDirection;
-                Face();
-                throwTarget = target;
-                SetState(State.BombWindup);
-                return 0f;
-            }
-
-            if (Mathf.Abs(difference.x) < 0.12f) return 0f;
+            facing = -moveDirection;
+            Face();
+            throwTarget = target;
+            SetState(State.BombWindup);
+            return 0f;
         }
 
-        return WalkAlongGround(moveSpeed, !targetAvailable, pushingBomb: true);
+        if (Mathf.Abs(difference.x) < 0.12f) return 0f;
+        return WalkAlongGround(moveSpeed, false, pushingBomb: true);
     }
 
     private void UpdateWindup(bool canAttack, Vector2 target)

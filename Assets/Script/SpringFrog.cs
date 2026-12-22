@@ -9,6 +9,8 @@ public sealed class SpringFrog : MonoBehaviour
     public enum InitialDirection { Left = -1, Right = 1 }
 
     [Header("Jump Chase")]
+    [SerializeField, Min(0f), Tooltip("踏切時にこの距離を超えていたら、その場で垂直に跳ねる。")]
+    private float _detectionRange = 7f;
     [SerializeField, Min(0.1f), Tooltip("上方向のImpulse。初速はJump Force / Rigidbody2D.mass。")]
     private float _jumpForce = 3.2f;
     [SerializeField, Min(0f)] private float _moveSpeed = 1.5f;
@@ -145,8 +147,9 @@ public sealed class SpringFrog : MonoBehaviour
         if (_player == null || (_playerHealth != null && (_playerHealth.IsDead || _playerHealth.IsRespawning)))
             return 0;
 
-        float deltaX = _player.position.x - _collider.bounds.center.x;
-        return Mathf.Abs(deltaX) > Skin ? (deltaX > 0f ? 1 : -1) : 0;
+        Vector2 delta = _player.position - _collider.bounds.center;
+        if (delta.sqrMagnitude > _detectionRange * _detectionRange) return 0;
+        return Mathf.Abs(delta.x) > Skin ? (delta.x > 0f ? 1 : -1) : 0;
     }
 
     private void PlayJumpSound()

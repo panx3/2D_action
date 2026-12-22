@@ -10,7 +10,7 @@ public sealed class Rokenezumi : MonoBehaviour
     [Header("移動・索敵")]
     [SerializeField, Min(0f)] private float moveSpeed = 1f;
     [SerializeField, Min(0f)] private float detectionRange = 9f;
-    [SerializeField, Min(0f)] private float attackRange = 5f;
+    [SerializeField, Min(0f)] private float attackRange = 9f;
     [SerializeField] private LayerMask terrainLayers = (1 << 0) | (1 << 6);
     [Header("発射・再装填")]
     [SerializeField, Min(0.1f)] private float windupDuration = 0.98f;

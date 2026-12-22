@@ -18650,7 +18650,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7328855728929180222, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 6.07
+      value: 15.87
       objectReference: {fileID: 0}
     - target: {fileID: 7328855728929180222, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: m_LocalPosition.z
@@ -18693,8 +18693,12 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 7545855776448581410, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
-      propertyPath: startOnPlayerRide
+      propertyPath: moveDirection
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7545855776448581410, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
+      propertyPath: startOnPlayerRide
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -21363,7 +21367,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7545855776448581410, guid: 275f4b67b46704d45a3ff5adf448ccc7, type: 3}
       propertyPath: startOnPlayerRide
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -107,6 +107,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ParallaxLayer2D
   _parallaxX: -0.25
   _parallaxY: 0
+  horizontalDrift: 0
 --- !u!114 &1002051969152205135
 MonoBehaviour:
   m_ObjectHideFlags: 0

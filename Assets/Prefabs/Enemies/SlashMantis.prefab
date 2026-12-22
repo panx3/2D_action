@@ -260,7 +260,7 @@ MonoBehaviour:
   morningStarHitVolume: 0.9
   defeatClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
   defeatVolume: 0.9
-  fragmentPrefab: {fileID: 308253709908661788, guid: 6c66bdca2958c9e4a9971316dead267a, type: 3}
+  fragmentPrefab: {fileID: 8541702393080972062, guid: dc2df0e2fa384cb4b991d123e2de88f0, type: 3}
   fragmentCount: 20
   fragmentSpread: 0.3
   minFragmentForce: 1.5

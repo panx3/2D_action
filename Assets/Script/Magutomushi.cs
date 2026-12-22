@@ -9,6 +9,8 @@ public sealed class Magutomushi : MonoBehaviour
     [Header("Patrol")]
     [SerializeField, Min(0f)] private float moveSpeed = 1.2f;
     [SerializeField] private bool startFacingRight;
+    [SerializeField, Min(0f), Tooltip("初期位置から左右に巡回する距離。0なら地形の端まで巡回。")]
+    private float patrolRadius;
     [SerializeField] private LayerMask terrainLayers = (1 << 0) | (1 << 6);
     [SerializeField, Min(0.01f)] private float groundDetectionDepth = 0.15f;
     [Header("Magnet Attack")]
@@ -69,6 +71,7 @@ public sealed class Magutomushi : MonoBehaviour
     private ActionState state;
     private float stateElapsed;
     private int direction;
+    private float patrolCenterX;
     private Vector3 attractionOffset;
     private MagnetPoint magnet;
     private MaterialPropertyBlock colorProperties;
@@ -89,6 +92,7 @@ public sealed class Magutomushi : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
+        patrolCenterX = body.position.x;
         bodyCollider = GetComponent<BoxCollider2D>();
         health = GetComponent<EnemyHealth>();
         terrainFilter = new ContactFilter2D { useTriggers = false };
@@ -159,8 +163,16 @@ public sealed class Magutomushi : MonoBehaviour
                 }
                 else if (IsGrounded())
                 {
-                    if (!CanWalk(direction) && CanWalk(-direction)) { direction = -direction; Face(); }
-                    if (CanWalk(direction)) speed = direction * moveSpeed;
+                    bool approaching = patrolRadius > 0f && TargetAvailable &&
+                        Vector2.Distance(player.position, body.position) <= detectionRange + 2f * patrolRadius;
+                    int facing = approaching ? (player.position.x >= body.position.x ? 1 : -1) : direction;
+                    if (CanWalk(facing)) speed = facing * moveSpeed;
+                    else if (!approaching && CanWalk(-facing))
+                    {
+                        facing = -facing;
+                        speed = facing * moveSpeed;
+                    }
+                    if (direction != facing) { direction = facing; Face(); }
                 }
                 break;
             case ActionState.Charge:
@@ -395,6 +407,8 @@ public sealed class Magutomushi : MonoBehaviour
 
     private bool CanWalk(int facing)
     {
+        if (patrolRadius > 0f && (body.position.x - patrolCenterX) * facing + moveSpeed * Time.fixedDeltaTime > patrolRadius)
+            return false;
         float step = moveSpeed * Time.fixedDeltaTime + 0.02f;
         Vector2 forward = Vector2.right * facing;
         int count = bodyCollider.Cast(forward, terrainFilter, hits, Mathf.Max(0.08f, step));

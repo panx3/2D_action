@@ -16,6 +16,8 @@ public sealed class Stage3Storm : MonoBehaviour
     private readonly RaycastHit2D[] hits = new RaycastHit2D[8];
     private ContactFilter2D filter;
     private Camera view;
+    private Stage3Sanctum sanctum;
+    private float roofX;
     private RainMesh curtain, spray;
     private AudioSource rainfall, rumble;
     private Vector2 center, extent;
@@ -34,6 +36,7 @@ public sealed class Stage3Storm : MonoBehaviour
     private void Awake()
     {
         view = GetComponent<Camera>();
+        sanctum = GetComponent<Stage3Sanctum>();
         filter.SetLayerMask(1 << ground.gameObject.layer);
         filter.useTriggers = false;
         // Moonlit Mist is at -61. Everything from the station to the chain draws over the flash.
@@ -101,6 +104,10 @@ public sealed class Stage3Storm : MonoBehaviour
 
         Vector2 previous = center;
         center = transform.position;
+        roofX = sanctum != null ? sanctum.EntranceX - 1.25f : float.PositiveInfinity;
+        float shelter = sanctum != null ? sanctum.Shelter : 0f;
+        rainfall.volume = rainVolume * Mathf.Lerp(1f, 0.23f, shelter);
+        rumble.volume = thunderVolume * Mathf.Lerp(1f, 0.45f, shelter);
         extent = new Vector2(view.aspect, 1) * view.orthographicSize;
         if ((center - previous).sqrMagnitude > extent.y * extent.y) primed = false;
         float wind = -0.24f + 0.065f * Mathf.Sin(Time.time * 0.87f) + 0.035f * Mathf.Sin(Time.time * 2.3f);
@@ -148,6 +155,7 @@ public sealed class Stage3Storm : MonoBehaviour
             d.age += dt;
             if (!primed || d.age >= d.travel + d.SplashTime) Spawn(ref d, wind, foreground);
             Vector2 p = d.origin + d.velocity * Mathf.Min(d.age, d.travel) - center;
+            if (foreground && p.x + center.x > roofX) continue;
             if (d.age < d.travel)
             {
                 tint.a = (foreground ? 0.41f : 0.19f) * d.size;

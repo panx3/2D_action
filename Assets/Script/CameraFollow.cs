@@ -186,6 +186,7 @@ public class CameraFollow : MonoBehaviour
     private int _activeGoal = -1;
     private Vector2 _goalFramingOffset, _goalFramingVelocity;
     private ClockTower[] _clockTowers;
+    private Stage3Sanctum _sanctum;
     private Vector2 _clockFramingOffset, _clockFramingVelocity;
 
     // Keep the existing read-only API used by older Editor checks.
@@ -215,6 +216,7 @@ public class CameraFollow : MonoBehaviour
         HasIndustrialBackdrop = gameObject.scene.name is "Stage2" or "Stage2 Comp";
         _camera = GetComponent<Camera>();
         _shake = GetComponent<CameraShake2D>();
+        _sanctum = GetComponent<Stage3Sanctum>();
         _pixelPerfect = GetComponent<PixelPerfectCamera>();
         _baseOrthographicSize = _camera != null ? _camera.orthographicSize : 5f;
         _referenceOrthographicSize = _baseOrthographicSize;
@@ -352,7 +354,11 @@ public class CameraFollow : MonoBehaviour
         // Let the landing view take priority during a fast fall.
         if (longFall)
             clockWeight *= 1f - Mathf.InverseLerp(_verticalVelocityThreshold, _fallLookAheadFullSpeed, -motion.y);
-        UpdateZoom(speed, attachmentHalfHeight, clockWeight * ClockApproachZoomOut);
+        float vistaWeight = !frameAttachment && _sanctum != null && _sanctum.isActiveAndEnabled
+            ? _sanctum.GetVistaWeight(_target.position.x) : 0f;
+        float vistaHeight = vistaWeight > 0f
+            ? Mathf.Lerp(_baseOrthographicSize, _sanctum.VistaHalfHeight, vistaWeight) : 0f;
+        UpdateZoom(speed, attachmentHalfHeight, clockWeight * ClockApproachZoomOut, vistaHeight);
         float highSpeed01 = Mathf.InverseLerp(_highSpeedThreshold, _fullZoomSpeed, speed);
 
         UpdateFramingDirection(motion.x);
@@ -423,6 +429,11 @@ public class CameraFollow : MonoBehaviour
         nextX += _goalFramingOffset.x;
         nextY += _goalFramingOffset.y;
 
+        // Keep the causeway in frame while the lens opens upward to reveal the spires.
+        float vistaLift = vistaWeight > 0f
+            ? _sanctum.GetVistaLift(nextY, _target.position.y, _currentOrthographicSize, vistaWeight) : 0f;
+        nextY += vistaLift;
+
         Vector2 towardClock = (clockFocus - new Vector2(nextX, nextY)) * 0.35f;
         Vector2 desiredClockOffset = clockWeight * new Vector2(
             Mathf.Clamp(towardClock.x, -ClockApproachMaxShift.x, ClockApproachMaxShift.x),
@@ -456,7 +467,7 @@ public class CameraFollow : MonoBehaviour
 
         transform.position = new Vector3(nextX, nextY, FixedZ);
         // Discard blocked movement so bounds / speed limiting cannot accumulate a hidden offset.
-        _followCenter = new Vector2(nextX - _lookAheadOffset, nextY - _verticalLookAheadOffset - _upperViewOffset)
+        _followCenter = new Vector2(nextX - _lookAheadOffset, nextY - _verticalLookAheadOffset - _upperViewOffset - vistaLift)
             - _magnetFramingOffset - _goalFramingOffset - _clockFramingOffset;
     }
 
@@ -760,7 +771,7 @@ public class CameraFollow : MonoBehaviour
         _targetLauncher = _target != null ? _target.GetComponent<MorningStarLauncher>() : null;
     }
 
-    private void UpdateZoom(float speed, float attachmentHalfHeight = 0f, float clockZoomOut = 0f)
+    private void UpdateZoom(float speed, float attachmentHalfHeight = 0f, float clockZoomOut = 0f, float vistaHeight = 0f)
     {
         if (_camera == null || !_camera.orthographic)
             return;
@@ -816,6 +827,7 @@ public class CameraFollow : MonoBehaviour
 
         float zoomOut = Mathf.Max(_maxZoomOut * _zoomDemand, clockZoomOut);
         float desired = Mathf.Max(attachmentHalfHeight, _baseOrthographicSize * (1f + zoomOut));
+        desired = Mathf.Max(desired, vistaHeight);
         _currentOrthographicSize = Mathf.SmoothDamp(_currentOrthographicSize, desired,
             ref _zoomVelocity, _zoomSmoothTime);
         if (_currentOrthographicSize < attachmentHalfHeight)
