@@ -59,8 +59,7 @@ public static class FragmentBurst2D
             if (enemyFragment != null)
             {
                 enemyFragment.Initialize(i, lifeTime);
-                // One or two audible pieces per enemy, regardless of the visual fragment count.
-                if (playDebrisSound && i < 2) enemyFragment.PlayOnLanding = true;
+                enemyFragment.PlayOnLanding = playDebrisSound;
             }
             else
             {

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 
-/// <summary>敵の追加SE。短い音は撃破後も鳴らし、持続音は毎フレーム最も近い同種の音だけを残す。</summary>
+/// <summary>敵の追加SE。短い音は撃破後も鳴らし、持続音は発音元と音の種類ごとに管理する。</summary>
 [DefaultExecutionOrder(500)]
 internal sealed class EnemySfx : MonoBehaviour
 {
@@ -10,11 +10,17 @@ internal sealed class EnemySfx : MonoBehaviour
     private static EnemySfx instance;
     private static Camera listener;
     private static int cameraFrame = -1;
-    private readonly AudioSource[] shots = new AudioSource[6];
-    private readonly AudioSource[] loops = new AudioSource[3];
-    private readonly string[] loopNames = new string[3];
-    private readonly Dictionary<string, float> nextPlay = new();
-    private readonly Dictionary<string, (float gain, float pitch)> requests = new();
+    private AudioSource shots;
+    private readonly List<AudioSource> pitchedShots = new();
+    private readonly List<LoopVoice> loops = new();
+
+    private sealed class LoopVoice
+    {
+        internal Component owner;
+        internal AudioSource source;
+        internal float target;
+    }
+
     private AudioMixerGroup output;
 
     private static EnemySfx Current
@@ -32,7 +38,7 @@ internal sealed class EnemySfx : MonoBehaviour
     }
 
     // Ignore camera Z. Nearby transients survive at the edge of the screen, footsteps do not.
-    internal static float Gain(Vector2 at, float range = 12f)
+    internal static float Gain(Vector2 at, float range = 12f, float halfWidth = 0f, float fullDistance = -1f)
     {
         if (cameraFrame != Time.frameCount)
         {
@@ -40,8 +46,11 @@ internal sealed class EnemySfx : MonoBehaviour
             cameraFrame = Time.frameCount;
         }
         if (listener == null) return 1f;
-        float distance = Vector2.Distance(at, listener.transform.position);
-        return Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(range * 0.28f, range, distance));
+        Vector2 offset = at - (Vector2)listener.transform.position;
+        offset.x = Mathf.Max(0f, Mathf.Abs(offset.x) - halfWidth);
+        float distance = offset.magnitude;
+        float near = fullDistance < 0f ? range * 0.28f : fullDistance;
+        return Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(near, range, distance));
     }
 
     private AudioSource CreateVoice(bool loop)
@@ -55,101 +64,93 @@ internal sealed class EnemySfx : MonoBehaviour
         return source;
     }
 
-    internal static void Play(string name, Vector2 at, float volume, float gap = 0.08f, float range = 12f, float duration = 0f)
-        => PlayShot(name, null, at, volume, gap, range, duration);
-
-    internal static void PlayClip(AudioClip clip, Vector2 at, float volume, float gap = 0.08f)
-    {
-        if (clip != null) PlayShot(clip.name, clip, at, volume, gap, 12f, 0f);
-    }
-
-    private static void PlayShot(string name, AudioClip clip, Vector2 at, float volume, float gap, float range, float duration)
+    internal static void Play(string name, Vector2 at, float volume, float range = 12f, float duration = 0f)
     {
         if (!Application.isPlaying) return;
         float gain = volume * Gain(at, range);
-        if (gain < 0.004f) return;
-        var bus = Current;
-        if (bus.nextPlay.TryGetValue(name, out float until) && Time.unscaledTime < until) return;
-
-        // Under load, prefer a warning / impact to another quiet step or piece of debris.
-        int slot = -1;
-        float quietest = gain * 0.65f;
-        for (int i = 0; i < bus.shots.Length; i++)
-        {
-            var voice = bus.shots[i];
-            if (voice == null || !voice.isPlaying) { slot = i; break; }
-            if (voice.volume < quietest) { slot = i; quietest = voice.volume; }
-        }
-        if (slot < 0) return;
-        if (clip == null) clip = GameplaySfx.Clip(Folder + name);
-        if (clip == null) return;
-        var source = bus.shots[slot] ??= bus.CreateVoice(false);
-        source.clip = clip;
-        source.volume = gain;
-        source.pitch = duration > 0f ? Mathf.Clamp(clip.length / duration, 0.35f, 2f) : 1f;
-        source.Play();
-        bus.nextPlay[name] = Time.unscaledTime + gap;
+        if (gain > 0f) PlayShot(GameplaySfx.Clip(Folder + name), gain, duration);
     }
 
-    // Call from Update or LateUpdate only while the sound is wanted. No per-missile source.
-    internal static void Loop(string name, Vector2 at, float volume, float pitch = 1f)
+    internal static void PlayClip(AudioClip clip, Vector2 at, float volume, float range = 12f, float fullDistance = -1f)
+    {
+        if (Application.isPlaying) PlayShot(clip, volume * Gain(at, range, fullDistance: fullDistance), 0f);
+    }
+
+    private static void PlayShot(AudioClip clip, float gain, float duration)
+    {
+        if (clip == null || gain <= 0f) return;
+        var bus = Current;
+        if (duration <= 0f)
+        {
+            // PlayOneShot overlaps even identical clips requested on the same frame.
+            if (bus.shots == null) bus.shots = bus.CreateVoice(false);
+            bus.shots.PlayOneShot(clip, gain);
+            return;
+        }
+
+        // Pitch belongs to the source, so timed windups need independent voices.
+        AudioSource source = null;
+        foreach (var voice in bus.pitchedShots)
+            if (!voice.isPlaying) { source = voice; break; }
+        if (source == null)
+        {
+            source = bus.CreateVoice(false);
+            bus.pitchedShots.Add(source);
+        }
+        source.clip = clip;
+        source.volume = gain;
+        source.pitch = Mathf.Clamp(clip.length / duration, 0.35f, 2f);
+        source.Play();
+    }
+
+    // Renew each frame while active. One bomb can roll and burn its fuse at once.
+    internal static void Loop(Component owner, string name, Vector2 at, float volume, float pitch = 1f)
     {
         if (!Application.isPlaying || Time.timeScale <= 0f) return;
         float gain = volume * Gain(at, 10f);
-        if (gain < 0.003f) return;
-        var wanted = Current.requests;
-        if (!wanted.TryGetValue(name, out var old) || old.gain < gain)
-            wanted[name] = (gain, pitch);
+        if (gain <= 0f) return;
+        var clip = GameplaySfx.Clip(Folder + name);
+        if (clip == null) return;
+        var bus = Current;
+        LoopVoice free = null;
+        foreach (var voice in bus.loops)
+        {
+            if (voice.source.clip == null) free = voice;
+            else if (voice.owner == owner && voice.source.clip == clip)
+            {
+                voice.target = gain;
+                voice.source.pitch = pitch;
+                return;
+            }
+        }
+        if (free == null)
+        {
+            free = new LoopVoice { source = bus.CreateVoice(true) };
+            bus.loops.Add(free);
+        }
+        free.owner = owner;
+        free.target = gain;
+        free.source.clip = clip;
+        free.source.pitch = pitch;
+        free.source.volume = 0f;
+        free.source.Play();
     }
 
     private void LateUpdate()
     {
-        if (Time.timeScale <= 0f) requests.Clear();
-        // Reserve the limited loop slots for the loudest different sounds.
-        while (requests.Count > loops.Length)
-        {
-            string key = null;
-            float lowest = float.MaxValue;
-            foreach (var entry in requests)
-                if (entry.Value.gain < lowest) { lowest = entry.Value.gain; key = entry.Key; }
-            requests.Remove(key);
-        }
         float step = Time.unscaledDeltaTime * 1.1f;
-        for (int i = 0; i < loops.Length; i++)
+        foreach (var voice in loops)
         {
-            var voice = loops[i];
-            if (voice == null || voice.clip == null) continue;
-            string key = loopNames[i];
-            bool live = requests.TryGetValue(key, out var target);
-            if (live)
-            {
-                requests.Remove(key);
-                voice.pitch = target.pitch;
-            }
-            voice.volume = Mathf.MoveTowards(voice.volume, live ? target.gain : 0f, step);
-            if (!live && voice.volume <= 0f)
-            {
-                voice.Stop();
-                voice.clip = null;
-                loopNames[i] = null;
-            }
+            var source = voice.source;
+            if (source.clip == null) continue;
+            float target = Time.timeScale > 0f ? voice.target : 0f;
+            voice.target = 0f;
+            source.volume = Mathf.MoveTowards(source.volume, target, step);
+            if (target > 0f || source.volume > 0f) continue;
+            source.Stop();
+            source.clip = null;
+            voice.owner = null;
         }
-        foreach (var entry in requests)
-        {
-            for (int i = 0; i < loops.Length; i++)
-            {
-                var voice = loops[i] ??= CreateVoice(true);
-                if (voice.clip != null) continue;
-                voice.clip = GameplaySfx.Clip(Folder + entry.Key);
-                if (voice.clip == null) break;
-                loopNames[i] = entry.Key;
-                voice.volume = Mathf.Min(step, entry.Value.gain);
-                voice.pitch = entry.Value.pitch;
-                voice.Play();
-                break;
-            }
-        }
-        requests.Clear();
     }
 
     internal struct Stride
@@ -163,7 +164,7 @@ internal sealed class EnemySfx : MonoBehaviour
             if (distance < (heavy ? 0.84f : 0.62f)) return;
             distance = 0f;
             left = !left;
-            Play(heavy ? "StepHeavy" : left ? "StepA" : "StepB", at, heavy ? 0.077f : 0.056f, 0.22f, 6f);
+            Play(heavy ? "StepHeavy" : left ? "StepA" : "StepB", at, heavy ? 0.077f : 0.056f, range: 6f);
         }
     }
 }

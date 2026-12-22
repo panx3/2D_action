@@ -117,7 +117,7 @@ public sealed class EnemyFragment : MonoBehaviour
         if (!PlayOnLanding || collision.contactCount == 0 || collision.GetContact(0).normal.y < 0.5f) return;
         PlayOnLanding = false;
         if (collision.relativeVelocity.sqrMagnitude > 0.64f)
-            EnemySfx.Play("Debris", transform.position, 0.09f, 0.32f, 8f);
+            EnemySfx.Play("Debris", transform.position, 0.09f, range: 8f);
     }
 
     private IEnumerator FadeAndExpire(float lifeTime)

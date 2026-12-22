@@ -176,7 +176,7 @@ public sealed partial class BeamScorpionController : MonoBehaviour, IEnemyDeathG
         if (health.CurrentHp <= 0 && !health.IsDeathPending) return;
         UpdateOrigin();
         if (State == ActionState.Firing && beam != null)
-            EnemySfx.Loop("BeamTone", Origin, 0.064f);
+            EnemySfx.Loop(this, "BeamTone", Origin, 0.064f);
         if (charge != null && beamOrigin != null) charge.transform.position = beamOrigin.position;
         if (muzzle != null) muzzle.transform.position = Origin;
         if (beam != null) beam.SetBeam(Origin, beamEnd, beamThickness, beamColor, beamAtContact);

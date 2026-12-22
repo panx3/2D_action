@@ -127,7 +127,7 @@ public sealed class FunkorogashiBomb : MonoBehaviour
         if (state == BombState.Exploded) return;
         if (Time.time - lastRollTime < 0.06f &&
             (IsHeld || (body.IsTouchingLayers(groundLayers) && Mathf.Abs(body.linearVelocity.y) < 0.8f)))
-            EnemySfx.Loop("BombRoll", Center, 0.045f * Mathf.Clamp01(rollSpeed), Mathf.Lerp(0.82f, 1.24f, rollSpeed / 6f));
+            EnemySfx.Loop(this, "BombRoll", Center, 0.045f * Mathf.Clamp01(rollSpeed), Mathf.Lerp(0.82f, 1.24f, rollSpeed / 6f));
         if (state == BombState.Launched) UpdateFuseVisual(Time.time - launchedAt);
     }
 
@@ -137,7 +137,7 @@ public sealed class FunkorogashiBomb : MonoBehaviour
         float ignition = 1f - Mathf.Clamp01(elapsed / 0.1f);
         float urgency = Mathf.Clamp01(1f - remaining * 4f);
         float warningPulse = urgency * (0.5f + 0.5f * Mathf.Sin(elapsed * 28f));
-        EnemySfx.Loop("Fuse", Center, 0.048f + urgency * 0.038f + warningPulse * 0.06f, 0.88f + urgency * 0.48f);
+        EnemySfx.Loop(this, "Fuse", Center, 0.048f + urgency * 0.038f + warningPulse * 0.06f, 0.88f + urgency * 0.48f);
         if (fuseRoot != null)
             fuseRoot.localScale = new Vector3(fuseInitialScale.x, fuseInitialScale.y * remaining, fuseInitialScale.z);
 

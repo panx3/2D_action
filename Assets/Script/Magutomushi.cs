@@ -238,7 +238,7 @@ public sealed class Magutomushi : MonoBehaviour
     private void LateUpdate()
     {
         if (state == ActionState.Attract && health.CurrentHp > 0)
-            EnemySfx.Loop("MagnetField", body.position, ballCaptured ? 0.034f : 0.059f);
+            EnemySfx.Loop(this, "MagnetField", body.position, ballCaptured ? 0.034f : 0.059f);
         UpdateSpritePalette();
         UpdateMagneticField();
     }

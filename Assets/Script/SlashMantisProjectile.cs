@@ -98,7 +98,7 @@ public sealed class SlashMantisProjectile : MonoBehaviour
         if (!dissipating)
         {
             if (owner != null && owner.ProjectileVersion == ownerVersion)
-                EnemySfx.Loop("BladeFlight", transform.position, 0.042f);
+                EnemySfx.Loop(this, "BladeFlight", transform.position, 0.042f);
             return;
         }
 

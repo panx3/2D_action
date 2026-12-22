@@ -99,7 +99,7 @@ public sealed class SpringFrog : MonoBehaviour
         bool grounded = _body.linearVelocity.y <= 0.05f && IsGrounded(filter);
         if (grounded && !_grounded)
         {
-            if (_jumping) EnemySfx.Play("SpringLand", _body.position, 0.095f, 0.16f, 8f);
+            if (_jumping) EnemySfx.Play("SpringLand", _body.position, 0.095f, range: 8f);
             springLoaded = false;
             _jumping = false;
             _landTime = Time.time;
@@ -113,7 +113,7 @@ public sealed class SpringFrog : MonoBehaviour
             if (!springLoaded && _jumpInterval >= 0.5f && Time.time >= _nextJumpTime - 0.24f)
             {
                 springLoaded = true;
-                EnemySfx.Play("SpringLoad", _body.position, 0.14f, 0.2f, 7f);
+                EnemySfx.Play("SpringLoad", _body.position, 0.14f, range: 7f);
             }
             if (Time.time >= _nextJumpTime)
             {

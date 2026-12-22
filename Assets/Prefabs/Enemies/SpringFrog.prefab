@@ -144,9 +144,9 @@ MonoBehaviour:
   - {fileID: 2496649267288944401}
   hitAudioSource: {fileID: 0}
   morningStarHitClip: {fileID: 8300000, guid: a9b265fc67e5b2247b53b3a5b5755336, type: 3}
-  morningStarHitVolume: 0.37
+  morningStarHitVolume: 1
   defeatClip: {fileID: 8300000, guid: 256ef74de61fbe8428e68beebd33a767, type: 3}
-  defeatVolume: 0.29
+  defeatVolume: 0.68
   fragmentPrefab: {fileID: 3995165092266263535, guid: 1e71fb6d4622d2b4dba1d6e194e211f7, type: 3}
   fragmentCount: 10
   fragmentSpread: 0.5

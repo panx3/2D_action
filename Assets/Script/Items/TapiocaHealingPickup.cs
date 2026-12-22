@@ -59,20 +59,12 @@ public sealed class TapiocaHealingPickup : MonoBehaviour
     private bool drinkingStarted;
     private bool recoveryStarted;
     private ParticleSystem recoveryEffect;
-    private static float nextSoundTime;
-    private static float nextRecoverySoundTime;
 
     public bool IsCollected => collected;
     public int HealAmount => healAmount;
     public bool HasRecovered => recoveryStarted;
     public float DrinkingDuration => drinkingDuration > 0f ? drinkingDuration
         : pickupClip != null ? pickupClip.length : 0.94f;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetSoundCooldown()
-    {
-        nextSoundTime = nextRecoverySoundTime = 0f;
-    }
 
     private void Awake()
     {
@@ -148,12 +140,8 @@ public sealed class TapiocaHealingPickup : MonoBehaviour
         if (drinkingStarted || !pickupPlayer.TryBeginItemDrink(this, DrinkingDuration)) return;
         drinkingStarted = true;
         recoveryStartsAt = Time.time + DrinkingDuration;
-        if (Time.unscaledTime >= nextSoundTime && soundVolume > 0f && pickupClip != null)
-        {
-            // 同フレームの重複音を抑え、他の戦闘SEは止めない。
-            if (OneShotAudioUtility.Play2D(soundSource, pickupClip, soundVolume, pickupPlayer.transform.position))
-                nextSoundTime = Time.unscaledTime + 0.09f;
-        }
+        if (soundVolume > 0f)
+            OneShotAudioUtility.Play2D(soundSource, pickupClip, soundVolume, pickupPlayer.transform.position);
     }
 
     private bool ReceiverIsValid => receiverHealth != null && receiverHealth.isActiveAndEnabled
@@ -175,11 +163,8 @@ public sealed class TapiocaHealingPickup : MonoBehaviour
         }
         foreach (var bar in FindObjectsByType<SegmentHpBarUI>(FindObjectsSortMode.None))
             bar.PlayItemRecovery(receiverHealth, recoveryEffectDuration);
-        if (Time.unscaledTime >= nextRecoverySoundTime && recoveryClip != null && recoverySoundVolume > 0f)
-        {
-            if (OneShotAudioUtility.Play2D(soundSource, recoveryClip, recoverySoundVolume, center))
-                nextRecoverySoundTime = Time.unscaledTime + 0.12f;
-        }
+        if (recoverySoundVolume > 0f)
+            OneShotAudioUtility.Play2D(soundSource, recoveryClip, recoverySoundVolume, center);
     }
 
     private void OnDisable()

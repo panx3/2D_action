@@ -63,7 +63,7 @@ public sealed partial class BeamScorpionController
         if (introMuzzle != null) introMuzzle.transform.position = Origin;
         if (introBeam != null)
         {
-            EnemySfx.Loop("BeamTone", Origin, 0.064f);
+            EnemySfx.Loop(this, "BeamTone", Origin, 0.064f);
             float width = Mathf.Lerp(2.65f, 1.65f, Mathf.Clamp01(progress * 3f));
             introBeam.SetBeam(Origin, Origin + IntroAim(progress) * beamLength, beamThickness * width, IntroColor);
             // 砲身の角度ごとに残光を置き、フレームレートで本数が変わらないようにする。

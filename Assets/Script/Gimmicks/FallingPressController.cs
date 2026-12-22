@@ -108,7 +108,24 @@ public sealed class FallingPressController : MonoBehaviour
 
     internal void PlayPressureSound(AudioClip clip, float volume)
     {
-        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip, volume);
+        if (audioSource != null && clip != null)
+            audioSource.PlayOneShot(clip, volume * FaceGain(UndersideY, 16f));
+    }
+
+    private float FaceGain(float y, float range)
+    {
+        float center = head != null ? head.position.x : transform.position.x;
+        return EnemySfx.Gain(new Vector2(center, y), range, width * 0.5f);
+    }
+
+    // A synchronized press reports a single impact, possibly from its farthest head.
+    private float ImpactGain(float y)
+    {
+        var leader = registeredLeader != null && registeredLeader.isActiveAndEnabled ? registeredLeader : this;
+        float gain = leader.FaceGain(y, 16f);
+        foreach (var linked in leader.linkedHeads)
+            gain = Mathf.Max(gain, linked.FaceGain(y, 16f));
+        return gain;
     }
 
     internal void Strain(int count)
@@ -122,6 +139,8 @@ public sealed class FallingPressController : MonoBehaviour
     private void Awake()
     {
         ApplyGeometry();
+        // The 2D face calculation replaces Unity's additional 3D falloff from the root.
+        if (audioSource != null) audioSource.spatialBlend = 0f;
         int chargeContactLayer = LayerMask.GetMask(PlayerColliderUtility.ChargeContactLayer);
         if (pressCollider != null)
         {
@@ -424,7 +443,7 @@ public sealed class FallingPressController : MonoBehaviour
             ? launcher.BallBody.GetComponent<MorningStarImpactSparks>() : null;
         if (ballSparks != null) ballSparks.PlayPressCrush(point, impactSparkCount);
         AudioClip clip = ballImpact != null ? ballImpact : floorImpact;
-        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip, 0.78f);
+        PlayPressureSound(clip, 0.78f);
         if (cameraShake != null) cameraShake.Shake(0.17f, 0.18f);
         return true;
     }
@@ -499,7 +518,7 @@ public sealed class FallingPressController : MonoBehaviour
         AudioClip clip = onBall ? GameplaySfx.Clip("PressBallHit") : floorImpact;
         if (onBall && clip == null) clip = ballImpact;
         if (audioSource != null && clip != null)
-            audioSource.PlayOneShot(clip, EnemySfx.Gain(point, 16f));
+            audioSource.PlayOneShot(clip, ImpactGain(point.y));
         var ballSparks = impactSparks != null ? impactSparks : launcher != null && launcher.BallBody != null
             ? launcher.BallBody.GetComponent<MorningStarImpactSparks>() : null;
         if (ballSparks != null) ballSparks.PlayPressImpact(point, impactSparkCount);
@@ -509,16 +528,10 @@ public sealed class FallingPressController : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Linked heads share one motor. Stop at the top even if the cycle still says Rising.
+        // Stop at the top even if the cycle still says Rising.
         float liftVolume = 0f;
-        if (head != null && State == CycleState.Rising && CurrentClearance < travelDistance + contactSkin - 0.001f &&
-            (registeredLeader == null || !registeredLeader.isActiveAndEnabled || registeredLeader.head == null))
-        {
-            float proximity = EnemySfx.Gain(head.position, 12f);
-            foreach (var linked in linkedHeads)
-                if (linked.head != null) proximity = Mathf.Max(proximity, EnemySfx.Gain(linked.head.position, 12f));
-            liftVolume = 0.22f * proximity;
-        }
+        if (head != null && State == CycleState.Rising && CurrentClearance < travelDistance + contactSkin - 0.001f)
+            liftVolume = 0.22f * FaceGain(UndersideY, 12f);
         GameplaySfx.UpdateLoop(ref liftLoop, gameObject, "PressLift", liftVolume, 1f);
 
         if (warningLight != null)

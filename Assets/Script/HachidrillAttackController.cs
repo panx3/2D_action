@@ -244,7 +244,7 @@ public sealed class HachidrillAttackController : MonoBehaviour
         flight.AttackVisualOffset = Vector3.zero;
         if (next == ActionState.Windup)
         {
-            EnemySfx.Play("DrillSpin", body.position, 0.15f, 0.28f, duration: attackWindup);
+            EnemySfx.Play("DrillSpin", body.position, 0.15f, duration: attackWindup);
             AimAtPlayer();
             ShowDrillFrame();
         }
@@ -293,7 +293,7 @@ public sealed class HachidrillAttackController : MonoBehaviour
     private void LateUpdate()
     {
         if (health.CurrentHp > 0 && (State == ActionState.Patrol || State == ActionState.Return))
-            EnemySfx.Loop("Hover", body.position, 0.026f, State == ActionState.Return ? 1.08f : 1f);
+            EnemySfx.Loop(this, "Hover", body.position, 0.026f, State == ActionState.Return ? 1.08f : 1f);
         if (health.CurrentHp <= 0 || !flight.AttackPresentation) return;
         ShowDrillFrame();
         float wiggle = State == ActionState.Embedded ? Mathf.Sin(StateElapsed * 48f) : 0f;

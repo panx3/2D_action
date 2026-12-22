@@ -40,6 +40,9 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
     [SerializeField, Range(0f, 1f)] private float morningStarHitVolume = 0.9f;
     [SerializeField] private AudioClip defeatClip;
     [SerializeField, Range(0f, 1f)] private float defeatVolume = 0.9f;
+    // Keep combat impacts close to the scrap break level across the play area.
+    private const float ImpactFullDistance = 9f;
+    private const float ImpactRange = 16f;
 
     [Header("Death Fragment")]
     [SerializeField] private GameObject fragmentPrefab;
@@ -182,10 +185,10 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
             context.Source.PlayEnemyHitStop(hitStop, _currentHp <= 0);
         }
         // Leave room for the shattering sound when the same strike kills the enemy.
-        float hitGain = Mathf.Clamp01(morningStarHitVolume * 1.45f);
+        float hitGain = morningStarHitVolume * EnemySfx.Gain(transform.position, ImpactRange, fullDistance: ImpactFullDistance);
         if (_currentHp <= 0 && !IsDeathPending && defeatClip != null) hitGain *= 0.65f;
         if ((morningStar || crushing) && OneShotAudioUtility.Play2D(hitAudioSource, morningStarHitClip,
-            hitGain * EnemySfx.Gain(transform.position), transform.position))
+            hitGain, transform.position))
             HitSoundPlayCount++;
 
         if (debugLog)
@@ -283,7 +286,7 @@ public class EnemyHealth : MonoBehaviour, IMorningStarHitReceiver
         StopHitFlash();
 
         if (defeatClip != null)
-            EnemySfx.PlayClip(defeatClip, transform.position, Mathf.Clamp01(defeatVolume * 1.55f));
+            EnemySfx.PlayClip(defeatClip, transform.position, defeatVolume, ImpactRange, ImpactFullDistance);
 
         if (debugLog)
             Debug.Log($"[EnemyHealth] HandleDeath on {name}", this);
