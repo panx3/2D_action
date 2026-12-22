@@ -34,6 +34,11 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
     private Vector2 meleeSlashSize = new Vector2(1.8f, 1.45f);
     [SerializeField] private AnimationClip meleeClip;
 
+    [Header("Blade sounds")]
+    [SerializeField] private AudioClip meleeSwing;
+    [SerializeField] private AudioClip dashStrike;
+    [SerializeField] private AudioClip rangedSwing;
+
     [Header("Attack Knockback")]
     [SerializeField, Min(0f)] private float knockback = 4f;
 
@@ -390,6 +395,7 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
     {
         if (meleeAttackOrigin == null) return;
         Vector2 center = meleeAttackOrigin.position;
+        OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), meleeSwing, 0.85f, center);
         SlashMantisEffect.Play(meleeSlashSprite, spriteRenderer, gameObject.scene, center, facing,
             meleeSlashSize + new Vector2(0.12f, 0.3f), 0.23f);
         if (!IsLive(player) || playerBody == null || !playerBody.isActiveAndEnabled ||
@@ -530,6 +536,7 @@ public sealed partial class SlashMantis : MonoBehaviour, IEnemyMorningStarHitGua
             {
                 Vector2 point = dashVictimBody != null && dashVictimBody.isActiveAndEnabled
                     ? (Vector2)dashVictimBody.bounds.center : (Vector2)dashVictim.transform.position;
+                OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), dashStrike, 0.65f, point);
                 SlashMantisEffect.Play(dashSlashSprite, spriteRenderer, gameObject.scene, point, facing,
                     new Vector2(3.1f, 1.05f), 0.48f, dashImpactFrames);
                 if (dashVictim.TakeEnemyDamage(tsujigiriDamage, Vector2.right * (facing * knockback)))

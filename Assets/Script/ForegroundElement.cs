@@ -35,6 +35,16 @@ public sealed class ForegroundElement : MonoBehaviour
     private Collider2D playerBoundsSource;
     private float coverageAlpha = 1f;
 
+    internal void ConfigureFixed(int order, float coveredAlpha, float duration, Color color)
+    {
+        movement = MovementMode.WorldFixed;
+        sortingOrder = order;
+        tint = color;
+        coveredOpacity = coveredAlpha;
+        fadeDuration = duration;
+        ApplySettings();
+    }
+
     private void OnEnable() => ApplySettings();
 
     private void Start()

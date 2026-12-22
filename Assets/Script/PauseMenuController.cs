@@ -88,6 +88,7 @@ public sealed class PauseMenuController : MonoBehaviour
         if (hitStopOwner != null) hitStopOwner.CancelHitStop();
         previousTimeScale = Time.timeScale;
         IsPaused = true;
+        GameplaySfx.Play(null, "Pause", 0.095f);
         PauseStateChanged?.Invoke(true);
         Time.timeScale = 0f;
         pausedBgm = GameBgmController.Instance;
@@ -97,6 +98,7 @@ public sealed class PauseMenuController : MonoBehaviour
     public void ClosePause()
     {
         if (!IsPaused || overlay.IsClosing) return;
+        GameplaySfx.Play(null, "Resume", 0.08f);
         CRTMenuNavigation.ClearSelection();
         if (pausedBgm != null) pausedBgm.SetPauseMuffled(false);
         overlay.HideAnimated(FinishPause);

@@ -119,6 +119,7 @@ public sealed class RokenezumiMissile : MonoBehaviour
     {
         if (exploded) return;
         exploded = true;
+        GameplaySfx.Play(null, "RocketExplosion", 0.22f);
         Vector2 origin = transform.position;
         var filter = new ContactFilter2D { useTriggers = true, useLayerMask = false, useDepth = false };
         int count = gameObject.scene.GetPhysicsScene2D().OverlapCircle(origin, blastRadius, filter, contacts);

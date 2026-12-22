@@ -19,7 +19,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
         [HideInInspector] _SV_Atmosphere ("Atmosphere", Color) = (0.7,0.83,0.96,1)
         [HideInInspector] _SV_FogColor ("Fog", Color) = (0.7,0.83,0.96,1)
         [HideInInspector] _SV_Sunset ("Sunset strength, sky mask, contrast, direct light", Vector) = (0,0,0,0)
-        [HideInInspector] _SV_Sun ("Sun position, radius, opening", Vector) = (0,0,0,0)
+        [HideInInspector] _SV_Sun ("Viewport position, relative radius, opening", Vector) = (0,0,0,0)
         [HideInInspector] _SV_PaintedSmoke ("Painted smoke count and brightness threshold", Vector) = (0,0,0,0)
         [HideInInspector] _SV_Layer ("Layer", Float) = 0
         [MaterialToggle] PixelSnap ("Pixel snap", Float) = 0
@@ -72,7 +72,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 // Smooth periodic waves: no texture edges or repeating sprite seams.
                 return saturate(0.5+0.23*sin(p.x+sin(p.y*0.7))+0.17*sin(p.x*0.63-p.y*1.4));
             }
-            float3 ApplySunset(float3 color, float2 uv, float2 world, float noise, float sourceLuminance)
+            float3 ApplySunset(float3 color, float2 uv, float2 world, float2 view, float noise, float sourceLuminance)
             {
                 float strength = _SV_Sunset.x;
                 float contrast = _SV_Sunset.z;
@@ -97,7 +97,8 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 color = lerp(color, warmSky, strength);
 
                 float radius = max(_SV_Sun.z, 0.01);
-                float2 ray = (world - _SV_Sun.xy) / radius;
+                float2 ray = (view - _SV_Sun.xy) / radius;
+                ray.x *= unity_OrthoParams.x / unity_OrthoParams.y;
                 float band = _SV_Sun.z > 0 ? 1 - smoothstep(0.25, 4.6, abs(ray.y + 0.74)) : horizon;
                 float below = SunsetLuminance(SampleSpriteTexture(uv - float2(0, _MainTex_TexelSize.y * 6)).rgb);
                 float rim = smoothstep(0.009, 0.09, below - sourceLuminance);
@@ -118,7 +119,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
                 float rayBrightness = (wideRay * 0.18 + fineRay * 0.13) * reach * (0.94 + 0.06 * sin(_SV_Time * 0.63));
                 float3 glowingSky = color + (1 - color) * orange * (halo * 0.78 + rayBrightness);
 
-                // A single sun in world space keeps the mirrored copies of the sky in phase.
+                // All mirrored sky tiles share the same viewport-space disk.
                 float2 solarPixel = floor(ray * 29 + 0.5) / 29;
                 float diskDistance = length(solarPixel);
                 float disk = 1 - smoothstep(0.98, 1.02, diskDistance);
@@ -186,7 +187,7 @@ Shader "IronBallGirl/Background Aerial Perspective"
                     float n=FogNoise(input.world*float2(0.14,0.35)-_SV_Time*_SV_Fog.zw);
                     float fog=_SV_Fog.x*lerp(0.65,n,_SV_Fog.y);
                     c.rgb=lerp(c.rgb,_SV_FogColor.rgb,fog);
-                    if (_SV_Sunset.x > 0.001) c.rgb = ApplySunset(c.rgb, input.uv, input.world, n, sourceLuminance);
+                    if (_SV_Sunset.x > 0.001) c.rgb = ApplySunset(c.rgb, input.uv, input.world, input.screen.xy / input.screen.w, n, sourceLuminance);
                     c.rgb*=ScreenVisualLight(input.world,_SV_Layer,_SV_Tone.w);
                     if (_SV_WindowPower.x > 0 && windowMask > 0)
                     {

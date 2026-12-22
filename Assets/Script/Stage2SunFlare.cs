@@ -31,11 +31,9 @@ internal sealed class Stage2SunFlare : MonoBehaviour
     internal static Vector4 SunPosition(Camera camera)
     {
         if (camera == null || !camera.isActiveAndEnabled || !camera.orthographic) return Vector4.zero;
-        // The zero-scroll sky anchors the disk. Buildings and props pass in front of it as the camera travels.
-        Vector3 position = camera.ViewportToWorldPoint(new Vector3(SunViewportX, SunViewportY, camera.nearClipPlane));
-        float radius = camera.orthographicSize * 2 * SunRadiusInViewHeight;
+        // PixelPerfectCamera updates the view matrix in OnPreCull. Keep the disk in viewport units.
         float exposure = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-9, -2, camera.transform.position.y));
-        return new Vector4(position.x, position.y, radius, exposure);
+        return new Vector4(SunViewportX, SunViewportY, SunRadiusInViewHeight, exposure);
     }
 
     internal static Stage2SunFlare Create(Transform parent, SpriteRenderer pillar, SpriteRenderer airship)
@@ -80,10 +78,18 @@ internal sealed class Stage2SunFlare : MonoBehaviour
             return;
         }
 
-        Vector3 position = new Vector3(sun.x, sun.y, transform.position.z);
-        Vector3 source = targetCamera.WorldToViewportPoint(position);
+        // Match the upcoming pixel snap after camera shake, without using last frame's view matrix.
+        Transform lens = targetCamera.transform;
+        Vector3 origin = lens.position;
+        if (targetCamera.TryGetComponent<UnityEngine.U2D.PixelPerfectCamera>(out var pixels) && pixels.isActiveAndEnabled)
+            origin = pixels.RoundToPixel(origin);
+        float height = targetCamera.orthographicSize * 2;
+        float width = height * targetCamera.aspect;
+        float depth = Vector3.Dot(transform.position - origin, lens.forward);
+        Vector3 center = origin + lens.forward * depth + lens.up * ((sun.y - 0.5f) * height);
+        Vector3 position = center + lens.right * ((sun.x - 0.5f) * width);
         float strength = sun.w * intensity;
-        if (source.z <= 0 || strength <= 0.001f)
+        if (depth <= 0 || strength <= 0.001f)
         {
             flareRenderer.enabled = false;
             return;
@@ -96,7 +102,7 @@ internal sealed class Stage2SunFlare : MonoBehaviour
         float covered = ship.Coverage(position);
         for (int i = 1; i < Samples.Length; i++)
         {
-            Vector2 point = (Vector2)position + Samples[i] * sun.z;
+            Vector2 point = (Vector2)position + Samples[i] * (sun.z * height);
             visibility += Transmission(point, stone, ship);
             covered += ship.Coverage(point);
         }
@@ -111,16 +117,13 @@ internal sealed class Stage2SunFlare : MonoBehaviour
         // Sample the finished world silhouettes before drawing lens reflections under the HUD.
         float bandHeight = directSunlight > 0 ? SoftGlareBandHeight : FlareBandHeight;
         flareRenderer.sortingOrder = directSunlight > 0 ? 900 : -980;
-        float bandY = source.y - bandHeight * 0.5f;
-        Vector3 bottom = targetCamera.ViewportToWorldPoint(new Vector3(0, bandY, source.z));
-        Vector3 top = targetCamera.ViewportToWorldPoint(new Vector3(1, bandY + bandHeight, source.z));
-        transform.SetPositionAndRotation((bottom + top) * 0.5f, targetCamera.transform.rotation);
-        float height = targetCamera.orthographicSize * 2;
+        float bandY = sun.y - bandHeight * 0.5f;
+        transform.SetPositionAndRotation(center, lens.rotation);
         Vector3 parentScale = transform.parent.lossyScale;
-        transform.localScale = new Vector3(height * targetCamera.aspect / Mathf.Max(0.001f, Mathf.Abs(parentScale.x)),
+        transform.localScale = new Vector3(width / Mathf.Max(0.001f, Mathf.Abs(parentScale.x)),
             height * bandHeight / Mathf.Max(0.001f, Mathf.Abs(parentScale.y)), 1);
-        properties.SetVector(SourceId, new Vector4(source.x, source.y, strength, targetCamera.aspect));
-        properties.SetVector(BandId, new Vector4(bandY, bandHeight, directSunlight, sun.z / height));
+        properties.SetVector(SourceId, new Vector4(sun.x, sun.y, strength, targetCamera.aspect));
+        properties.SetVector(BandId, new Vector4(bandY, bandHeight, directSunlight, sun.z));
         flareRenderer.SetPropertyBlock(properties);
         flareRenderer.enabled = true;
     }

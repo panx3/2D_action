@@ -11818,7 +11818,6 @@ Transform:
   - {fileID: 1520923991}
   - {fileID: 1336525344}
   - {fileID: 270750716}
-  - {fileID: 1232758289}
   - {fileID: 1472784120}
   - {fileID: 1243633414}
   m_Father: {fileID: 968803069}
@@ -56943,76 +56942,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1232758288
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 947021798}
-    m_Modifications:
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.73
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.73
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 456.57
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 35.54
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5238599637620569367, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-      propertyPath: m_Name
-      value: S2_BypassPipes
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
---- !u!4 &1232758289 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 3540308017887784231, guid: 5a70a1460aa72bb4f8958261f191aaac, type: 3}
-  m_PrefabInstance: {fileID: 1232758288}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1243297240
 GameObject:
   m_ObjectHideFlags: 0
@@ -61440,15 +61369,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1563875637478129818, guid: 41dc2bbd9103f874aa195751e3b3acd5, type: 3}
       propertyPath: m_FlipX
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1563875637478129818, guid: 41dc2bbd9103f874aa195751e3b3acd5, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 14c6544fdb96b1441867b22b18217700, type: 3}
     - target: {fileID: 8498070439893145755, guid: 41dc2bbd9103f874aa195751e3b3acd5, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.65
+      value: 0.18
       objectReference: {fileID: 0}
     - target: {fileID: 8498070439893145755, guid: 41dc2bbd9103f874aa195751e3b3acd5, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5.4779997
+      value: 5.53
       objectReference: {fileID: 0}
     - target: {fileID: 8498070439893145755, guid: 41dc2bbd9103f874aa195751e3b3acd5, type: 3}
       propertyPath: m_LocalPosition.z
@@ -65858,9 +65791,9 @@ MonoBehaviour:
   - {fileID: 20753368, guid: 3acd96a8001557f43bed8c690274de31, type: 3}
   flourishSlash: {fileID: 1103681319, guid: 6ed138dbaa3b8114d9ce90c642764b79, type: 3}
   entranceImpactMaterial: {fileID: 2100000, guid: 1ac68e6de000c8d47a83e1251f78770c, type: 2}
-  entranceCue: {fileID: 8300000, guid: 3e1540aa21dfd8d48b0255af166ef9e6, type: 3}
-  landingSound: {fileID: 8300000, guid: e7405afb62b86594f802e23a00fd9487, type: 3}
-  flourishSound: {fileID: 8300000, guid: a9caec7e2e75b7e4399f383f49bae014, type: 3}
+  entranceCue: {fileID: 8300000, guid: 945b82bf397d5ae4eb6bd48cb73f508c, type: 3}
+  landingSound: {fileID: 8300000, guid: 5b59e226fb09a534a8ad9f5cc6d752b8, type: 3}
+  flourishSound: {fileID: 8300000, guid: 2adab8c7c133d554db5509282262e81d, type: 3}
   cueDuration: 0.95
   dropDuration: 0.86
   readyDuration: 1.15
@@ -65897,6 +65830,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ClockTowerMantisPresentation
   titleSprite: {fileID: 699803625, guid: 97ff44219cdf47b4784f8a485da1706f, type: 3}
   sparkMaterial: {fileID: 2100000, guid: 814e9571e8c626246b56b88f92dc8cd1, type: 2}
+  nearLeft: {x: -6.65, y: 2.35}
+  nearRight: {x: 7.9, y: 2.05}
+  rearLeft: {x: -3.2, y: 4.45}
+  rearRight: {x: 3.45, y: 3.85}
+  keepActorsClear: 1
+  warningClip: {fileID: 8300000, guid: 5d266b2afadea9543b32fbc650e798fd, type: 3}
+  edgeClip: {fileID: 8300000, guid: 21ff41fd4e266e447bdb87f743c538ee, type: 3}
+  shearClip: {fileID: 8300000, guid: eae2190a728879a4b924c846447ff34c, type: 3}
+  crashClip: {fileID: 8300000, guid: cf0690f3bb08e3a479b949307b09acc8, type: 3}
+  ratchetClip: {fileID: 8300000, guid: 61f5fde2f31be8040bb7c261646be6c7, type: 3}
+  duelClip: {fileID: 8300000, guid: fc94c1c8495ab804d867d055692ed965, type: 3}
 --- !u!1001 &1841900735
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -69554,6 +69498,8 @@ MonoBehaviour:
   titleClip: {fileID: 0}
   stageClip: {fileID: 8300000, guid: 1e42e8fbdc4248bbaf8c207216ce0099, type: 3}
   goalClip: {fileID: 8300000, guid: 05acc61ae75301b4b9a960abb7a8252c, type: 3}
+  stageAmbienceClip: {fileID: 8300000, guid: 373c4730962681042b27da24d3a43967, type: 3}
+  stageAmbienceRatio: 0.28
   titleVolume: 0.2
   stageVolume: 0.3
   goalVolume: 0.15

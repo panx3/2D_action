@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>大型門の表示だけを所有する。通電判定・扉板・通路Colliderは変更しない。</summary>
@@ -39,14 +38,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
     private Vector3[] boltClosed;
     private SpriteRenderer[] rotorDrums;
     private Vector3 vibrationRest;
-    private LineRenderer cable;
-    private MeshRenderer pulse;
-    private Mesh pulseMesh;
-    private const float CurrentPixelSize = 1f / 32f;
     private const float InletFlowPosition = 0.21f;
-    private readonly List<Vector3> pulseVertices = new List<Vector3>(512);
-    private readonly List<Color32> pulseColors = new List<Color32>(512);
-    private readonly List<int> pulseTriangles = new List<int>(768);
     private float pulseClock;
     private const float InletTime = 0.36f;
     private const float CircuitTime = 0.96f;
@@ -76,12 +68,7 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
             if (motorRotors[i] != null)
                 rotorDrums[i] = motorRotors[i].GetComponent<SpriteRenderer>();
         if (vibrationRoot != null) vibrationRest = vibrationRoot.localPosition;
-        if (wireMaterial != null)
-        {
-            cable = MakeLine("GrandGatePowerCable", 0.055f);
-            MakePixelPulse();
-            MakeSteam();
-        }
+        if (wireMaterial != null) MakeSteam();
         if (mechanicalSparkMaterial != null) MakeMechanicalSparks();
     }
 
@@ -238,38 +225,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
 
     private float SparkRange(float min, float max) => Mathf.Lerp(min, max, (float)sparkRandom.NextDouble());
 
-    private LineRenderer MakeLine(string name, float width)
-    {
-        var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
-        go.layer = gameObject.layer;
-        go.transform.SetParent(transform, false);
-        var line = go.AddComponent<LineRenderer>();
-        line.sharedMaterial = wireMaterial;
-        line.useWorldSpace = true;
-        line.widthMultiplier = width;
-        line.numCapVertices = 0;
-        line.numCornerVertices = 0;
-        SetMechanismEffectSorting(line);
-        return line;
-    }
-
-    private void MakePixelPulse()
-    {
-        var go = new GameObject("GrandGateCurrentPulse", typeof(MeshFilter), typeof(MeshRenderer))
-        {
-            hideFlags = HideFlags.DontSave,
-            layer = gameObject.layer
-        };
-        go.transform.SetParent(transform, false);
-        pulseMesh = new Mesh { name = "Grand Gate Current Pixels", hideFlags = HideFlags.DontSave };
-        pulseMesh.MarkDynamic();
-        go.GetComponent<MeshFilter>().sharedMesh = pulseMesh;
-        pulse = go.GetComponent<MeshRenderer>();
-        pulse.sharedMaterial = wireMaterial;
-        pulse.enabled = false;
-        SetMechanismEffectSorting(pulse);
-    }
-
     private void SetMechanismEffectSorting(Renderer renderer)
     {
         // Draw the gate's surface effects over its metalwork and behind the player.
@@ -330,7 +285,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
             float stop = Mathf.Sin((0.22f - impactRemaining) * 68f) * impactRemaining * 0.22f;
             vibrationRoot.localPosition = vibrationRest + Vector3.right * (motor + stop);
         }
-        DrawPowerLead(hadPower ? 1f : power, flow);
     }
 
     private void UpdateRotorDrums(float opening)
@@ -391,105 +345,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
         return Mathf.Floor(pulseClock * 30f) * (0.9f / 30f);
     }
 
-    private void DrawPowerLead(float power, float flow)
-    {
-        if (cable == null || pulse == null) return;
-        cable.enabled = receiver != null;
-        pulse.enabled = receiver != null && flow >= 0f && flow < InletFlowPosition + 0.14f;
-        if (!cable.enabled) return;
-
-        Vector3 start = receiver.TipWorld;
-        Vector3 inlet = transform.TransformPoint(powerInlet);
-        cable.positionCount = 2;
-        cable.SetPosition(0, start);
-        cable.SetPosition(1, inlet);
-        float live = Mathf.SmoothStep(0f, 1f, (circuitAge - InletTime) / 0.08f)
-            * (1f - Mathf.SmoothStep(0f, 1f, (circuitAge - CircuitTime) / 0.30f));
-        cable.startColor = cable.endColor = Color.Lerp(new Color(0.24f, 0.16f, 0.08f, 0.4f),
-            new Color(0.95f, 0.52f, 0.18f, 0.68f), live);
-        if (!pulse.enabled) return;
-
-        float length = Vector3.Distance(start, inlet);
-        if (length <= CurrentPixelSize)
-        {
-            pulse.enabled = false;
-            return;
-        }
-
-        float head = Mathf.Max(CurrentPixelSize, flow / InletFlowPosition * length);
-        float trailLength = Mathf.Max(CurrentPixelSize, 0.14f / InletFlowPosition * length);
-        DrawCurrentPixels(start, inlet, Mathf.Max(0f, head - trailLength), Mathf.Min(head, length), head, trailLength, power);
-    }
-
-    private void DrawCurrentPixels(Vector3 start, Vector3 inlet, float tail, float end, float head, float trailLength, float power)
-    {
-        pulseVertices.Clear();
-        pulseColors.Clear();
-        pulseTriangles.Clear();
-        pulseMesh.Clear();
-        if (trailLength <= 0f || end <= tail) return;
-
-        byte alpha = (byte)Mathf.RoundToInt(Mathf.Lerp(96f, 230f, power));
-        var amber = new Color32(222, 103, 35, 0);
-        var core = new Color32(255, 247, 195, alpha);
-        Vector3 direction = (inlet - start).normalized;
-        int steps = Mathf.CeilToInt((end - tail) / CurrentPixelSize);
-        Vector2Int? previous = null;
-        for (int i = 0; i <= steps; i++)
-        {
-            float distance = Mathf.Min(tail + i * CurrentPixelSize, end);
-            float brightness = 1f - (head - distance) / trailLength;
-            Vector3 point = start + direction * distance;
-            var pixel = new Vector2Int(
-                Mathf.FloorToInt(point.x / CurrentPixelSize),
-                Mathf.FloorToInt(point.y / CurrentPixelSize));
-            if (previous == pixel) continue;
-            Color32 color = Color32.Lerp(amber, core, brightness);
-            if (previous.HasValue)
-            {
-                Vector2Int bridge = previous.Value;
-                while (bridge != pixel)
-                {
-                    if (bridge.x != pixel.x) bridge.x += bridge.x < pixel.x ? 1 : -1;
-                    else bridge.y += bridge.y < pixel.y ? 1 : -1;
-                    if (bridge != pixel) AddCurrentPixel(bridge, point.z, color);
-                }
-
-            }
-            AddCurrentPixel(pixel, point.z, color);
-            if (hadPower && brightness > 0.35f)
-            {
-                AddCurrentPixel(pixel + Vector2Int.up, point.z, color);
-                AddCurrentPixel(pixel + Vector2Int.down, point.z, color);
-            }
-            previous = pixel;
-        }
-
-        pulseMesh.SetVertices(pulseVertices);
-        pulseMesh.SetColors(pulseColors);
-        pulseMesh.SetTriangles(pulseTriangles, 0);
-    }
-
-    private void AddCurrentPixel(Vector2Int pixel, float z, Color32 color)
-    {
-        Vector3 corner = new Vector3(pixel.x * CurrentPixelSize, pixel.y * CurrentPixelSize, z);
-        Vector3 right = Vector3.right * CurrentPixelSize;
-        Vector3 up = Vector3.up * CurrentPixelSize;
-        int vertex = pulseVertices.Count;
-        Transform space = pulse.transform;
-        pulseVertices.Add(space.InverseTransformPoint(corner));
-        pulseVertices.Add(space.InverseTransformPoint(corner + up));
-        pulseVertices.Add(space.InverseTransformPoint(corner + up + right));
-        pulseVertices.Add(space.InverseTransformPoint(corner + right));
-        for (int i = 0; i < 4; i++) pulseColors.Add(color);
-        pulseTriangles.Add(vertex);
-        pulseTriangles.Add(vertex + 1);
-        pulseTriangles.Add(vertex + 2);
-        pulseTriangles.Add(vertex);
-        pulseTriangles.Add(vertex + 2);
-        pulseTriangles.Add(vertex + 3);
-    }
-
     public void PlayStopImpact()
     {
         impactRemaining = 0.22f;
@@ -499,8 +354,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
 
     private void OnDisable()
     {
-        if (cable != null) cable.enabled = false;
-        if (pulse != null) pulse.enabled = false;
         pulseClock = 0f;
         hadPower = false;
         circuitAge = float.PositiveInfinity;
@@ -512,11 +365,6 @@ public sealed class GrandElectricDoorVisuals : MonoBehaviour
     }
     private void OnEnable()
     {
-        if (cable != null) cable.enabled = true;
         if (door != null) previousSparkOpening = door.OpeningProgress;
-    }
-    private void OnDestroy()
-    {
-        if (pulseMesh != null) Destroy(pulseMesh);
     }
 }

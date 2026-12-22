@@ -136,6 +136,7 @@ public sealed partial class SlashMantis
 
         // 足元に小さな床の継ぎ目があっても、胴体の通り道と着地点の接地は検査する。
         body.position += Vector2.up * DashFloorClearance;
+        OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), dashStrike, 0.62f, body.position);
         Enter(State.IaiRush);
         EmitIaiImage();
     }

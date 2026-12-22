@@ -29,6 +29,7 @@ public sealed class MorningStarRollingVisual : MonoBehaviour
     public float RotationStep => rotationStep;
     public float MinimumRollSpeed => minimumRollSpeed;
     public bool IsGrounded => floorContacts.Count > 0;
+    internal bool CanRoll => isActiveAndEnabled && CanUpdateRollingVisual();
 
     private void Awake()
     {

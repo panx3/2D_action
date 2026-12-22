@@ -208,6 +208,7 @@ public sealed class Rokenezumi : MonoBehaviour
         missile.AddComponent<RokenezumiMissile>().Initialize(target, direction, missileSprite, flameSprite,
             explosionEffect, missileSpeed, missileTurnDegrees, missileLifetime, missileHitRadius,
             explosionRadius, explosionDamage, explosionKnockback);
+        GameplaySfx.Play(null, "RocketLaunch", 0.15f);
     }
 
     private void ApplyVisualPose()

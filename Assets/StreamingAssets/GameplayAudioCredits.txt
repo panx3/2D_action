@@ -1,0 +1,74 @@
+鉄球少女　アクション・メニュー効果音
+
+はしごの昇降（LadderA / LadderB / LadderC）
+“fboots on aluminum ladder 01” by Eelke
+https://freesound.org/people/Eelke/sounds/462598/
+“Footsteps on different surfaces” by congusbongus
+https://opengameart.org/content/footsteps-on-different-surfaces
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+上記パックの footsteps/metal/0.ogg、2.ogg、6.ogg を改名して使用。
+
+以下は CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+ゲームオーバー（GameOver）
+Game Over Trumpet SFX by 0new4y — losetrumpet.mp3
+https://opengameart.org/content/game-over-trumpet-sfx
+配布版 MP3 を Ogg Vorbis に変換。
+
+感電中のループ（ElectricStunLoop）
+Electricity Sound Effects by BMacZero — continuousspark.wav
+https://opengameart.org/content/electricity-sound-effects-0
+
+鎖（ChainA / ChainB / ChainSwing）
+80 CC0 RPG SFX by rubberduck — chain_01 / chain_02 / chain_03
+https://opengameart.org/content/80-cc0-rpg-sfx
+
+鎖（SwingD）
+Fantasy Accessory SFX Library by Vehicle — keys-rattle-02
+https://opengameart.org/content/fantasy-accessory-sfx-library
+
+磁石の吸着・鎖（MagnetLatch / ChainC / ChainD / ChainE / SwingB / SwingC）
+100 CC0 Metal and Wood SFX by rubberduck — metal_close_01
+keys_04 / keys_05 / keys_01 / keys_06 / keys_07
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+
+歯車・鉄球の移動（GearLoop / DragLoop）
+30 CC0 SFX Loops by rubberduck — machine_06 / rolling
+https://opengameart.org/content/30-cc0-sfx-loops
+
+ポーズ開始と解除・落下時の消滅（Pause / Resume / FallDissolve）
+Interface Sounds by Kenney (www.kenney.nl)
+toggle_001 / toggle_002 / minimize_003
+https://opengameart.org/content/interface-sounds
+
+消滅（Dissolve / DissolveAir）
+Ice Breaking/Shattering by IgnasD — LedasLuzta
+https://opengameart.org/content/ice-breakingshattering
+Erase / Escape by Fupi — erase_0
+https://opengameart.org/content/erase-escape
+
+復活（Rebuild）
+50 CC0 Sci-Fi SFX by rubberduck — retro_beep_06.ogg
+https://opengameart.org/content/50-cc0-sci-fi-sfx
+
+Stage2 機械都市
+
+試聴用BGM（Clocktower・現在は未使用）
+“Clocktower” by symphony (https://soundcloud.com/symphony)
+https://opengameart.org/content/clocktower
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+音量を調整し、末尾の無音をカットして Ogg Vorbis に変換。
+
+工場の環境音（FactoryAmbience）
+“Ambience, Machine Factory, A.wav” by InspectorJ (www.jshaw.co.uk) of Freesound.org
+https://freesound.org/people/InspectorJ/sounds/385943/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+一部を切り出し、ループ用にクロスフェードして Ogg Vorbis に変換。
+
+ロケネズミの針ミサイル（RocketLaunch / RocketExplosion）
+“Rocket Launch” by Jarusca
+https://freesound.org/people/Jarusca/sounds/521377/
+“EOD Explosion” by qubodup (source recording by SETAF Africa)
+https://freesound.org/people/qubodup/sounds/855798/
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+連射に合わせて再生速度、長さ、音量、余韻を調整し、モノラル WAV に変換。

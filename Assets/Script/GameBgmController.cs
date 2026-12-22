@@ -14,7 +14,8 @@ public sealed class GameBgmController : MonoBehaviour
         None,
         Title,
         Stage,
-        Goal
+        Goal,
+        MantisBattle
     }
 
     [Header("Source")]
@@ -27,6 +28,11 @@ public sealed class GameBgmController : MonoBehaviour
     [SerializeField] private AudioClip titleClip;
     [SerializeField] private AudioClip stageClip;
     [SerializeField] private AudioClip goalClip;
+
+    [Header("Stage Ambience")]
+    [SerializeField] private AudioClip stageAmbienceClip;
+    [SerializeField, Range(0f, 1f), Tooltip("道中BGMの現在の音量に対する環境音の倍率。")]
+    private float stageAmbienceRatio = 0.28f;
 
     [Header("Volumes")]
     [SerializeField, Range(0f, 1f)] private float titleVolume = 0.2f;
@@ -44,6 +50,7 @@ public sealed class GameBgmController : MonoBehaviour
     [SerializeField, Min(0f)] private float pauseToneFadeDuration = 0.18f;
 
     private Coroutine _transitionRoutine;
+    private AudioSource stageAmbience;
     private AudioLowPassFilter pauseFilter;
     private bool ownsPauseTone;
     private bool pauseToneRequested;
@@ -53,6 +60,8 @@ public sealed class GameBgmController : MonoBehaviour
     private float goalApproachAmount;
     private float goalApproachVolumeVelocity;
     private Object presentationDuckOwner;
+    private bool silentPresentation;
+    private AudioClip battleClip;
 
     public static GameBgmController Instance { get; private set; }
     public BgmState CurrentState { get; private set; } = BgmState.None;
@@ -76,6 +85,14 @@ public sealed class GameBgmController : MonoBehaviour
 
         bgmSource.playOnAwake = false;
         bgmSource.loop = true;
+        if (stageAmbienceClip != null)
+        {
+            stageAmbience = bgmSource.gameObject.AddComponent<AudioSource>();
+            stageAmbience.playOnAwake = false;
+            stageAmbience.loop = true;
+            stageAmbience.outputAudioMixerGroup = bgmSource.outputAudioMixerGroup;
+            stageAmbience.clip = stageAmbienceClip;
+        }
         if (initialState == BgmState.Stage && stageStartDoor != null && !stageStartDoor.IsFullyOpen)
         {
             bgmSource.Stop();
@@ -135,9 +152,10 @@ public sealed class GameBgmController : MonoBehaviour
         if (CurrentState == BgmState.Stage && _transitionRoutine == null && bgmSource != null)
         {
             float volume = stageVolume * Mathf.Lerp(1f, goalApproachVolumeMultiplier, goalApproachAmount);
-            if (presentationDuckOwner != null) volume *= 0.28f;
+            bool silent = presentationDuckOwner != null && silentPresentation;
+            if (presentationDuckOwner != null) volume *= silent ? 0f : 0.28f;
             bgmSource.volume = Mathf.SmoothDamp(bgmSource.volume, volume, ref goalApproachVolumeVelocity,
-                Mathf.Max(0.01f, goalApproachSmoothTime), Mathf.Infinity, Time.unscaledDeltaTime);
+                silent ? 0.09f : Mathf.Max(0.01f, goalApproachSmoothTime), Mathf.Infinity, Time.unscaledDeltaTime);
         }
         if (!ownsPauseTone || pauseFilter == null)
             return;
@@ -151,6 +169,21 @@ public sealed class GameBgmController : MonoBehaviour
         pauseFilter.cutoffFrequency = Mathf.Exp(Mathf.Lerp(Mathf.Log(openCutoff), Mathf.Log(closedCutoff), pauseToneBlend));
         if (!pauseToneRequested && pauseToneBlend <= 0f)
             RestorePauseTone();
+    }
+
+    private void LateUpdate()
+    {
+        if (stageAmbience == null) return;
+
+        // CurrentState changes before the outgoing clip has finished fading.
+        if (bgmSource.clip != stageClip || !bgmSource.isPlaying)
+        {
+            if (stageAmbience.isPlaying) stageAmbience.Stop();
+            return;
+        }
+
+        stageAmbience.volume = bgmSource.volume * stageAmbienceRatio;
+        if (!stageAmbience.isPlaying) stageAmbience.Play();
     }
 
     private void RestorePauseTone()
@@ -171,9 +204,11 @@ public sealed class GameBgmController : MonoBehaviour
         goalApproachAmount = CurrentState == BgmState.Stage ? Mathf.Clamp01(amount) : 0f;
     }
 
-    internal void BeginPresentationDuck(Object owner)
+    internal void BeginPresentationDuck(Object owner, bool silence = false)
     {
-        if (presentationDuckOwner == null) presentationDuckOwner = owner;
+        if (presentationDuckOwner != null) return;
+        presentationDuckOwner = owner;
+        silentPresentation = silence;
     }
 
     internal void EndPresentationDuck(Object owner)
@@ -183,11 +218,19 @@ public sealed class GameBgmController : MonoBehaviour
 
     private void OnDisable()
     {
+        if (stageAmbience != null) stageAmbience.Stop();
         RestorePauseTone();
         presentationDuckOwner = null;
         goalApproachAmount = goalApproachVolumeVelocity = 0f;
         if (CurrentState == BgmState.Stage && _transitionRoutine == null && bgmSource != null)
             bgmSource.volume = stageVolume;
+    }
+
+    internal void PlayMantisBattle(AudioClip music)
+    {
+        if (music == null || CurrentState == BgmState.Goal) return;
+        battleClip = music;
+        Play(BgmState.MantisBattle, true);
     }
 
     public void PlayTitle() => Play(BgmState.Title);
@@ -212,6 +255,7 @@ public sealed class GameBgmController : MonoBehaviour
         if (CurrentState == state)
             return;
 
+        bool afterBattle = CurrentState == BgmState.MantisBattle && state == BgmState.Stage;
         CurrentState = state;
         goalApproachAmount = goalApproachVolumeVelocity = 0f;
         if (_transitionRoutine != null)
@@ -232,7 +276,7 @@ public sealed class GameBgmController : MonoBehaviour
             return;
         }
 
-        _transitionRoutine = StartCoroutine(SwitchRoutine(nextClip, targetVolume));
+        _transitionRoutine = StartCoroutine(SwitchRoutine(nextClip, targetVolume, afterBattle));
     }
 
     public void FadeOut(float duration)
@@ -256,10 +300,12 @@ public sealed class GameBgmController : MonoBehaviour
         _transitionRoutine = null;
     }
 
-    private IEnumerator SwitchRoutine(AudioClip nextClip, float targetVolume)
+    private IEnumerator SwitchRoutine(AudioClip nextClip, float targetVolume, bool afterBattle)
     {
         float halfDuration = switchFadeDuration * 0.5f;
-        yield return FadeVolume(bgmSource.volume, 0f, halfDuration);
+        yield return FadeVolume(bgmSource.volume, 0f, afterBattle ? 0.09f : halfDuration);
+        // Let the defeat stinger ring out before the stage theme returns.
+        if (afterBattle) yield return new WaitForSecondsRealtime(1.1f);
         StartClip(nextClip, 0f);
         yield return FadeVolume(0f, targetVolume, halfDuration);
         bgmSource.volume = targetVolume;
@@ -308,6 +354,7 @@ public sealed class GameBgmController : MonoBehaviour
             BgmState.Title => titleClip,
             BgmState.Stage => stageClip,
             BgmState.Goal => goalClip,
+            BgmState.MantisBattle => battleClip,
             _ => null
         };
     }
@@ -319,6 +366,7 @@ public sealed class GameBgmController : MonoBehaviour
             BgmState.Title => titleVolume,
             BgmState.Stage => stageVolume,
             BgmState.Goal => goalVolume,
+            BgmState.MantisBattle => stageVolume * 0.58f,
             _ => 0f
         };
     }

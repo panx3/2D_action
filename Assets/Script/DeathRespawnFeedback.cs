@@ -11,7 +11,7 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
     [SerializeField, Min(8f), Tooltip("キャラクターの見た目の高さあたりのVFXピクセル数")]
     private float _pixelsPerHeight = 40f;
     [SerializeField, Range(16, 64)] private int _bodyPixelCount = 44;
-    [Header("効果音（任意・未設定なら無音）")]
+    [Header("効果音（未設定なら標準の消滅・復活音）")]
     [SerializeField] private AudioClip _dissolveSound;
     [SerializeField] private AudioClip _rebuildSound;
     [SerializeField, Range(0f, 1f)] private float _volume = 0.5f;
@@ -41,6 +41,8 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
     private MeshRenderer _pixelRenderer;
     private Material _pixelMaterial, _glitchMaterial;
     private AudioSource _audio;
+    private AudioClip _dissolveAir;
+    private AudioClip _fallDissolveSound;
     private float _pixelSize, _clock, _duration;
     private bool _presenting, _rebuilding, _falling;
     private float _crushBeat, _crushHeightScale, _crushSpriteHeight;
@@ -91,6 +93,13 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
             _ghosts[i].enabled = false;
         }
         _audio = _root.gameObject.AddComponent<AudioSource>();
+        if (_dissolveSound == null)
+        {
+            _dissolveSound = GameplaySfx.Clip("Dissolve");
+            _dissolveAir = GameplaySfx.Clip("DissolveAir");
+            _fallDissolveSound = GameplaySfx.Clip("FallDissolve");
+        }
+        if (_rebuildSound == null) _rebuildSound = GameplaySfx.Clip("Rebuild");
         _audio.playOnAwake = false;
         _audio.spatialBlend = 0f;
         var routing = source.GetComponentInChildren<AudioSource>();
@@ -206,7 +215,19 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
             Ring(SpriteCenter(_ballSource), _pixelSize * 8f, .23f, .8f);
         }
         ChainPixels(false);
-        if (_audio != null && _dissolveSound != null) _audio.PlayOneShot(_dissolveSound, _volume);
+        PlayDissolveSound();
+    }
+
+    private void PlayDissolveSound()
+    {
+        if (_audio == null) return;
+        if (_falling && _fallDissolveSound != null)
+        {
+            _audio.PlayOneShot(_fallDissolveSound, _volume);
+            return;
+        }
+        if (_dissolveSound != null) _audio.PlayOneShot(_dissolveSound, _volume);
+        if (_dissolveAir != null) _audio.PlayOneShot(_dissolveAir, _volume);
     }
 
     private void EmitCrushBreakup()
@@ -229,7 +250,7 @@ public sealed class DeathRespawnFeedback : MonoBehaviour
         if (_ballSource != null && Visible(SpriteCenter(_ballSource)))
             Burst(SpriteCenter(_ballSource), 16, _pixelSize * 8f, false);
         ChainPixels(false);
-        if (_audio != null && _dissolveSound != null) _audio.PlayOneShot(_dissolveSound, _volume);
+        PlayDissolveSound();
     }
 
     public void PlayRebuild(float duration)

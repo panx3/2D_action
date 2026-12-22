@@ -32,6 +32,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
     private PlayerHealth health;
     private SpriteRenderer body, shockVisual;
     private ElectricArcEffect shockArc;
+    private AudioSource shockLoop;
     private bool active, committed, previousForceRenderingOff;
     private float elapsed;
     public bool IsPresenting => active;
@@ -93,6 +94,13 @@ public sealed class ElectricActivationSequence : MonoBehaviour
             shockVisual.sprite = skeletonSprite;
             shockVisual.enabled = false;
             shockArc = gameObject.AddComponent<ElectricArcEffect>();
+            shockLoop = visual.AddComponent<AudioSource>();
+            shockLoop.playOnAwake = false;
+            shockLoop.loop = true;
+            shockLoop.volume = 0.26f;
+            shockLoop.clip = GameplaySfx.Clip("ElectricStunLoop");
+            var routing = OneShotAudioUtility.FindWorldImpactSource();
+            if (routing != null) shockLoop.outputAudioMixerGroup = routing.outputAudioMixerGroup;
         }
         previousForceRenderingOff = body.forceRenderingOff;
         elapsed = 0f;
@@ -142,6 +150,10 @@ public sealed class ElectricActivationSequence : MonoBehaviour
     private void LateUpdate()
     {
         if (!active || body == null || shockVisual == null) return;
+        // The grand gate animates on unscaled time. Keep the loop through pose changes, not the lead-in.
+        bool jolting = CanShowSkeleton && (revealing || Time.timeScale > 0f);
+        if (jolting && !shockLoop.isPlaying && shockLoop.clip != null) shockLoop.Play();
+        else if (!jolting && shockLoop.isPlaying) shockLoop.Stop();
         // Two quick jolts on contact, then leave room for the gate reveal.
         float beat = elapsed / Mathf.Max(0.02f, blinkInterval);
         float cycle = beat < 4f ? beat % 2f : (beat - 4f) % 5f;
@@ -298,6 +310,7 @@ public sealed class ElectricActivationSequence : MonoBehaviour
         {
             EndDoorReveal();
             active = false;
+            if (shockLoop != null) shockLoop.Stop();
             if (body != null) body.forceRenderingOff = previousForceRenderingOff;
             if (shockVisual != null) shockVisual.enabled = false;
             if (shockArc != null) shockArc.Hide();

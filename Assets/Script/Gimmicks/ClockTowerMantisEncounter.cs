@@ -57,6 +57,9 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     private Vector3 cameraStart;
     private float cameraShift;
     private bool acquiredCamera;
+    private const float ImpactHold = 0.085f;
+    private const float CollapseTail = 0.55f;
+    private float ResolveProgress => Mathf.Clamp01((elapsed - CollapseTail) / resolveDuration);
 
     private void Awake()
     {
@@ -72,6 +75,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
         playerBody = player.GetComponent<Rigidbody2D>();
         playerCollider = player.GetComponent<Collider2D>();
         presentation = GetComponent<ClockTowerMantisPresentation>();
+        presentation?.Prepare(stageCamera);
         if (stageCamera != null) cameraFollow = stageCamera.GetComponent<CameraFollow>();
     }
 
@@ -86,6 +90,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
         if (respawn != null) respawn.Respawned -= OnPlayerRespawned;
         if (mantisHealth != null) mantisHealth.HitConfirmed -= OnMantisHit;
         CancelEntrance();
+        if (state == EncounterState.Fighting) presentation?.EndBattle();
     }
 
     private void OnPlayerRespawned()
@@ -134,7 +139,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
             case EncounterState.Ready:
                 fallEcho.Tick(dt, 0f);
                 SetLandingScale();
-                if (elapsed >= readyDuration)
+                if (elapsed >= readyDuration + ImpactHold)
                 {
                     elapsed = 0f;
                     state = EncounterState.Flourish;
@@ -144,10 +149,12 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
                 AdvanceFlourish(dt);
                 break;
             case EncounterState.Resolve:
-                if (elapsed >= resolveDuration) BeginFight();
+                if (elapsed >= resolveDuration + CollapseTail) BeginFight();
                 break;
         }
-        if (ownsInput) presentation?.Tick(dt, state == EncounterState.Resolve ? 1f - Mathf.Clamp01(elapsed / resolveDuration) : 1f);
+        // Hold only the landing pose and its effects, without pausing world physics.
+        if (state == EncounterState.Ready && elapsed < ImpactHold) return;
+        if (ownsInput) presentation?.Tick(dt, state == EncounterState.Resolve ? 1f - ResolveProgress : 1f);
     }
 
     private bool PlayerAvailable => player.isActiveAndEnabled && player.InputEnabled && !player.IsGoalInputBlocked &&
@@ -196,26 +203,40 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
         }
 
         float weight = Mathf.SmoothStep(0f, 1f, elapsed / framingDuration);
+        presentation?.PlaceSteel(player.transform.position.x, cameraStart.x + cameraShift, weight);
         bool positioned = cameraFollow.SetEventPosition(this, cameraStart + Vector3.right * (cameraShift * weight));
         if (!positioned || elapsed >= framingDuration) BeginCue();
     }
 
     private void BeginCue()
     {
+        float cameraX = acquiredCamera ? cameraStart.x + cameraShift :
+            stageCamera != null ? stageCamera.transform.position.x : transform.position.x;
+        presentation?.PlaceSteel(player.transform.position.x, cameraX, 1f);
         state = EncounterState.Cue;
         elapsed = 0f;
         impactAudio = OneShotAudioUtility.FindWorldImpactSource();
-        presentation?.Begin(impactAudio, mantisSprite.sortingLayerID);
+        presentation?.Begin(impactAudio, mantisSprite);
         OneShotAudioUtility.Play2D(impactAudio, entranceCue, 0.52f, transform.position);
     }
 
     private void LateUpdate()
     {
-        if (state != EncounterState.Resolve || cameraFollow == null || !cameraFollow.IsEventControlledBy(this)) return;
-
-        float weight = Mathf.SmoothStep(0f, 1f, elapsed / resolveDuration);
+        if (!acquiredCamera || !ownsInput || cameraFollow == null || !cameraFollow.IsEventControlledBy(this)) return;
         Vector3 entrance = cameraStart + Vector3.right * cameraShift;
-        cameraFollow.SetEventPosition(this, Vector3.Lerp(entrance, FightCameraPosition(), weight));
+        if (state == EncounterState.Resolve)
+        {
+            float weight = Mathf.SmoothStep(0f, 1f, ResolveProgress);
+            cameraFollow.SetEventPosition(this, Vector3.Lerp(entrance, FightCameraPosition(), weight));
+        }
+        else if (state == EncounterState.Ready || state == EncounterState.Flourish)
+        {
+            float age = state == EncounterState.Ready ? elapsed - ImpactHold : elapsed - flourishDuration * 0.48f;
+            float recoil = Mathf.Pow(1f - Mathf.Clamp01(age / 0.28f), 2f);
+            if (age >= 0f)
+                cameraFollow.SetEventPosition(this, entrance + new Vector3(0.09f * Mathf.Sin(age * 89f),
+                    -0.22f * Mathf.Cos(age * 72f)) * recoil);
+        }
     }
 
     private Vector3 FightCameraPosition()
@@ -251,8 +272,12 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     private void AdvanceFall(float dt)
     {
         float progress = Mathf.Clamp01(elapsed / dropDuration);
-        entranceSprite.transform.position = transform.position + Vector3.up * (entranceHeight * (1f - progress * progress));
+        entranceSprite.transform.position = transform.position + Vector3.up * (entranceHeight * (1f - progress * progress * progress));
+        // The echo samples the tint at capture time. Restore the silhouette before rendering.
+        entranceSprite.color = new Color(0.14f, 0.74f, 1f);
         fallEcho.Tick(dt, Mathf.InverseLerp(0.2f, 0.72f, progress));
+        entranceSprite.color = Color.Lerp(new Color(0.09f, 0.14f, 0.24f), Color.white,
+            Mathf.SmoothStep(0f, 1f, (progress - 0.77f) / 0.23f));
         presentation?.Trail(entranceSprite.transform.position, dt);
         if (progress < 1f) return;
 
@@ -261,8 +286,9 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
         if (readyPose != null) entranceSprite.sprite = readyPose;
         presentation?.Land();
         SetLandingScale();
-        SlashMantisEffect.Play(null, entranceSprite, gameObject.scene, (Vector2)transform.position + Vector2.up * 0.8f,
-            entranceSprite.flipX ? -1 : 1, new Vector2(3.6f, 1.65f), 0.77f, landingImpactFrames, material: entranceImpactMaterial);
+        if (presentation == null)
+            SlashMantisEffect.Play(null, entranceSprite, gameObject.scene, (Vector2)transform.position + Vector2.up * 0.8f,
+                entranceSprite.flipX ? -1 : 1, new Vector2(3.6f, 1.65f), 0.77f, landingImpactFrames, material: entranceImpactMaterial);
         PlayLandingDust(-2.35f);
         PlayLandingDust(0f);
         PlayLandingDust(2.35f);
@@ -271,7 +297,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
 
     private void SetLandingScale()
     {
-        float compressed = 1f - Mathf.SmoothStep(0f, 1f, elapsed / 0.2f);
+        float compressed = 1f - Mathf.SmoothStep(0f, 1f, (elapsed - ImpactHold) / 0.2f);
         Vector3 scale = mantisSprite.transform.lossyScale;
         entranceSprite.transform.localScale = new Vector3(scale.x * (1f + compressed * 0.14f),
             scale.y * (1f - compressed * 0.27f), scale.z);
@@ -290,6 +316,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     {
         state = EncounterState.Fighting;
         gearSocket.GetComponentInParent<ClockTower>()?.SuppressApproach();
+        presentation?.StartBattle();
         FinishPresentation(restoreCamera: true);
         mantis.transform.position = transform.position;
         mantis.gameObject.SetActive(true);
@@ -308,15 +335,15 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
             int frame = Mathf.Min(flourishFrames.Length - 1, Mathf.FloorToInt(animationProgress * flourishFrames.Length));
             entranceSprite.sprite = flourishFrames[frame];
         }
+        presentation?.Sweep(entranceSprite, elapsed - strikeTime);
         if (elapsed - dt < strikeTime && elapsed >= strikeTime)
         {
             int facing = entranceSprite.flipX ? 1 : -1;
-            Vector2 tip = (Vector2)transform.position + new Vector2(facing * 2.65f, 1.45f);
-            presentation?.Strike(tip);
-            SlashMantisEffect.Play(flourishSlash, entranceSprite, gameObject.scene, tip, facing,
+            Vector2 tip = (Vector2)transform.position + new Vector2(facing * 2.1f, 0.1f);
+            if (presentation != null) presentation.Strike(tip, facing);
+            else SlashMantisEffect.Play(flourishSlash, entranceSprite, gameObject.scene, tip, facing,
                 new Vector2(3.7f, 2.32f), 0.72f, material: entranceImpactMaterial);
-            PlayLandingDust(facing * 3f);
-            PlayLandingDust(facing * 4.8f);
+            PlayLandingDust(facing * 2.1f);
             OneShotAudioUtility.Play2D(impactAudio, flourishSound, 0.93f, tip);
         }
         if (elapsed >= flourishDuration)
@@ -331,6 +358,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     {
         if (!ownsInput) return;
         state = EncounterState.Approaching;
+        presentation?.RestoreSteel();
         FinishPresentation(restoreCamera: false);
     }
 
@@ -356,6 +384,7 @@ public sealed class ClockTowerMantisEncounter : MonoBehaviour
     {
         if (!lethal || state != EncounterState.Fighting) return;
         state = EncounterState.Defeated;
+        presentation?.EndBattle();
         gearSocket.DropGear(mantisSprite.bounds.center, hit.ImpactDirection);
     }
 }

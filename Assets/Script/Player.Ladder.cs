@@ -16,6 +16,9 @@ public partial class Player
     private IndustrialLadder ladderReleasedForThrow;
     private bool ladderAttached;
     private float ladderGravityBefore;
+    private float lastRungSoundY;
+    private int rungSoundIndex;
+    private static readonly string[] RungSounds = { "LadderA", "LadderB", "LadderC" };
 
     public bool IsLadderClimbing => ladderAttached;
     internal static readonly Vector2 LadderChainAnchor = new(0f, -0.125f);
@@ -70,6 +73,12 @@ public partial class Player
 
         float footY = GetLadderFootY();
         float top = activeLadder.TopY + LadderClearance;
+        if (Mathf.Abs(footY - lastRungSoundY) >= IndustrialLadder.RungSpacing)
+        {
+            GameplaySfx.Play(_sfxAudioSource, RungSounds[rungSoundIndex], 0.32f);
+            rungSoundIndex = (rungSoundIndex + 1) % RungSounds.Length;
+            lastRungSoundY = footY;
+        }
         float dx = activeLadder.CenterX - _rigid.position.x;
         if (activeLadder.HasLandingPlatform && footY >= top - LadderPositionTolerance
             && Mathf.Abs(dx) <= LadderPositionTolerance)
@@ -158,6 +167,7 @@ public partial class Player
     {
         activeLadder = ladder;
         ladderAttached = true;
+        lastRungSoundY = GetLadderFootY();
         ladderReleasedForThrow = null;
         ladderGravityBefore = _rigid.gravityScale;
         _rigid.gravityScale = 0f;

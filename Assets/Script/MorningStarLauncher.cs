@@ -703,6 +703,7 @@ public partial class MorningStarLauncher : MonoBehaviour
         GrantMagnetEscapeThrow();
         if (_isHooked && _state == MorningStarState.Swinging)
         {
+            GameplaySfx.Play(sfxAudioSource, "MagnetLatch", 0.46f);
             if (_movementMagnet != null)
                 _movementMagnet.NotifyBallAttached();
             EndLaunchPose();
@@ -835,6 +836,7 @@ public partial class MorningStarLauncher : MonoBehaviour
 
         if (morningStarRb != null)
         {
+            _rollingVisual = morningStarRb.GetComponent<MorningStarRollingVisual>();
             _restBallConstraints = morningStarRb.constraints;
             _restBallCollisionDetectionMode = morningStarRb.collisionDetectionMode;
             _restBallInterpolation = morningStarRb.interpolation;
@@ -877,6 +879,9 @@ public partial class MorningStarLauncher : MonoBehaviour
 
     private void OnDisable()
     {
+        if (_dragLoop != null) _dragLoop.Stop();
+        if (_chainSource != null) _chainSource.Stop();
+        _chainTravel = 0f;
         ResetPhysicalUpperHang();
         ClearEnemyMagnetPulls();
         CancelMotionLaunchVisual();
@@ -1081,6 +1086,7 @@ public partial class MorningStarLauncher : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateChainSounds();
         UpdateEnemyMagnetBallVisual();
         if (UpdateUnifiedMotionVisual())
             return;
@@ -1091,6 +1097,74 @@ public partial class MorningStarLauncher : MonoBehaviour
 
         RestoreChainClimbVisual();
         UpdateUpwardPoseSprite();
+    }
+
+    private MorningStarRollingVisual _rollingVisual;
+    private AudioSource _dragLoop;
+    private float _chainTravel;
+    private float _nextChainSound;
+    private AudioSource _chainSource;
+    private readonly System.Random _chainRandom = new();
+    private static readonly (string clip, float gain)[] GroundChainSounds =
+        { ("ChainA", 1f), ("ChainB", 1f), ("ChainC", 1f), ("ChainD", 0.95f), ("ChainE", 1.2f) };
+    private static readonly (string clip, float gain)[] SwingChainSounds =
+        { ("ChainSwing", 1f), ("SwingB", 0.56f), ("SwingC", 0.5f), ("SwingD", 1.1f) };
+    private int _lastGroundSound = -1, _lastSwingSound = -1;
+    private float _chainSpacing = 1f;
+
+    private void UpdateChainSounds()
+    {
+        bool active = Time.timeScale > 0f && !_respawnPresentation && !_goalInputBlocked && !_gimmickInputBlocked
+            && _state != MorningStarState.StartIntro && _state != MorningStarState.Respawning
+            && !IsPlayerOnLadder && morningStarRb != null && morningStarRb.simulated && _playerRb != null;
+        bool hanging = active && IsHangingPose();
+        bool dragging = active && !hanging && _rollingVisual != null && _rollingVisual.CanRoll;
+        float ballSpeed = dragging ? Mathf.Abs(morningStarRb.linearVelocity.x) : 0f;
+        float roll = Mathf.InverseLerp(0.45f, 6f, ballSpeed);
+        GameplaySfx.UpdateLoop(ref _dragLoop, gameObject, "DragLoop", 0.19f * roll, 0.72f + 0.43f * roll);
+
+        // The player takes up slack before the ball starts rolling.
+        float speed = hanging ? (_playerRb.linearVelocity - morningStarRb.linearVelocity).magnitude
+            : dragging ? Mathf.Max(ballSpeed, Mathf.Abs(_playerRb.linearVelocity.x)) : 0f;
+        if (speed < 0.8f)
+        {
+            _chainTravel = 0f;
+            return;
+        }
+        _chainTravel += speed * Time.deltaTime;
+        if (_chainTravel < (hanging ? 0.85f : 1.6f) * _chainSpacing || Time.time < _nextChainSound) return;
+        _chainTravel = 0f;
+        PlayChainLinkSound(hanging, speed);
+    }
+
+    private void PlayChainLinkSound(bool hanging, float speed)
+    {
+        // Keep pitch changes off the shared launch/impact source and randomness local to audio.
+        if (_chainSource == null)
+        {
+            _chainSource = gameObject.AddComponent<AudioSource>();
+            _chainSource.playOnAwake = false;
+            if (sfxAudioSource != null) _chainSource.outputAudioMixerGroup = sfxAudioSource.outputAudioMixerGroup;
+        }
+        var pool = hanging ? SwingChainSounds : GroundChainSounds;
+        ref int last = ref (hanging ? ref _lastSwingSound : ref _lastGroundSound);
+        int index = _chainRandom.Next(last < 0 ? pool.Length : pool.Length - 1);
+        if (last >= 0 && index >= last) index++;
+        last = index;
+        var sound = pool[index];
+        var clip = GameplaySfx.Clip(sound.clip);
+        if (clip == null) return;
+
+        float volume = hanging ? Mathf.Lerp(0.16f, 0.36f, speed / 8f) : 0.095f * Mathf.Clamp01(speed / 5f);
+        _chainSource.volume = volume * sound.gain * Range(0.83f, 1.05f);
+        _chainSource.pitch = hanging ? Range(0.81f, 1.02f) : Range(0.88f, 1.08f);
+        _chainSource.clip = clip;
+        _chainSource.Play();
+        _chainSpacing = Range(0.76f, 1.27f);
+        float gap = hanging ? Range(0.06f, 0.28f) : Range(0.02f, 0.19f);
+        _nextChainSound = Time.time + clip.length / _chainSource.pitch + gap;
+
+        float Range(float min, float max) => Mathf.Lerp(min, max, (float)_chainRandom.NextDouble());
     }
 
     /// <summary>

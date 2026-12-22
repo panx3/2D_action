@@ -60,6 +60,7 @@ public sealed class GameOverMenuController : MonoBehaviour
             return;
         }
         IsGameOver = true;
+        GameplaySfx.Play(null, "GameOver", 0.53f);
         if (player != null)
         {
             player.SetInputEnabled(false);

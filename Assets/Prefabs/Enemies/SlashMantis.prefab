@@ -256,9 +256,9 @@ MonoBehaviour:
   disableOnDeath:
   - {fileID: 8507565347852909710}
   hitAudioSource: {fileID: 0}
-  morningStarHitClip: {fileID: 8300000, guid: e7405afb62b86594f802e23a00fd9487, type: 3}
-  morningStarHitVolume: 0.9
-  defeatClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
+  morningStarHitClip: {fileID: 8300000, guid: 3d91aca89f4b04a44933ac571f903b10, type: 3}
+  morningStarHitVolume: 0.57
+  defeatClip: {fileID: 8300000, guid: be248a3fa719e884488abe3e16b99649, type: 3}
   defeatVolume: 0.9
   fragmentPrefab: {fileID: 8541702393080972062, guid: dc2df0e2fa384cb4b991d123e2de88f0, type: 3}
   fragmentCount: 20
@@ -295,7 +295,7 @@ MonoBehaviour:
   guardSlashDamage: 2
   guardSlashRecovery: 0.5
   guardSlashMissRecovery: 1.15
-  guardSlashLandingClip: {fileID: 8300000, guid: a9caec7e2e75b7e4399f383f49bae014, type: 3}
+  guardSlashLandingClip: {fileID: 8300000, guid: ad21fff7cf71f4c4baf9f260b70dabf2, type: 3}
   guardCounterDashRange: 7
   guardDashStrikeHeight: 1.25
   iaiRange: 8.5
@@ -312,8 +312,8 @@ MonoBehaviour:
   iaiAfterimageSprite: {fileID: -1675516786, guid: 153f15889957bf146b6600b44b4c6403, type: 3}
   iaiAfterimageMaterial: {fileID: 2100000, guid: ba36c3a2f804d414b9e2e0ccd6cf4560, type: 2}
   iaiGroundShadow: {fileID: 613451148933263705}
-  iaiDrawClip: {fileID: 8300000, guid: 3e1540aa21dfd8d48b0255af166ef9e6, type: 3}
-  iaiGuardClip: {fileID: 8300000, guid: c0354074d140bb44f938bd131e6e9ff8, type: 3}
+  iaiDrawClip: {fileID: 8300000, guid: 61f5fde2f31be8040bb7c261646be6c7, type: 3}
+  iaiGuardClip: {fileID: 8300000, guid: 865bb48916bc4b842845bcc72bf741c1, type: 3}
   defeatMotionPrefab: {fileID: 58101483935925435, guid: 6c1f2f3339f209d40b4bd383625e8d02, type: 3}
   rangedCooldown: 0.55
   rangedDamage: 1
@@ -347,6 +347,9 @@ MonoBehaviour:
   meleeAttackOrigin: {fileID: 4957034467972539798}
   meleeSlashSize: {x: 1.8, y: 1.45}
   meleeClip: {fileID: 7400000, guid: 37f6a3e93b58d5049b27fd8d3ea88543, type: 2}
+  meleeSwing: {fileID: 8300000, guid: 29c04f3c5c2d3184489f66b51722a237, type: 3}
+  dashStrike: {fileID: 8300000, guid: 19634d73ead2ca44d82393388b69c0b0, type: 3}
+  rangedSwing: {fileID: 8300000, guid: 53aff667383dab347b832672a92b86b3, type: 3}
   knockback: 4
   tsujigiriMaxRangedAttacks: 5
   tsujigiriDashSpeed: 24

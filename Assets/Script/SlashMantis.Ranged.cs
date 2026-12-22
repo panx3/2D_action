@@ -230,6 +230,8 @@ public sealed partial class SlashMantis
 
     private void FireRangedProjectile()
     {
+        OneShotAudioUtility.Play2D(OneShotAudioUtility.FindWorldImpactSource(), rangedSwing, 0.56f,
+            rangedProjectileSpawnPoint.position);
         var projectile = Instantiate(projectilePrefab, rangedProjectileSpawnPoint.position, Quaternion.identity);
         projectile.Fire(this, rangedDirection, projectileSpeed, projectileDistance, projectileLifetime,
             projectileRadius, rangedDamage, knockback, terrainLayers, playerLayers);
